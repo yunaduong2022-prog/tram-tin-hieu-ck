@@ -1,4 +1,8 @@
-# DCL – Doanh nghiệp đang ở vùng trũng của chu kỳ đầu tư
+# DCL – Hệ sinh thái CTCP Tập đoàn F.I.T 
+
+• FIT — CTCP Tập đoàn F.I.T (HOSE): Công ty mẹ nắm giữ phần lớn vốn tại các công ty thành viên, hoạt động đầu tư và quản lý danh mục đa ngành.
+• DCL — CTCP Dược phẩm Cửu Long: Doanh nghiệp chủ lực mảng dược phẩm và thiết bị y tế trong hệ sinh thái của F.I.T.
+• TSC — CTCP Vật tư Kỹ thuật Nông nghiệp Cần Thơ
 
 P/E và ROE của DCL hiện đều âm do lợi nhuận suy giảm, với EPS khoảng -31 đến -33 đồng/cổ phiếu. Dù doanh thu Q2/2026 đạt hơn 285 tỷ đồng, lợi nhuận vẫn chịu áp lực từ chi phí sản xuất, cạnh tranh mảng Capsule và chi phí lãi vay tăng cao để tài trợ các dự án mới..
 
