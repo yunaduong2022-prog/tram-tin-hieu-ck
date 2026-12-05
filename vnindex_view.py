@@ -966,6 +966,12 @@ def render_vnindex_editorial(d_all: pd.DataFrame, s: dict) -> None:
 
 
 # ------------------------------------------------------------------ TRANG
+@st.cache_data(show_spinner=False, max_entries=8)
+def _daily_brief(d_all, _raw, data_key, groups):
+    from vnindex_brief import snapshot
+    return snapshot(d_all, _raw, groups)
+
+
 def render(raw: pd.DataFrame | None = None, data_key: str = ""):
     st.title("📈 Nhận định VNINDEX")
     d_all = index_daily(raw)
@@ -978,7 +984,18 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
     key = f"{data_key}|index:{index_mtime}|eod:{eod_mtime}"
 
     s = _stats(d_all)
-    render_vnindex_editorial(d_all, s)
+    # Daily editorial brief: the chart/timeframe controls below remain unchanged.
+    try:
+        import vnindex_brief as VB
+        import watchlist as WL
+        import nhom_nganh_data as ND
+        groups, _ = ND.load_groups(WL.GROUPS)
+        brief_raw = raw if raw is not None else (_csv_all(EOD_CSV, eod_mtime) if os.path.exists(EOD_CSV) else None)
+        brief = _daily_brief(d_all, brief_raw, key, groups)
+        VB.render(brief, os.path.join(_HERE, "data"))
+    except Exception as exc:
+        st.warning(f"Chưa hiển thị được tổng hợp phiên ({type(exc).__name__}); dùng tóm tắt cũ.")
+        render_vnindex_editorial(d_all, s)
 
     c1, c2, c3, c4, c5, c6 = st.columns([2.0, 1.0, 1.15, 1.15, 1.5, 1.15])
     tf = c1.segmented_control("Khung", list(TF_LABEL), default="D", key="vnv_tf", format_func=TF_LABEL.get,
@@ -1049,6 +1066,10 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
         action_lines = flow_action_items(sections, leading, action_panel, index_day, tf)
     except Exception:
         action_lines = unavailable_action()
+    # Sector leadership is not a reason to override a declining index regime.
+    technical = A.technical_view(A.resample_period(d_all, tf), tf) if A is not None else None
+    if technical is not None and technical["state"] == "giảm":
+        action_lines = [{"tone": "vang", "text": "Xu hướng VNINDEX đang giảm: ưu tiên quản trị rủi ro, chờ xác nhận cải thiện trước khi mua mới.", "subs": []}]
     sections = replace_action_section(sections, action_lines)
     # Separate read-only institution net-flow card: never mutate upstream report/cache.
     from vnindex_institutional_flow import net_flow_sections
