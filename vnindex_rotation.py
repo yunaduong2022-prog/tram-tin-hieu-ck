@@ -94,24 +94,53 @@ def grouped_states(rows):
     return groups
 
 
-def status_strip(rows,p):
+def state_names_html(items,p,state):
+    """Compact, escaped names; no hidden groups or truncated lists."""
+    from html import escape
+    names=', '.join(escape(r['name']) for r in items) if items else 'Không có nhóm'
+    return f'<div style="font-size:12px;line-height:1.35;color:{COLORS.get(state,p["txt"])};overflow-wrap:anywhere;margin:0 0 4px">{names}</div>'
+
+
+def coverage_html(rows,p):
     from html import escape
     groups=grouped_states(rows)
-    cells=''.join(f'<div style="text-align:center;min-width:0;color:{COLORS[state]};font-weight:600"><b style="font-size:17px">{len(groups[state])}</b><br><span style="font-size:11px">{escape(state)}</span></div>' for state in STATES[:4])
-    extras=' · '.join(f'{len(groups[state])} {state.lower()}' for state in STATES[4:] if groups[state])
     covered=len(rows)-len(groups['Thiếu dữ liệu'])
-    return f'<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px 0;border-bottom:1px solid {p["line"]}">{cells}</div><div style="font-size:11px;color:{p["muted"]};margin-top:3px">{covered}/{len(rows)} nhóm đủ RS'+(f' · {extras}' if extras else '')+'</div>'
+    extras=' · '.join(f'{len(groups[state])} {escape(state.lower())}' for state in STATES[4:] if groups[state])
+    return f'<div style="font-size:11px;color:{p["muted"]};line-height:1.35">{covered}/{len(rows)} nhóm đủ RS'+(f' · {extras}' if extras else '')+'</div>'
 
 
-def summary_html(rows,p):
-    from html import escape
-    groups=grouped_states(rows); sections=[]
-    for state,items in groups.items():
-        if state in STATES[4:] and not items:continue
-        color=COLORS[state]
-        names=' · '.join(escape(r['name']) for r in items) if items else 'Không có nhóm'
-        sections.append(f'<div style="padding:6px 0;border-bottom:1px solid {p["line"]}"><b style="color:{color}">{state} ({len(items)})</b><div style="font-size:12px">{names}</div><div style="font-size:11px;color:{p["muted"]}">{STATE_HELP[state]}</div></div>')
-    return '<div style="max-height:350px;overflow:auto">'+''.join(sections)+'</div>'
+def filter_options(rows,state):
+    """Limit chart choices to the chosen state, not the summary counts."""
+    return [r['name'] for r in rows if r['trail'] and (state is None or r['state']==state)]
+
+
+def filter_defaults(rows,state):
+    return filter_options(rows,state)[:8] if state else defaults(rows)
+
+
+def render_state_cards(st,rows,p,tf):
+    groups=grouped_states(rows)
+    filter_key=f'vnv_rotation_filter_{tf}'
+    active=st.session_state.get(filter_key)
+    if active not in STATES[:4] or not filter_options(rows,active):
+        active=None
+        st.session_state[filter_key]=None
+    def select_state(state):
+        selected=None if state==st.session_state.get(filter_key) else state
+        st.session_state[filter_key]=selected
+        st.session_state.pop(f'vnv_rotation_names_{tf}_{selected or "all"}',None)
+        st.session_state['vnv_rotation_mode']='Bản đồ'
+    for states in (STATES[:2],STATES[2:4]):
+        cols=st.columns(2,gap='small')
+        for col,state in zip(cols,states):
+            with col:
+                items=groups[state]
+                dot={'Dẫn sóng':'🟢','Mới nổi':'🔵','Mất đà':'🟡','Suy yếu':'🔴'}[state]
+                label=f'{dot} {state} ({len(items)})'+(' ✓' if active==state else '')
+                st.button(label,key=f'vnv_rotation_state_{tf}_{state}',on_click=select_state,args=(state,),disabled=not items,use_container_width=True,help=STATE_HELP[state])
+                st.markdown(state_names_html(items,p,state),unsafe_allow_html=True)
+    st.markdown(coverage_html(rows,p),unsafe_allow_html=True)
+    return active
 
 
 def defaults(rows):
@@ -170,24 +199,31 @@ def render(b,tf):
     with st.container(border=True):
         title_col, settings_col = st.columns([5, 1], gap='small', vertical_alignment='center')
         title_col.markdown('**SỨC MẠNH & LUÂN CHUYỂN NGÀNH**')
-        mode=st.segmented_control('Chế độ',['Bản đồ','Bảng sức mạnh','Tổng hợp'],default='Bản đồ',key='vnv_rotation_mode',label_visibility='collapsed') or 'Bản đồ'
-        st.markdown(status_strip(rows,p),unsafe_allow_html=True)
+        if st.session_state.get('vnv_rotation_mode') not in (None,'Bản đồ','Bảng sức mạnh'):
+            st.session_state['vnv_rotation_mode']='Bản đồ'
+        mode=st.segmented_control('Chế độ',['Bản đồ','Bảng sức mạnh'],default='Bản đồ',key='vnv_rotation_mode',label_visibility='collapsed') or 'Bản đồ'
+        active=render_state_cards(st,rows,p,tf)
         if mode=='Bản đồ':
             if not trails:st.caption('Chưa đủ lịch sử và độ phủ để tính RS/động lượng cùng mẫu.');return
             with settings_col.popover('⚙'):
                 st.markdown('**Cài đặt bản đồ**')
-                names=st.multiselect('Nhóm hiển thị (tối đa 8)',list(trails),default=defaults(rows),max_selections=8,key=f'vnv_rotation_names_{tf}')
+                options=filter_options(rows,active)
+                key=f'vnv_rotation_names_{tf}_{active or "all"}'
+                if key in st.session_state:
+                    old=st.session_state[key]
+                    clean=[n for n in old if n in options][:8]
+                    if clean!=old:st.session_state[key]=clean or filter_defaults(rows,active)
+                names=st.multiselect('Nhóm hiển thị (tối đa 8)',options,default=filter_defaults(rows,active),max_selections=8,key=key)
                 length=st.segmented_control('Lịch sử luân chuyển',[3,5,10],default=5,key='vnv_rotation_length') or 5
                 st.caption('Điểm lớn và mũi tên là mới nhất. Rê chuột để xem tên, ngày và độ phủ.')
                 for state in STATES[:4]:st.caption(state+': '+STATE_HELP[state])
+            if active:
+                st.caption(f'Đang lọc {active}: {len(names)}/{len(options)} ngành trên bản đồ. Nhấn lại ô đang lọc để trở về mặc định.'+(' Tối đa 8 ngành; đổi lựa chọn trong ⚙.' if len(options)>8 else ''))
             if names:
                 st.plotly_chart(figure(rows,names,p,length),use_container_width=True,config={'displayModeBar':False},key=f'vnv_rotation_chart_{tf}')
                 st.markdown(' · '.join(f'<span style="color:{b["rotation"]["colors"][n]};font-size:12px">● {esc(n)}</span>' for n in names),unsafe_allow_html=True)
             else:st.caption('Chọn nhóm để hiển thị bản đồ.')
             st.caption(f'Sức mạnh {HORIZONS[tf][1]} {unit} so với VNINDEX; động lượng là thay đổi sức mạnh so với kỳ trước. Điểm lớn: mới nhất. Mô hình MIN (không phải RRG/JdK).')
-        elif mode=='Tổng hợp':
-            st.markdown(summary_html(rows,p),unsafe_allow_html=True)
-            st.caption(f'Phân loại theo sức mạnh {HORIZONS[tf][1]} {unit} và thay đổi so với kỳ trước; không phải dòng tiền mua ròng.')
         else:
             if not rows:st.caption('Chưa đủ dữ liệu nhóm ngành.');return
             def cell(v):
