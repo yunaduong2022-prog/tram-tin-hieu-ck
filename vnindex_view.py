@@ -1055,15 +1055,12 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
         view, info = None, f"Chưa soạn được nhận định mở rộng ({type(exc).__name__})."
     if view is None:
         st.caption(str(info))
-        st.subheader(f"VNINDEX - KHUNG {TF_LABEL[tf].upper()}")
+        chart_heading = f"VNINDEX - KHUNG {TF_LABEL[tf].upper()}"
         view = {"sections": []}
     else:
-        st.subheader(_bulletin_heading(view["title"]))
-    # MIN_VNINDEX_MA_VALUES_V1954: show the same MA values even when overlays are hidden.
-    # Compute before cropping; changing chart range cannot change these values.
+        chart_heading = _bulletin_heading(view["title"])
+    # MIN_VNINDEX_MA_VALUES_V1954: compute before cropping; range cannot change MA.
     P_full = prep_chart(d_all, tf, len(d_all))
-    st.markdown(_ma_summary_html(P_full["g"].iloc[-1], P_full["mas"], tf, TH.palette()),
-                unsafe_allow_html=True)
     # Dates still drive freshness checks; hide the read-only metadata row.
     index_day = pd.Timestamp(d_all["Ngày"].iloc[-1]).normalize()
     stock_day = None
@@ -1115,6 +1112,11 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
     report_by_name = {section.get("name"): section for section in sections}
     chart_col, flow_col = st.columns([2, 1], gap="small")
     with chart_col:
+        # MIN_VNINDEX_TOP_ALIGN_V19511: title and MA belong to the left column.
+        # Both columns start at the same level without global CSS or offsets.
+        st.subheader(chart_heading)
+        st.markdown(_ma_summary_html(P_full["g"].iloc[-1], P_full["mas"], tf, TH.palette()),
+                    unsafe_allow_html=True)
         # Indicators use full EOD history; presets only crop the rendered bars.
         P = chart_range_view(P_full, d_all["Ngày"], chart_range)
         fig = build_chart(P, show_st, show_hull, show_ma=show_ma)
