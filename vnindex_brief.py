@@ -261,9 +261,9 @@ def brief_html(b, data_dir, palette, part="all"):
     full_comp=hose_liquidity_compare(data_dir,b['day'].date().isoformat())
     b['hose_compare']=full_comp
     state_tone='neg' if v and v['state']=='giảm' else 'pos' if v and v['state']=='tăng' else 'warn'
-    direction='tăng' if pct is not None and pct>0 else 'giảm' if pct is not None and pct<0 else 'không đổi'
-    summary=f'VNINDEX {direction} {fmt(abs(pct))}%' if pct is not None else 'Chưa đủ dữ liệu so sánh phiên trước'
-    if b['streak']: summary+=f' sau {b["streak"]} phiên giảm liên tiếp'
+    from vnindex_market_opinion import comparison_text
+    summary=comparison_text(b,'D')
+    if b['streak']: summary+=f'. Nhịp tăng sau {b["streak"]} phiên giảm liên tiếp'
     summary+=f'. Xu hướng chính: {b["state"].lower()}.'
     if br and sample is None:
         summary+=' Độ rộng '+breadth_label+' '+('nghiêng về sắc xanh.' if br['up']>br['down'] else 'nghiêng về sắc đỏ.' if br['up']<br['down'] else 'cân bằng.')

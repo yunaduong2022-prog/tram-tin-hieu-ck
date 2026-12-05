@@ -1,6 +1,24 @@
 """Evidence-based narrative, no probability or untested prediction."""
 from html import escape
 
+def comparison_text(b, tf):
+    """Describe the existing close-to-close comparison, without recomputing it."""
+    from vnindex_brief import fmt
+    import math
+    unit={'D':'phiên','W':'tuần','M':'tháng','Q':'quý'}[tf]
+    pct=b.get('pct'); change=b.get('change')
+    if pct is None or not math.isfinite(pct):
+        return f'VNINDEX chưa đủ dữ liệu so sánh với {unit} trước'
+    direction='tăng' if pct>0 else 'giảm' if pct<0 else 'không đổi'
+    if pct==0:
+        value='không đổi (0,00%)'
+    elif change is not None and math.isfinite(change):
+        value=f'{direction} {fmt(abs(change))} điểm ({fmt(pct,2,True)}%)'
+    else:
+        value=f'{direction} {fmt(abs(pct))}%'
+    return f'VNINDEX {value} so với {unit} trước'
+
+
 def context_html(b,br,comp,liq,flow,tf):
     from vnindex_brief import fmt, money_fmt, ranked
     unit={'D':'phiên','W':'tuần','M':'tháng','Q':'quý'}[tf]
@@ -11,7 +29,7 @@ def context_html(b,br,comp,liq,flow,tf):
     elif pct>0:title='Chỉ số tăng trong kỳ'
     elif pct<0:title='Chỉ số giảm trong kỳ'
     else:title='Chỉ số đi ngang trong kỳ'
-    context=f'VNINDEX {fmt(pct,2,True)}% so với kỳ trước. Xu hướng {unit}: {trend.lower()}.' if pct is not None else f'Xu hướng {unit}: {trend.lower()}.'
+    context=f'{comparison_text(b,tf)}. Xu hướng kỹ thuật {unit}: {trend.lower()}.'
     if tf=='D' and b.get('streak'):context+=f' Nhịp tăng sau {b["streak"]} phiên giảm liên tiếp.'
     if tf!='D' and not b.get('complete',True):context+=' Kỳ đang hình thành.'
     parts=[f'<div style="font-size:16px;font-weight:700;margin:4px 0 8px">{escape(title)}</div>']

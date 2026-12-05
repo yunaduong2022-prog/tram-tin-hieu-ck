@@ -152,7 +152,7 @@ def period_html(b,index,data_dir,palette,part='all'):
     status='Đã hết kỳ theo lịch thường' if b['complete'] else 'Nến đang hình thành / đến ngày chốt EOD'
     scope=f'{b["period_start"]:%d/%m/%Y} – {date:%d/%m/%Y} · {days} phiên · {status}'
     header=f'<div class="mi-line"><div class="mi-title">TỔNG QUAN {unit.upper()} · {esc(scope)}</div><span class="mi-state {state_color}">{esc(b["state"].upper())}</span></div>'
-    kpi=f'<div class="mi-kpi"><small>VNINDEX · {unit}</small><div class="mi-value">{fmt(b["close"])}</div><b class="{tone(pct)}">{fmt(b["change"],2,True)} điểm ({fmt(pct,2,True)}%)</b><br><small>So với đóng cửa kỳ trước</small></div>'
+    kpi=f'<div class="mi-kpi"><small>VNINDEX · {unit}</small><div class="mi-value">{fmt(b["close"])}</div><b class="{tone(pct)}">{fmt(b["change"],2,True)} điểm ({fmt(pct,2,True)}%)</b><br><small>So với đóng cửa {unit} trước</small></div>'
     kpi+=f'<div class="mi-kpi"><small>GTGD HOSE lũy kế · CafeF</small><div class="mi-value">{money_fmt(f["trade_value"],0)+" tỷ" if f else "—"}</div><small>{coverage["foreign"]}/{days} phiên có dữ liệu</small><br><small>KL nến chỉ số: {fmt(b["volume"]/1e6,2)} triệu CP</small>'
     kpi+=f'<br><b class="{tone(comp)}">{fmt(comp,2,True)}% so với TB{b["compare_count"]} {unit}</b>' if comp is not None else '<br><small>Chưa đủ lịch sử so sánh kỳ tương đương hoặc kỳ chưa kết thúc.</small>'
     kpi+='</div><div class="mi-kpi"><small>Tăng / Giảm / Đứng giá · mẫu HOSE</small>'
@@ -175,7 +175,7 @@ def period_html(b,index,data_dir,palette,part='all'):
         target=max(v['resist'],v['ma'][0] or v['resist']);support=v['support']
         op+=f'<br><span class="pos">Tích cực:</span> Đóng nến {unit} vượt {fmt(target,0)}, thanh khoản cải thiện.<br><span class="warn">Trung tính:</span> Trong vùng {fmt(support,0)}–{fmt(target,0)}; chưa xác nhận phá vỡ.<br><span class="neg">Tiêu cực:</span> Đóng nến {unit} dưới {fmt(support,0)}.'
     # Preserve period statistics below the chart without duplicating the daily KPI cards.
-    period_metrics=f'<div style="margin:8px 0"><b>Biến động {unit}: <span class="{tone(pct)}">{fmt(b["change"],2,True)} điểm ({fmt(pct,2,True)}%)</span></b> · <small>{esc(b["state"])}</small><br><small>GTGD HOSE lũy kế: {money_fmt(f["trade_value"],0)+" tỷ" if f else "chưa đủ dữ liệu"} ({coverage["foreign"]}/{days} phiên) · KL nến: {fmt(b["volume"]/1e6,2)} triệu CP.</small>'
+    period_metrics=f'<div style="margin:8px 0"><b>Biến động so với {unit} trước: <span class="{tone(pct)}">{fmt(b["change"],2,True)} điểm ({fmt(pct,2,True)}%)</span></b> · <small>{esc(b["state"])}</small><br><small>GTGD HOSE lũy kế: {money_fmt(f["trade_value"],0)+" tỷ" if f else "chưa đủ dữ liệu"} ({coverage["foreign"]}/{days} phiên) · KL nến: {fmt(b["volume"]/1e6,2)} triệu CP.</small>'
     if comp is not None:period_metrics+=f'<br><small>So với TB{b["compare_count"]} {unit}: {fmt(comp,2,True)}%</small>'
     else:period_metrics+='<br><small>Chưa đủ lịch sử so sánh kỳ tương đương hoặc kỳ chưa kết thúc.</small>'
     if total:period_metrics+=f'<br><small>Độ rộng mẫu HOSE: <span class="pos">{br["up"]}</span> tăng / <span class="neg">{br["down"]}</span> giảm / <span class="warn">{br["flat"]}</span> đứng giá · {total} mã, không phải toàn HOSE.</small>'
