@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "market": "HOSE",
+  "foreign": {
+    "source": "CafeF GDNuocNgoai",
+    "buy": 1653085800000,
+    "sell": 1488330800000,
+    "net": 164755000000,
+    "trade_value": 13628971270000,
+    "trade_volume": 737979021,
+    "detail_count": 223,
+    "detail_buy": 904984959000,
+    "detail_sell": 767669834000,
+    "detail_valid": true,
+    "detail_reconciled": false
+  },
+  "proprietary": {
+    "source": "CafeF GDTuDoanh / VNINDEX",
+    "buy": 852341260000,
+    "sell": 495212918000,
+    "net": 357128342000,
+    "detail_reconciled": false
+  }
+}

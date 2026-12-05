@@ -2,9 +2,11 @@
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from vnindex_auto import technical_view, INDEX_CODES, C, V, L, _pivots
+from vnindex_auto import technical_view, resample_period, INDEX_CODES, C, V, L, _pivots
+from cafef_market_daily import load_summary
 import html
 import math
+from decimal import Decimal, ROUND_HALF_UP
 
 WINDOWS = (1, 5, 20, 21, 63)
 MIN_MEMBERS = 3
@@ -33,7 +35,7 @@ def snapshot(index, raw, groups):
     result = dict(day=day, close=close, change=close-prior if prior else None,
                   pct=(close/prior-1)*100 if prior else None, ytd=(close/base-1)*100 if base else None,
                   state=_state(v), score=v['score'] if v else None, view=v, prev=prev,
-                  volume=float(d[V].iloc[-1]), levels=[], sectors=[], breadth=None, liquidity=None, ranks={}, excluded={}, streak=0)
+                  volume=float(d[V].iloc[-1]), multi={tf:_state(technical_view(resample_period(d,tf),tf)) for tf in ('D','W','M','Q')}, levels=[], sectors=[], breadth=None, liquidity=None, ranks={}, excluded={}, streak=0)
     if len(d)>1:
         diffs=d[C].diff().iloc[1:].to_numpy()
         if diffs[-1]>0:
@@ -166,10 +168,51 @@ def sector_html(x):
     return f'<div class="mi-sector"><div class="mi-line"><b>{esc(x["name"])}</b><strong class="{color}">{fmt(x["ret"],2,True)}%</strong></div><div>{chips} <small>{x["n"]}/{x["total"]} mã</small></div></div>'
 
 
+def money_fmt(v, digits=2, signed=False):
+    # Exact integer VND -> billion VND, conventional half-up decimal display.
+    x=(Decimal(v)/Decimal(1000000000)).quantize(Decimal(1).scaleb(-digits),rounding=ROUND_HALF_UP)
+    return (f'{x:+,.{digits}f}' if signed else f'{x:,.{digits}f}').translate(str.maketrans(',.','.,'))
+
+
+def institutional_html(data):
+    lines=[]
+    for key,title in [('foreign','KHỐI NGOẠI · HOSE'),('proprietary','TỰ DOANH · VNINDEX')]:
+        x=data.get(key)
+        if not x: continue
+        lines.append(f'<div class="mi-title" style="margin-top:12px">{title}</div><div class="mi-line"><span>Mua/bán ròng</span><b class="{tone(x["net"])}">{money_fmt(x["net"],2,True)} tỷ</b></div><small>Mua {money_fmt(x["buy"])} · Bán {money_fmt(x["sell"])} tỷ</small>')
+        if key=='foreign' and x.get('detail_reconciled') is True:
+            for label,k in [('Mua ròng','top_buy'),('Bán ròng','top_sell')]:
+                rows=x.get(k,[])
+                if rows:
+                    chips=' · '.join(f'<span class="{tone(r["net"])}">{esc(r["symbol"])} {money_fmt(r["net"],2,True)}</span>' for r in rows)
+                    lines.append(f'<div><small>{label}:</small> {chips}</div>')
+        elif key=='foreign':
+            lines.append('<div><small>Không xếp hạng theo mã: danh sách chi tiết chưa đối chiếu đủ tổng mua/bán.</small></div>')
+        lines.append(f'<div><small>Nguồn: {esc(x["source"])}</small></div>')
+    return ''.join(lines)
+
+
+def quality_html(b):
+    labels={'D':'Ngày','W':'Tuần','M':'Tháng','Q':'Quý'}
+    cells=[]
+    for tf,state in b.get('multi',{}).items():
+        color='neg' if 'giảm' in state.lower() else 'pos' if 'tăng' in state.lower() else 'warn'
+        cells.append(f'<span class="mi-chip"><small>{labels[tf]}</small> <b class="{color}">{esc(state)}</b></span>')
+    if not cells: return ''
+    br=b.get('breadth'); liq=b.get('liquidity'); v=b.get('view')
+    breadth=('Nghiêng tăng' if br['up']>br['down'] else 'Nghiêng giảm' if br['up']<br['down'] else 'Cân bằng') if br else 'Chưa đủ dữ liệu'
+    comp=liq.get('compare') if liq else None
+    volume=('Trên TB20' if comp>0 else 'Dưới TB20' if comp<0 else 'Ngang TB20') if comp is not None else 'Chưa đủ dữ liệu'
+    trend=('Đang trong xu hướng giảm' if v['state']=='giảm' else 'Đang trong xu hướng tăng' if v['state']=='tăng' else 'Chưa rõ xu hướng') if v else 'Chưa đủ dữ liệu'
+    return '<div class="mi-title" style="margin-top:12px">XU HƯỚNG ĐA KHUNG</div>'+''.join(cells)+ '<div><small>Nến tuần/tháng/quý cuối có thể đang hình thành.</small></div><div class="mi-title" style="margin-top:10px">CHẤT LƯỢNG PHIÊN</div>'+f'<div class="mi-line"><small>Độ rộng rổ app</small><span>{breadth}</span></div><div class="mi-line"><small>GTGD rổ cố định</small><span>{volume}</span></div><div class="mi-line"><small>Xu hướng ngày</small><span>{trend}</span></div>'
+
+
 def brief_html(b, data_dir, palette):
     p=palette
     css=f"""<style>.mi12{{--fg:{p['txt']};--muted:{p['muted']};--line:{p['line']};--card:{p['card']};--bg:{p['bg']};--pos:{p['green']};--neg:{p['red']};--warn:{p['amber']};color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg);font-size:14px;line-height:1.45}}.mi12 *{{box-sizing:border-box}}.mi12 .pos{{color:var(--pos)}}.mi12 .neg{{color:var(--neg)}}.mi12 .warn{{color:var(--warn)}}.mi12 .muted,.mi12 small{{color:var(--muted)}}.mi12 .mi-line{{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}}.mi12 .mi-state{{border:1px solid currentColor;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700}}.mi12 .mi-grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 14px}}.mi12 .mi-kpi{{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 12px;min-width:0}}.mi12 .mi-value{{font-size:clamp(19px,2.1vw,29px);font-weight:750;line-height:1.3;font-variant-numeric:tabular-nums}}.mi12 .mi-cols{{display:grid;grid-template-columns:1fr 1fr;gap:22px}}.mi12 .mi-level,.mi12 .mi-sector{{padding:5px 0;border-bottom:1px solid var(--line)}}.mi12 .mi-chip{{display:inline-block;font-size:12px;padding:1px 5px;margin:2px 2px 0 0;background:var(--card);border:1px solid var(--line);border-radius:4px}}.mi12 .mi-bar{{display:flex;height:6px;border-radius:4px;overflow:hidden;margin:6px 0}}.mi12 .mi-opinion{{padding:9px 12px;border-left:3px solid var(--warn);background:var(--card);margin-top:12px;border-radius:0 6px 6px 0}}.mi12 .mi-title{{font-size:13px;font-weight:750;letter-spacing:.02em;margin:0 0 5px}}@media(max-width:760px){{.mi12 .mi-grid,.mi12 .mi-cols{{grid-template-columns:1fr;gap:8px}}}}</style>"""
     br=b['breadth']; liq=b['liquidity']; v=b['view']; pct=b['pct']
+    flow=load_summary(data_dir,b['day'].date().isoformat())
+    foreign=flow.get('foreign')
     state_tone='neg' if v and v['state']=='giảm' else 'pos' if v and v['state']=='tăng' else 'warn'
     direction='tăng' if pct is not None and pct>0 else 'giảm' if pct is not None and pct<0 else 'không đổi'
     summary=f'VNINDEX {direction} {fmt(abs(pct))}%' if pct is not None else 'Chưa đủ dữ liệu so sánh phiên trước'
@@ -183,7 +226,14 @@ def brief_html(b, data_dir, palette):
     comp=liq['compare'] if liq else None
     liq_card=f'<div class="mi-kpi"><small>GTGD ước tính · rổ app</small><div class="mi-value">{fmt(liq["value"],0) if liq else "—"} tỷ</div>'
     if comp is not None: liq_card+=f'<b class="{tone(comp)}">{fmt(comp,2,True)}% so với TB20</b><br><small>{liq["cohort"]} mã cố định · GTGD phiên: {liq["count"]} mã</small>'
-    liq_card+=f'<br><small>KL chỉ số: {fmt(b["volume"]/1e6,1)} triệu CP</small></div>'
+    if foreign:
+        liq_card=f'<div class="mi-kpi"><small>GTGD HOSE · CafeF</small><div class="mi-value">{money_fmt(foreign["trade_value"],0)} tỷ</div><small>KL: {fmt(foreign["trade_volume"]/1e6,2)} triệu CP</small>'
+        if liq:
+            liq_card+=f'<br><small>GTGD ước tính rổ app: {fmt(liq["value"],0)} tỷ</small>'
+            if comp is not None: liq_card+=f'<br><b class="{tone(comp)}">{fmt(comp,2,True)}% so với TB20</b> <small>(rổ {liq["cohort"]} mã cố định, không phải toàn HOSE)</small>'
+        liq_card+='</div>'
+    else:
+        liq_card+=f'<br><small>KL chỉ số: {fmt(b["volume"]/1e6,1)} triệu CP</small></div>' 
     breadth_card='<div class="mi-kpi"><small>Tăng / Giảm / Đứng giá</small>'
     if br:
         total=br['up']+br['down']+br['flat']
@@ -206,12 +256,14 @@ def brief_html(b, data_dir, palette):
         sectors+=' · '.join(f'<span class="{tone(x["points"])}">{esc(x["symbol"])} {fmt(x["points"],2,True)}</span>' for x in [x for x in contributions if x['points']<0][:3]+[x for x in contributions[::-1] if x['points']>0][:3])
         sectors+='<br><small>Nguồn: '+esc(', '.join(sorted({str(x['source']) for x in contributions})))+'</small>'
     opinion='Chờ xác nhận cải thiện xu hướng và thanh khoản; ưu tiên kiểm soát rủi ro.' if v and v['state']=='giảm' else 'Quan sát xác nhận xu hướng và thanh khoản; tránh mua đuổi.'
+    if foreign:
+        opinion+=f'<br>Khối ngoại HOSE mua/bán ròng <b class="{tone(foreign["net"])}">{money_fmt(foreign["net"],2,True)} tỷ</b>. Đây là số liệu giao dịch, không phải tín hiệu đảo chiều độc lập.'
     if v:
         target=max(v['resist'],v['ma'][0] or v['resist'])
         deeper=next((price for label,price,_ in b['levels'] if label=='Hỗ trợ sâu'),None)
         opinion+=f'<br><span class="pos">Tích cực:</span> Đóng cửa vượt {fmt(target,0)}, thanh khoản và độ rộng cải thiện.'
         opinion+=f'<br><span class="neg">Tiêu cực:</span> Đóng cửa dưới {fmt(v["support"],0)}'+(f', lưu ý vùng {fmt(deeper,0)}.' if deeper else ', rủi ro tiếp diễn xu hướng giảm.')
-    body=f'<div class="mi12"><div class="mi-line"><div class="mi-title">NHẬN ĐỊNH THỊ TRƯỜNG · {b["day"]:%d/%m/%Y}</div><span class="mi-state {state_tone}">{esc(b["state"].upper())}</span></div><div style="margin:6px 0"><b>{esc(summary)}</b></div><div class="mi-grid">{index_card}{liq_card}{breadth_card}</div><div class="mi-cols"><div><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC</div>{levels}<div style="margin-top:8px"><small>{esc(review_text(b))}</small></div></div><div><div class="mi-title">SỨC MẠNH NHÓM NGÀNH</div>{sectors}</div></div><div class="mi-opinion"><div class="mi-title {state_tone}">GÓC NHÌN MIN TRADING</div>{opinion}</div><small>Khung ngày · Ngưỡng xu hướng chưa kiểm định dự báo. Xếp hạng theo giá, không phải dòng tiền mua ròng.</small></div>'
+    body=f'<div class="mi12"><div class="mi-line"><div class="mi-title">NHẬN ĐỊNH THỊ TRƯỜNG · {b["day"]:%d/%m/%Y}</div><span class="mi-state {state_tone}">{esc(b["state"].upper())}</span></div><div style="margin:6px 0"><b>{esc(summary)}</b></div><div class="mi-grid">{index_card}{liq_card}{breadth_card}</div><div class="mi-cols"><div><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC</div>{levels}<div style="margin-top:8px"><small>{esc(review_text(b))}</small></div>{quality_html(b)}{institutional_html(flow)}</div><div><div class="mi-title">SỨC MẠNH NHÓM NGÀNH</div>{sectors}</div></div><div class="mi-opinion"><div class="mi-title {state_tone}">GÓC NHÌN MIN TRADING</div>{opinion}</div><small>Khung ngày · Ngưỡng xu hướng chưa kiểm định dự báo. Xếp hạng theo giá, không phải dòng tiền mua ròng.</small></div>'
     return css+body
 
 
