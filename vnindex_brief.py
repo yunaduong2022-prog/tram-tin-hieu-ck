@@ -245,10 +245,22 @@ def select_breadth(b,data_dir):
 
 def _css(p):
     css=f"""<style>.mi12{{--fg:{p['txt']};--muted:{p['muted']};--line:{p['line']};--card:{p['card']};--bg:{p['bg']};--pos:{p['green']};--neg:{p['red']};--warn:{p['amber']};color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:14px;line-height:1.4}}.mi12 *{{box-sizing:border-box}}.mi12 .pos{{color:var(--pos)}}.mi12 .neg{{color:var(--neg)}}.mi12 .warn{{color:var(--warn)}}.mi12 .muted,.mi12 small{{color:var(--muted)}}.mi12 .mi-line{{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}}.mi12 .mi-state{{border:1px solid currentColor;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700}}.mi12 .mi-grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:7px 0 6px}}.mi12 .mi-kpi{{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:8px 10px;min-width:0}}.mi12 .mi-value{{font-size:clamp(19px,2.1vw,29px);font-weight:750;line-height:1.3;font-variant-numeric:tabular-nums}}.mi12 .mi-cols{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}}.mi12 .mi-section{{min-width:0;border-top:1px solid var(--line);padding-top:7px}}.mi12 .mi-section>.mi-title:first-child{{margin-top:0!important}}.mi12 .mi-limit-strip{{margin:3px 0 8px}}.mi12 .mi-limit-strip>.mi-title:first-child{{margin-top:4px!important}}.mi12 .mi-flow-row{{margin-top:8px}}.mi12 .mi-level,.mi12 .mi-sector{{padding:5px 0;border-bottom:1px solid var(--line)}}.mi12 .mi-chip{{display:inline-block;font-size:12px;padding:1px 5px;margin:2px 2px 0 0;background:var(--card);border:1px solid var(--line);border-radius:4px}}.mi12 .mi-bar{{display:flex;height:6px;border-radius:4px;overflow:hidden;margin:6px 0}}.mi12 .mi-flows{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:6px 0;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:12px}}.mi12 .mi-flows .mi-line{{gap:3px;padding:2px 0}}.mi12 .mi-opinion{{padding:9px 12px;border-left:3px solid var(--warn);background:var(--card);margin-top:8px;border-radius:0 6px 6px 0}}.mi12 .mi-opinion-title{{color:{p.get('gold',p['amber'])}}}.mi12 .mi-title{{font-size:13px;font-weight:750;letter-spacing:.02em;margin:0 0 5px}}@media(max-width:760px){{.mi12 .mi-grid,.mi12 .mi-cols{{grid-template-columns:1fr;gap:8px}}}}</style>"""
+    css += """<style>.mi12 .mi-index-kpi{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.mi12 .mi-index-price{flex:1 1 132px;min-width:0}.mi12 .mi-quick-levels{flex:1 1 108px;min-width:0;border-left:1px solid var(--line);padding-left:10px;font-variant-numeric:tabular-nums}.mi12 .mi-quick-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;line-height:1.65;white-space:nowrap}.mi12 .mi-quick-row b{font-size:14px}</style>"""
     return css
 
 
-def brief_html(b, data_dir, palette, part="all"):
+def _quick_levels_html(b):
+    """Read existing selected-period pivot levels without changing the EOD card."""
+    tf = {'D':'Phiên','W':'Tuần','M':'Tháng','Q':'Quý'}.get(b.get('tf'), '—')
+    levels = {label: price for label, price, _ in b.get('levels', [])}
+    rows = []
+    for label, short, color in (('Kháng cự','KC','neg'), ('Hỗ trợ','HT','pos'), ('Hỗ trợ sâu','HT sâu','pos')):
+        value = fmt(levels.get(label), 0)
+        rows.append(f'<div class="mi-quick-row"><span class="{color}">{short}</span><b class="{color if value != "—" else "muted"}">{value}</b></div>')
+    return f'<div class="mi-quick-levels"><small>Mốc · {esc(tf)}</small>{"".join(rows)}</div>'
+
+
+def brief_html(b, data_dir, palette, part="all", levels_context=None):
     css=_css(palette)
     br=b['breadth']; liq=b['liquidity']; v=b['view']; pct=b['pct']
     flow=load_summary(data_dir,b['day'].date().isoformat())
@@ -271,7 +283,8 @@ def brief_html(b, data_dir, palette, part="all"):
         summary+=f' GTGD HOSE (CafeF) {fmt(full_comp,2,True)}% so với TB20.'
     elif liq and liq['compare'] is not None:
         summary+=f' GTGD rổ cố định {fmt(liq["compare"],2,True)}% so với TB20.'
-    index_card=f'<div class="mi-kpi"><small>VNINDEX</small><div class="mi-value">{fmt(b["close"])}</div><b class="{tone(pct)}">{fmt(b["change"],2,True)} điểm ({fmt(pct,2,True)}%)</b><br><small>YTD: {fmt(b["ytd"],2,True)}%</small></div>'
+    quick = _quick_levels_html(b if levels_context is None else levels_context)
+    index_card=f'<div class="mi-kpi mi-index-kpi"><div class="mi-index-price"><small>VNINDEX</small><div class="mi-value">{fmt(b["close"])}</div><b class="{tone(pct)}">{fmt(b["change"],2,True)} điểm ({fmt(pct,2,True)}%)</b><br><small>YTD: {fmt(b["ytd"],2,True)}%</small></div>{quick}</div>'
     comp=liq['compare'] if liq else None
     liq_card=f'<div class="mi-kpi"><small>GTGD ước tính · rổ app</small><div class="mi-value">{fmt(liq["value"],0) if liq else "—"} tỷ</div>'
     if comp is not None: liq_card+=f'<b class="{tone(comp)}">{fmt(comp,2,True)}% so với TB20</b><br><small>{liq["cohort"]} mã cố định · GTGD phiên: {liq["count"]} mã</small>'
@@ -338,7 +351,7 @@ def brief_html(b, data_dir, palette, part="all"):
         opinion+=f'<br><span class="pos">Tích cực:</span> Đóng cửa vượt {fmt(target,0)}, thanh khoản và độ rộng cải thiện.'
         opinion+=f'<br><span class="warn">Trung tính:</span> Chỉ số còn trong vùng {fmt(v["support"],0)}–{fmt(target,0)}; chưa xác nhận phá vỡ.'
         opinion+=f'<br><span class="neg">Tiêu cực:</span> Đóng cửa dưới {fmt(v["support"],0)}'+(f', lưu ý vùng {fmt(deeper,0)}.' if deeper else ', rủi ro tiếp diễn xu hướng giảm.')
-    header=f'<div class="mi-line"><div class="mi-title">TỔNG QUAN PHIÊN GẦN NHẤT · {b["day"]:%d/%m/%Y}</div><span class="mi-state {state_tone}">NGÀY · {esc(b["state"].upper())}</span></div><div class="mi-grid">{index_card}{liq_card}{breadth_card}</div><small>Số liệu EOD phiên gần nhất, cố định khi đổi khung biểu đồ.</small>'
+    header=f'<div class="mi-line"><div class="mi-title">TỔNG QUAN PHIÊN GẦN NHẤT · {b["day"]:%d/%m/%Y}</div><span class="mi-state {state_tone}">NGÀY · {esc(b["state"].upper())}</span></div><div class="mi-grid">{index_card}{liq_card}{breadth_card}</div><small>Điểm, GTGD, độ rộng: EOD gần nhất · KC/HT: theo khung đang chọn.</small>'
     flow_cells=[]
     for fk,label in [('foreign','KHỐI NGOẠI · HOSE'),('proprietary','TỰ DOANH · HOSE')]:
         content=institutional_html({fk:flow[fk]}) if flow.get(fk) else f'<div class="mi-title">{label}</div><small>Chưa đủ dữ liệu cùng phiên.</small>'
@@ -349,11 +362,11 @@ def brief_html(b, data_dir, palette, part="all"):
     return css+'<div class="mi12">'+body+'</div>'
 
 
-def render(b, data_dir, index=None, part="all"):
+def render(b, data_dir, index=None, part="all", levels_context=None):
     import streamlit as st
     import theme
     if b.get("tf","D")=="D":
-        output=brief_html(b,data_dir,theme.palette(),part)
+        output=brief_html(b,data_dir,theme.palette(),part,levels_context=levels_context)
     else:
         from vnindex_period import period_html
         output=period_html(b,index,data_dir,theme.palette(),part)
