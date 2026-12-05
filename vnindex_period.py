@@ -41,7 +41,7 @@ def period_snapshot(index,raw,groups,tf):
         lows=g[L].astype(float).tail(130).to_numpy()
         deeper=[float(lows[i]) for i in _pivots(lows,2,'low') if .88*close<lows[i]<v['support']*.997]
         if deeper: levels.append(('Hỗ trợ sâu',max(deeper),'Pivot xác nhận'))
-    result=dict(tf=tf,selected=1,horizons=HORIZONS[tf],day=day,period_start=p.start_time.normalize(),
+    result=dict(tf=tf,selected=1,horizons=HORIZONS[tf],day=day,period_start=(end-pd.Timedelta(days=4) if tf=="W" else p.start_time.normalize()),
                 sessions=list(dates),complete=complete,close=close,change=close-prior if prior else None,
                 pct=(close/prior-1)*100 if prior else None,view=v,prev=prev,state=_state(v),levels=levels,
                 volume=float(g[V].iloc[-1]),ranks={},excluded={},sectors=[],breadth_observations=[],
@@ -182,6 +182,13 @@ def period_html(b,index,data_dir,palette,part='all'):
     if v:
         target=max(v['resist'],v['ma'][0] or v['resist']);support=v['support']
         op+=f'<br><span class="pos">Tích cực:</span> Đóng nến {unit} vượt {fmt(target,0)}, thanh khoản cải thiện.<br><span class="warn">Trung tính:</span> Trong vùng {fmt(support,0)}–{fmt(target,0)}; chưa xác nhận phá vỡ.<br><span class="neg">Tiêu cực:</span> Đóng nến {unit} dưới {fmt(support,0)}.'
-    detail=f'<div class="mi-title">NHẬN ĐỊNH {unit.upper()} · {esc(scope)}</div><div class="mi-cols"><div><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC · {unit.upper()}</div>{levels}<div class="mi-title" style="margin-top:12px">CHẤT LƯỢNG KỲ</div><div class="mi-line"><small>Xu hướng {unit}</small><span>{esc(b["state"])}</span></div><div><small>Độ rộng chỉ là mẫu HOSE; không kết luận toàn sàn.</small></div>{inst}</div><div><div class="mi-title">SỨC MẠNH NHÓM NGÀNH · {unit.upper()}</div>{sectors}</div></div><div class="mi-opinion"><div class="mi-title {state_color}">GÓC NHÌN MIN TRADING · {unit.upper()}</div>{op}</div><small>Chỉ tổng hợp các phiên đã có EOD; nến đang hình thành chưa xác nhận. Không cộng Top 3 từng ngày để xếp hạng kỳ. Đóng góp điểm chưa có nguồn đầy đủ.</small>'
+    # Preserve period statistics below the chart without duplicating the daily KPI cards.
+    period_metrics=f'<div style="margin:8px 0"><b>Biến động {unit}: <span class="{tone(pct)}">{fmt(b["change"],2,True)} điểm ({fmt(pct,2,True)}%)</span></b> · <small>{esc(b["state"])}</small><br><small>GTGD HOSE lũy kế: {money_fmt(f["trade_value"],0)+" tỷ" if f else "chưa đủ dữ liệu"} ({coverage["foreign"]}/{days} phiên) · KL nến: {fmt(b["volume"]/1e6,2)} triệu CP.</small>'
+    if comp is not None:period_metrics+=f'<br><small>So với TB{b["compare_count"]} {unit}: {fmt(comp,2,True)}%</small>'
+    else:period_metrics+='<br><small>Chưa đủ lịch sử so sánh kỳ tương đương hoặc kỳ chưa kết thúc.</small>'
+    if total:period_metrics+=f'<br><small>Độ rộng mẫu HOSE: <span class="pos">{br["up"]}</span> tăng / <span class="neg">{br["down"]}</span> giảm / <span class="warn">{br["flat"]}</span> đứng giá · {total} mã, không phải toàn HOSE.</small>'
+    else:period_metrics+='<br><small>Chưa đủ dữ liệu độ rộng mẫu HOSE.</small>'
+    period_metrics+='</div>'
+    detail=f'<div class="mi-title">NHẬN ĐỊNH {unit.upper()} · {esc(scope)}</div>{period_metrics}<div class="mi-cols"><div><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC · {unit.upper()}</div>{levels}<div class="mi-title" style="margin-top:12px">CHẤT LƯỢNG KỲ</div><div class="mi-line"><small>Xu hướng {unit}</small><span>{esc(b["state"])}</span></div><div><small>Độ rộng chỉ là mẫu HOSE; không kết luận toàn sàn.</small></div>{inst}</div><div><div class="mi-title">SỨC MẠNH NHÓM NGÀNH · {unit.upper()}</div>{sectors}</div></div><div class="mi-opinion"><div class="mi-title {state_color}">GÓC NHÌN MIN TRADING · {unit.upper()}</div>{op}</div><small>Chỉ tổng hợp các phiên đã có EOD; nến đang hình thành chưa xác nhận. Không cộng Top 3 từng ngày để xếp hạng kỳ. Đóng góp điểm chưa có nguồn đầy đủ.</small>'
     body=(header+'<div class="mi-grid">'+kpi+'</div>' if part in ('all','header') else '')+(detail if part in ('all','detail') else '')
     return _css(palette)+'<div class="mi12">'+body+'</div>'

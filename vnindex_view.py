@@ -984,6 +984,21 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
     key = f"{data_key}|index:{index_mtime}|eod:{eod_mtime}"
 
     s = _stats(d_all)
+    # Latest EOD overview is independent of the selected chart timeframe.
+    daily_brief = None
+    brief_raw = None
+    groups = None
+    try:
+        import vnindex_brief as VB
+        import watchlist as WL
+        import nhom_nganh_data as ND
+        groups, _ = ND.load_groups(WL.GROUPS)
+        brief_raw = raw if raw is not None else (_csv_all(EOD_CSV, eod_mtime) if os.path.exists(EOD_CSV) else None)
+        daily_brief = _period_brief(d_all, brief_raw, key + "|mi-v1.8.1", groups, "D")
+        VB.render(daily_brief, os.path.join(_HERE, "data"), d_all, part="header")
+    except Exception as exc:
+        st.caption(f"Chưa hiển thị được tổng quan phiên gần nhất ({type(exc).__name__}). Biểu đồ vẫn hoạt động.")
+
     c1, c2, c3, c4, c5, c6 = st.columns([2.0, 1.0, 1.15, 1.15, 1.5, 1.15])
     tf = c1.segmented_control("Khung", list(TF_LABEL), default="D", key="vnv_tf", format_func=TF_LABEL.get,
                               label_visibility="collapsed") or "D"
@@ -992,19 +1007,13 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
     show_hull = c4.checkbox("Hull Suite", value=False, key="vnv_hull", help=f"Hull Suite (HMA {HUL.LENGTH})")
     show_ichi = c5.checkbox("Dual Ichimoku", value=True, key="vnv_ichi", help="Kumo 9-17-26, Tenkan 65, Kijun 129; dùng dữ liệu VNINDEX cùng khung")
     show_ma = c6.checkbox("Đường MA", value=False, key="vnv_show_ma", help="Bật/tắt các đường MA trên biểu đồ; không ảnh hưởng nhận định và các mức hỗ trợ/kháng cự")
-    # One selector controls the compact summary, chart, sector ranks and detailed analysis.
-    brief = None
-    try:
-        import vnindex_brief as VB
-        import watchlist as WL
-        import nhom_nganh_data as ND
-        groups, _ = ND.load_groups(WL.GROUPS)
-        brief_raw = raw if raw is not None else (_csv_all(EOD_CSV, eod_mtime) if os.path.exists(EOD_CSV) else None)
-        brief = _period_brief(d_all, brief_raw, key + "|mi-v1.8", groups, tf)
-        VB.render(brief, os.path.join(_HERE, "data"), d_all, part="header")
-    except Exception as exc:
-        brief = None
-        st.caption(f"Chưa hiển thị được tổng quan khung {TF_NOUN[tf]} ({type(exc).__name__}). Biểu đồ vẫn hoạt động.")
+    # The selected timeframe controls only chart and detailed analysis.
+    brief = daily_brief if tf == "D" else None
+    if tf != "D" and groups is not None:
+        try:
+            brief = _period_brief(d_all, brief_raw, key + "|mi-v1.8.1", groups, tf)
+        except Exception as exc:
+            st.caption(f"Chưa tính được nhận định khung {TF_NOUN[tf]} ({type(exc).__name__}). Biểu đồ vẫn hoạt động.")
     # Selector is intentionally BELOW the chart. Read its previous widget state
     # here; Streamlit reruns the script automatically after any pill click.
     chart_range = st.session_state.get("vnv_chart_range", "1Y")
