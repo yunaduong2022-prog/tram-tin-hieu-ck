@@ -357,7 +357,7 @@ def brief_html(b, data_dir, palette, part="all", levels_context=None):
         content=institutional_html({fk:flow[fk]}) if flow.get(fk) else f'<div class="mi-title">{label}</div><small>Chưa đủ dữ liệu cùng phiên.</small>'
         flow_cells.append(f'<div class="mi-section">{content}</div>')
     flow_grid='<div class="mi-cols mi-flow-row">'+''.join(flow_cells)+'</div>'
-    detail=f'<div class="mi-title">NHẬN ĐỊNH CHI TIẾT · {b["day"]:%d/%m/%Y}</div><div style="margin:6px 0"><b>{esc(summary)}</b></div><div class="mi-limit-strip">{limits}</div><div class="mi-cols"><div class="mi-section"><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC</div>{levels}<div style="margin-top:8px"><small>{esc(review_text(b))}</small></div></div><div class="mi-section">{quality_html(b)}{sectors}</div></div>{flow_grid}<div class="mi-opinion"><div class="mi-title mi-opinion-title">GÓC NHÌN MIN TRADING</div>{opinion}</div><small>Khung ngày · Ngưỡng xu hướng chưa kiểm định dự báo. Xếp hạng theo giá, không phải dòng tiền mua ròng.</small>'
+    detail=f'<div class="mi-title">NHẬN ĐỊNH CHI TIẾT · {b["day"]:%d/%m/%Y}</div><div style="margin:6px 0"><b>{esc(summary)}</b></div><div class="mi-limit-strip">{limits}</div><div class="mi-section">{quality_html(b)}{sectors}<div style="margin-top:8px"><small>{esc(review_text(b))}</small></div></div>{flow_grid}<div class="mi-opinion"><div class="mi-title mi-opinion-title">GÓC NHÌN MIN TRADING</div>{opinion}</div><small>Khung ngày · Ngưỡng xu hướng chưa kiểm định dự báo. Xếp hạng theo giá, không phải dòng tiền mua ròng.</small>'
     body=(header if part in ("all","header") else "")+(detail if part in ("all","detail") else "")
     return css+'<div class="mi12">'+body+'</div>'
 
