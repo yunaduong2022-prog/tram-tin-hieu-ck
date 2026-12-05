@@ -57,6 +57,7 @@ def parse_foreign(payload, day):
     out={'source':'CafeF GDNuocNgoai','buy':buy,'sell':sell,'net':buy-sell,'trade_value':trade,'trade_volume':volume,
          'detail_count':len(valid),'detail_buy':sb,'detail_sell':ss,'detail_valid':detail_valid,'detail_reconciled':complete}
     if detail_valid and valid:
+        out['detail_rows']=valid  # retain validated daily ledger for period aggregation
         out['top_buy']=[{'symbol':x['symbol'],'net':x['net']} for x in sorted(valid,key=lambda x:(-x['net'],x['symbol'])) if x['net']>0][:3]
         out['top_sell']=[{'symbol':x['symbol'],'net':x['net']} for x in sorted(valid,key=lambda x:(x['net'],x['symbol'])) if x['net']<0][:3]
     return out

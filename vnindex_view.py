@@ -967,9 +967,9 @@ def render_vnindex_editorial(d_all: pd.DataFrame, s: dict) -> None:
 
 # ------------------------------------------------------------------ TRANG
 @st.cache_data(show_spinner=False, max_entries=8)
-def _daily_brief(d_all, _raw, data_key, groups):
-    from vnindex_brief import snapshot
-    return snapshot(d_all, _raw, groups)
+def _period_brief(d_all, _raw, data_key, groups, tf):
+    from vnindex_period import period_snapshot
+    return period_snapshot(d_all, _raw, groups, tf)
 
 
 def render(raw: pd.DataFrame | None = None, data_key: str = ""):
@@ -984,21 +984,6 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
     key = f"{data_key}|index:{index_mtime}|eod:{eod_mtime}"
 
     s = _stats(d_all)
-    # Daily editorial brief and rotation share one exact-session snapshot.
-    brief = None
-    try:
-        import vnindex_brief as VB
-        import watchlist as WL
-        import nhom_nganh_data as ND
-        groups, _ = ND.load_groups(WL.GROUPS)
-        brief_raw = raw if raw is not None else (_csv_all(EOD_CSV, eod_mtime) if os.path.exists(EOD_CSV) else None)
-        brief = _daily_brief(d_all, brief_raw, key + "|mi-v1.7", groups)
-        VB.render(brief, os.path.join(_HERE, "data"))
-    except Exception as exc:
-        brief = None
-        st.warning(f"Chưa hiển thị được tổng hợp phiên ({type(exc).__name__}); dùng tóm tắt cũ.")
-        render_vnindex_editorial(d_all, s)
-
     c1, c2, c3, c4, c5, c6 = st.columns([2.0, 1.0, 1.15, 1.15, 1.5, 1.15])
     tf = c1.segmented_control("Khung", list(TF_LABEL), default="D", key="vnv_tf", format_func=TF_LABEL.get,
                               label_visibility="collapsed") or "D"
@@ -1007,17 +992,35 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
     show_hull = c4.checkbox("Hull Suite", value=False, key="vnv_hull", help=f"Hull Suite (HMA {HUL.LENGTH})")
     show_ichi = c5.checkbox("Dual Ichimoku", value=True, key="vnv_ichi", help="Kumo 9-17-26, Tenkan 65, Kijun 129; dùng dữ liệu VNINDEX cùng khung")
     show_ma = c6.checkbox("Đường MA", value=False, key="vnv_show_ma", help="Bật/tắt các đường MA trên biểu đồ; không ảnh hưởng nhận định và các mức hỗ trợ/kháng cự")
+    # One selector controls the compact summary, chart, sector ranks and detailed analysis.
+    brief = None
+    try:
+        import vnindex_brief as VB
+        import watchlist as WL
+        import nhom_nganh_data as ND
+        groups, _ = ND.load_groups(WL.GROUPS)
+        brief_raw = raw if raw is not None else (_csv_all(EOD_CSV, eod_mtime) if os.path.exists(EOD_CSV) else None)
+        brief = _period_brief(d_all, brief_raw, key + "|mi-v1.8", groups, tf)
+        VB.render(brief, os.path.join(_HERE, "data"), d_all, part="header")
+    except Exception as exc:
+        brief = None
+        st.caption(f"Chưa hiển thị được tổng quan khung {TF_NOUN[tf]} ({type(exc).__name__}). Biểu đồ vẫn hoạt động.")
     # Selector is intentionally BELOW the chart. Read its previous widget state
     # here; Streamlit reruns the script automatically after any pill click.
     chart_range = st.session_state.get("vnv_chart_range", "1Y")
     if chart_range not in RANGE_OPTIONS:
         chart_range = "1Y"
     entries, _ = _entries()
-    view, info = _auto_view(raw, key, tf, use_news, int(time.time() // 1800), len(entries), "sector-reasons-v1")
+    try:
+        view, info = _auto_view(raw, key, tf, use_news, int(time.time() // 1800), len(entries), "sector-reasons-v1.8")
+    except Exception as exc:
+        view, info = None, f"Chưa soạn được nhận định mở rộng ({type(exc).__name__})."
     if view is None:
-        st.warning(info)
-        return
-    st.subheader(_bulletin_heading(view["title"]))
+        st.caption(str(info))
+        st.subheader(f"VNINDEX - KHUNG {TF_LABEL[tf].upper()}")
+        view = {"sections": []}
+    else:
+        st.subheader(_bulletin_heading(view["title"]))
     # Dates still drive freshness checks; hide the read-only metadata row.
     index_day = pd.Timestamp(d_all["Ngày"].iloc[-1]).normalize()
     stock_day = None
@@ -1040,7 +1043,7 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
     action_panel = None
     try:
         if brief is not None and not sector_data_behind:
-            n = {"D":1, "W":5, "M":21, "Q":63}[tf]
+            n = brief.get("selected", 1)
             leading = VB.action_rows(brief, n, os.path.join(_HERE, "data"))
             _, weak = VB.ranked(brief, n)
             weak_items = [{"tone":"do", "text":"TOP NHÓM YẾU", "subs":[]}]
@@ -1057,13 +1060,14 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
         action_lines = unavailable_action()
     # Sector leadership is not a reason to override a declining index regime.
     technical = A.technical_view(A.resample_period(d_all, tf), tf) if A is not None else None
-    daily_technical = brief["view"] if brief is not None else (A.technical_view(d_all, "D") if A is not None else None)
+    daily_technical = A.technical_view(d_all, "D") if A is not None else None
     if any(t is not None and t["state"] == "giảm" for t in (technical, daily_technical)):
-        action_lines = [{"tone": "vang", "text": "Xu hướng VNINDEX đang giảm: ưu tiên quản trị rủi ro, chờ xác nhận cải thiện trước khi mua mới.", "subs": []}]
+        action_lines = [{"tone": "vang", "text": "Xu hướng VNINDEX ở khung đang chọn hoặc khung ngày đang giảm: ưu tiên quản trị rủi ro, chờ xác nhận cải thiện trước khi mua mới.", "subs": []}]
     sections = replace_action_section(sections, action_lines)
     # Separate read-only institution net-flow card: never mutate upstream report/cache.
     from vnindex_institutional_flow import net_flow_sections
-    sections = list(sections) + [net_flow_sections(d_all["Ngày"], tf, __import__("pathlib").Path(_HERE) / "data")]
+    if brief is None:
+        sections = list(sections) + [net_flow_sections(d_all["Ngày"], tf, __import__("pathlib").Path(_HERE) / "data")]
     # VNINDEX_LANDSCAPE_LAYOUT_V1: chart + cashflow side-by-side; other cards below.
     report_by_name = {section.get("name"): section for section in sections}
     chart_col, flow_col = st.columns([2, 1], gap="medium")
@@ -1103,6 +1107,14 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
             VB.render_rotation(brief, tf)
         else:
             st.info("Chưa có dữ liệu nhóm ngành đồng ngày với VNINDEX.")
+    # Detailed report now follows the chart. Never fall back to daily prose for another timeframe.
+    if brief is not None:
+        try:
+            VB.render(brief, os.path.join(_HERE, "data"), d_all, part="detail")
+        except Exception as exc:
+            st.warning(f"Chưa hiển thị được nhận định chi tiết ({type(exc).__name__}).")
+    elif tf == "D":
+        render_vnindex_editorial(d_all, s)
     # MIN_VNINDEX_MACRO_CONTEXT_V1: verified, external USD/VND & NASDAQ;
     # independent of EOD calculations and transaction recommendations.
     VMC.render(d_all, s)

@@ -68,16 +68,17 @@ def amount(s):
 def summarize(day, rows, totals, url):
     # Values in the source PDF are thousands of VND. Keep integers; allow at most 1 thousand per row for column rounding.
     if len(totals)!=4 or not 1<=len(rows)<=1000: raise ValueError('unexpected report shape')
-    seen=set(); sums=[0]*4; ranks=[]
+    seen=set(); sums=[0]*4; ranks=[]; detail_rows=[]
     for idx,(symbol,*values) in enumerate(rows,1):
         if not re.fullmatch(r'[A-Z][A-Z0-9]{2}',symbol) or symbol in seen or len(values)!=4 or any(type(x)!=int or x<0 for x in values): raise ValueError('invalid or duplicate symbol')
         seen.add(symbol)
         for j,v in enumerate(values): sums[j]+=v
         ranks.append(dict(symbol=symbol,net=(values[0]-values[1]+values[2]-values[3])*1000))
+        detail_rows.append(dict(symbol=symbol,buy=(values[0]+values[2])*1000,sell=(values[1]+values[3])*1000,net=(values[0]-values[1]+values[2]-values[3])*1000))
     # Very tight bound: at most one 1,000 VND rounding unit per row, per column.
     if any(type(t)!=int or t<0 or abs(t-s)>len(rows) for t,s in zip(totals,sums)): raise ValueError('report columns do not reconcile')
     buy=(totals[0]+totals[2])*1000;sell=(totals[1]+totals[3])*1000
-    return dict(schema=1,date=day,market='HOSE',source='HOSE · báo cáo tự doanh cổ phiếu',source_url=safe_url(url),buy=buy,sell=sell,net=buy-sell,detail_count=len(rows),detail_valid=True,detail_reconciled=True,rounding_delta_vnd=[(s-t)*1000 for s,t in zip(sums,totals)],matched_buy=totals[0]*1000,matched_sell=totals[1]*1000,deal_buy=totals[2]*1000,deal_sell=totals[3]*1000,top_buy=[r for r in sorted(ranks,key=lambda r:(-r['net'],r['symbol'])) if r['net']>0][:3],top_sell=[r for r in sorted(ranks,key=lambda r:(r['net'],r['symbol'])) if r['net']<0][:3])
+    return dict(schema=1,date=day,market='HOSE',source='HOSE · báo cáo tự doanh cổ phiếu',source_url=safe_url(url),buy=buy,sell=sell,net=buy-sell,detail_count=len(rows),detail_rows=detail_rows,detail_valid=True,detail_reconciled=True,rounding_delta_vnd=[(s-t)*1000 for s,t in zip(sums,totals)],matched_buy=totals[0]*1000,matched_sell=totals[1]*1000,deal_buy=totals[2]*1000,deal_sell=totals[3]*1000,top_buy=[r for r in sorted(ranks,key=lambda r:(-r['net'],r['symbol'])) if r['net']>0][:3],top_sell=[r for r in sorted(ranks,key=lambda r:(r['net'],r['symbol'])) if r['net']<0][:3])
 
 # Column positions verified visually against report 04/12/2026. Normalize to page width.
 # Refuse layout changes via sequence and column-total checks. Blank cells = zero.

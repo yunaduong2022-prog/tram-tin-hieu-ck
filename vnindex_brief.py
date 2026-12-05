@@ -179,11 +179,12 @@ def money_fmt(v, digits=2, signed=False):
     return (f'{x:+,.{digits}f}' if signed else f'{x:,.{digits}f}').translate(str.maketrans(',.','.,'))
 
 
-def institutional_html(data):
+def institutional_html(data, period_label=None):
     lines=[]
     for key,title in [('foreign','KHỐI NGOẠI · HOSE'),('proprietary','TỰ DOANH · HOSE')]:
         x=data.get(key)
         if not x: continue
+        if period_label: title += " · " + period_label.upper()
         lines.append(f'<div class="mi-title" style="margin-top:12px">{title}</div><div class="mi-line"><span>Mua/bán ròng</span><b class="{tone(x["net"])}">{money_fmt(x["net"],2,True)} tỷ</b></div><small>Mua {money_fmt(x["buy"])} · Bán {money_fmt(x["sell"])} tỷ</small>')
         if x.get('detail_valid') is True and (x.get('top_buy') or x.get('top_sell')):
             if key=='foreign' and not x.get('detail_reconciled'):
@@ -196,6 +197,8 @@ def institutional_html(data):
                 cells=''.join(f'<div class="mi-line"><b>{esc(r["symbol"])}</b><span class="{color}">{money_fmt(r["net"],2,True)}</span></div>' for r in rows[:3])
                 cols.append(f'<div><b class="{color}">{label}</b>{cells or "<small>Không có mã đủ điều kiện.</small>"}</div>')
             lines.append('<div class="mi-flows">'+''.join(cols)+'</div><small>Đơn vị: tỷ đồng.</small>')
+        elif period_label:
+            lines.append('<div><small>Chưa đủ danh sách từng mã đã đối chiếu cho mọi phiên trong kỳ; không cộng Top 3 ngày.</small></div>')
         elif key=='foreign':
             lines.append('<div><small>Chưa có danh sách mã hợp lệ cùng phiên.</small></div>')
         if key=='proprietary' and x.get('detail_reconciled') and 'matched_buy' in x:
@@ -240,9 +243,13 @@ def select_breadth(b,data_dir):
     return None,'HOSE',None,None
 
 
-def brief_html(b, data_dir, palette):
-    p=palette
+def _css(p):
     css=f"""<style>.mi12{{--fg:{p['txt']};--muted:{p['muted']};--line:{p['line']};--card:{p['card']};--bg:{p['bg']};--pos:{p['green']};--neg:{p['red']};--warn:{p['amber']};color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg);font-size:14px;line-height:1.45}}.mi12 *{{box-sizing:border-box}}.mi12 .pos{{color:var(--pos)}}.mi12 .neg{{color:var(--neg)}}.mi12 .warn{{color:var(--warn)}}.mi12 .muted,.mi12 small{{color:var(--muted)}}.mi12 .mi-line{{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}}.mi12 .mi-state{{border:1px solid currentColor;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700}}.mi12 .mi-grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 14px}}.mi12 .mi-kpi{{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 12px;min-width:0}}.mi12 .mi-value{{font-size:clamp(19px,2.1vw,29px);font-weight:750;line-height:1.3;font-variant-numeric:tabular-nums}}.mi12 .mi-cols{{display:grid;grid-template-columns:1fr 1fr;gap:22px}}.mi12 .mi-level,.mi12 .mi-sector{{padding:5px 0;border-bottom:1px solid var(--line)}}.mi12 .mi-chip{{display:inline-block;font-size:12px;padding:1px 5px;margin:2px 2px 0 0;background:var(--card);border:1px solid var(--line);border-radius:4px}}.mi12 .mi-bar{{display:flex;height:6px;border-radius:4px;overflow:hidden;margin:6px 0}}.mi12 .mi-flows{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:6px 0;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:12px}}.mi12 .mi-flows .mi-line{{gap:3px;padding:2px 0}}.mi12 .mi-opinion{{padding:9px 12px;border-left:3px solid var(--warn);background:var(--card);margin-top:12px;border-radius:0 6px 6px 0}}.mi12 .mi-title{{font-size:13px;font-weight:750;letter-spacing:.02em;margin:0 0 5px}}@media(max-width:760px){{.mi12 .mi-grid,.mi12 .mi-cols{{grid-template-columns:1fr;gap:8px}}}}</style>"""
+    return css
+
+
+def brief_html(b, data_dir, palette, part="all"):
+    css=_css(palette)
     br=b['breadth']; liq=b['liquidity']; v=b['view']; pct=b['pct']
     flow=load_summary(data_dir,b['day'].date().isoformat())
     report=load_report(data_dir,b['day'].date().isoformat())
@@ -329,26 +336,34 @@ def brief_html(b, data_dir, palette):
         opinion+=f'<br><span class="pos">Tích cực:</span> Đóng cửa vượt {fmt(target,0)}, thanh khoản và độ rộng cải thiện.'
         opinion+=f'<br><span class="warn">Trung tính:</span> Chỉ số còn trong vùng {fmt(v["support"],0)}–{fmt(target,0)}; chưa xác nhận phá vỡ.'
         opinion+=f'<br><span class="neg">Tiêu cực:</span> Đóng cửa dưới {fmt(v["support"],0)}'+(f', lưu ý vùng {fmt(deeper,0)}.' if deeper else ', rủi ro tiếp diễn xu hướng giảm.')
-    body=f'<div class="mi12"><div class="mi-line"><div class="mi-title">NHẬN ĐỊNH THỊ TRƯỜNG · {b["day"]:%d/%m/%Y}</div><span class="mi-state {state_tone}">{esc(b["state"].upper())}</span></div><div style="margin:6px 0"><b>{esc(summary)}</b></div><div class="mi-grid">{index_card}{liq_card}{breadth_card}</div><div class="mi-cols"><div><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC</div>{levels}<div style="margin-top:8px"><small>{esc(review_text(b))}</small></div>{quality_html(b)}{institutional_html(flow)}</div><div><div class="mi-title">SỨC MẠNH NHÓM NGÀNH</div>{sectors}</div></div><div class="mi-opinion"><div class="mi-title {state_tone}">GÓC NHÌN MIN TRADING</div>{opinion}</div><small>Khung ngày · Ngưỡng xu hướng chưa kiểm định dự báo. Xếp hạng theo giá, không phải dòng tiền mua ròng.</small></div>'
-    return css+body
+    header=f'<div class="mi-line"><div class="mi-title">NHẬN ĐỊNH THỊ TRƯỜNG · {b["day"]:%d/%m/%Y}</div><span class="mi-state {state_tone}">{esc(b["state"].upper())}</span></div><div style="margin:6px 0"><b>{esc(summary)}</b></div><div class="mi-grid">{index_card}{liq_card}{breadth_card}</div>'
+    detail=f'<div class="mi-title">NHẬN ĐỊNH CHI TIẾT · {b["day"]:%d/%m/%Y}</div><div class="mi-cols"><div><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC</div>{levels}<div style="margin-top:8px"><small>{esc(review_text(b))}</small></div>{quality_html(b)}{institutional_html(flow)}</div><div><div class="mi-title">SỨC MẠNH NHÓM NGÀNH</div>{sectors}</div></div><div class="mi-opinion"><div class="mi-title {state_tone}">GÓC NHÌN MIN TRADING</div>{opinion}</div><small>Khung ngày · Ngưỡng xu hướng chưa kiểm định dự báo. Xếp hạng theo giá, không phải dòng tiền mua ròng.</small>'
+    body=(header if part in ("all","header") else "")+(detail if part in ("all","detail") else "")
+    return css+'<div class="mi12">'+body+'</div>'
 
 
-def render(b, data_dir):
+def render(b, data_dir, index=None, part="all"):
     import streamlit as st
     import theme
-    st.markdown(brief_html(b,data_dir,theme.palette()),unsafe_allow_html=True)
+    if b.get("tf","D")=="D":
+        output=brief_html(b,data_dir,theme.palette(),part)
+    else:
+        from vnindex_period import period_html
+        output=period_html(b,index,data_dir,theme.palette(),part)
+    st.markdown(output,unsafe_allow_html=True)
 
 
 def render_rotation(b, tf):
     import streamlit as st
     import theme
-    p=theme.palette(); selected={'D':1,'W':5,'M':21,'Q':63}[tf]
+    from vnindex_period import HORIZONS, UNITS
+    p=theme.palette(); selected=1; unit=UNITS[tf]
     with st.container(border=True):
         st.markdown('**LUÂN CHUYỂN NHÓM NGÀNH**')
-        st.caption('Hiệu suất giá theo số phiên; không phải mua ròng. Cùng nguồn và tiêu chí với bản tin ngày.')
-        for n in dict.fromkeys([1,5,20,selected]):
+        st.caption(f'Hiệu suất giá theo {unit}; không phải mua ròng. Cùng kỳ và tiêu chí với bản tin bên dưới.')
+        for n in HORIZONS[tf]:
             strong,weak=ranked(b,n)
-            st.markdown(f'**{n} phiên**'+(' · khung đang chọn' if n==selected else ''))
+            st.markdown(f'**{n} {unit}**'+(' · khung đang chọn' if n==selected else ''))
             if not strong and not weak:
                 st.caption('Chưa có nhóm đạt tiêu chí.')
                 continue
@@ -356,4 +371,4 @@ def render_rotation(b, tf):
             for label,rows,color in [('▲',strong,p['green']),('▼',weak,p['red'])]:
                 if rows: lines.append(f'<div style="color:{color};font-size:13px;line-height:1.5">{label} '+ ' · '.join(f'{esc(x["name"])} <b>{fmt(x["ret"],2,True)}%</b>' for x in rows)+'</div>')
             st.markdown(''.join(lines),unsafe_allow_html=True)
-        st.caption('Tối thiểu 3 mã, đủ ≥60% thành viên nhóm; dẫn sóng: top 6, ≥50% mã tăng và vượt VNINDEX. Khung tháng dùng 21 phiên, quý 63 phiên.')
+        st.caption('Tối thiểu 3 mã, đủ ≥60% thành viên nhóm; dẫn sóng: top 6, ≥50% mã tăng và vượt VNINDEX. Kỳ tuần/tháng/quý theo lịch; kỳ cuối có thể chưa hoàn thành.')
