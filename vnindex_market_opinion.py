@@ -1,5 +1,6 @@
 """Evidence-based narrative, no probability or untested prediction."""
 from html import escape
+import math
 
 def comparison_text(b, tf):
     """Describe the existing close-to-close comparison, without recomputing it."""
@@ -17,6 +18,23 @@ def comparison_text(b, tf):
     else:
         value=f'{direction} {fmt(abs(pct))}%'
     return f'VNINDEX {value} so với {unit} trước'
+
+
+def sector_names(rows, positive):
+    """Use only the existing selected-period return rankings, never RS trails."""
+    result=[]
+    for row in rows:
+        codes={}
+        for code, value in row.get('all_codes', row.get('codes', [])):
+            try:
+                value=float(value)
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(value) and (value>0 if positive else value<0):
+                codes[str(code)]=value
+        ordered=sorted(codes, key=lambda code: (-codes[code] if positive else codes[code], code))[:2]
+        result.append(str(row['name']) + (' ('+', '.join(ordered)+')' if ordered else ''))
+    return '; '.join(result)
 
 
 def context_html(b,br,comp,liq,flow,tf):
@@ -48,14 +66,20 @@ def context_html(b,br,comp,liq,flow,tf):
     if pct is not None and pct>0 and ((comp is not None and comp<0) or (comp is None and liq and liq.get('compare') is not None and liq['compare']<0)):text+=' Nhịp tăng chưa được thanh khoản xác nhận mạnh.'
     paragraph('Chất lượng vận động',text)
     strong,weak=ranked(b,1);rot=b.get('rotation',{}).get('trails',{});quality=b.get('rotation',{}).get('quality',{})
-    text='Nhóm dẫn sóng theo giá: '+', '.join(x['name'] for x in strong)+'. ' if strong else 'Chưa có nhóm dẫn sóng đạt tiêu chí xếp hạng. '
-    if weak:text+='Nhóm yếu theo giá: '+', '.join(x['name'] for x in weak)+'. '
+    parts.append('<div style="margin:5px 0"><b>Luân chuyển ngành:</b></div>')
+    for rows, positive, label, cls, empty in (
+        (strong, True, 'Nhóm dẫn sóng theo giá', 'pos', 'Chưa có nhóm đạt tiêu chí.'),
+        (weak, False, 'Nhóm yếu theo giá', 'neg', 'Chưa có nhóm giảm đủ mẫu.'),
+    ):
+        content=sector_names(rows,positive)
+        parts.append(f'<div class="{cls}" style="margin:3px 0"><b>{label}:</b> {escape(content+"." if content else empty)}</div>')
+    text=''
     if rot:
         n=sum(x['state']=='Dẫn sóng' for x in rot.values());m=sum(x['state']=='Mới nổi' for x in rot.values());text+=f'Bản đồ RS: {n} dẫn sóng, {m} mới nổi trên {len(rot)} nhóm đủ mẫu. '
     confirmed=[x['name'] for x in strong if quality.get(x['name'],{}).get('change',0)>0]
     if confirmed:text+='GTGD ước tính cùng mẫu cải thiện: '+', '.join(confirmed)+'. '
     text+='Hiệu suất giá và GTGD không phải dòng tiền mua ròng.'
-    paragraph('Luân chuyển ngành',text)
+    parts.append(f'<div style="margin:5px 0">{escape(text)}</div>')
     if tf!='D':
         f=flow.get('foreign');p=flow.get('proprietary');parts_flow=[]
         for name,x in [('Khối ngoại',f),('Tự doanh',p)]:
