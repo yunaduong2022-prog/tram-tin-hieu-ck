@@ -38,7 +38,7 @@ OHLC = [O, H, L, C]
 INDEX_CODES = getattr(E, "INDEX_CODES", {"VNINDEX", "VN-INDEX", "VNI", "VN INDEX", "^VNINDEX"})
 TF_LABEL = {"D": "Phiên", "W": "Tuần", "M": "Tháng", "Q": "Quý"}
 TF_NOUN = {"D": "phiên", "W": "tuần", "M": "tháng", "Q": "quý"}
-MA_SET = {"D": (20, 50, 200), "W": (10, 30, 52), "M": (6, 12, 24), "Q": (4, 8, 12)}      # đường MA theo khung
+MA_SET = {"D": (20, 50, 200), "W": (10, 20, 50), "M": (6, 12, 24), "Q": (4, 8, 12)}      # đường MA theo khung
 UP, DN = "#089981", "#F23645"
 MA_COLORS = ["#F5A623", "#6EA8FF", "#C792EA"]
 BAR_CHOICES = {"D": [60, 120, 250, 500], "W": [26, 52, 104, 260], "M": [24, 60, 120], "Q": [20, 40, 80]}      # số nến cho chọn, theo khung
@@ -1023,7 +1023,7 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
         import nhom_nganh_data as ND
         groups, _ = ND.load_groups(WL.GROUPS)
         brief_raw = raw if raw is not None else (_csv_all(EOD_CSV, eod_mtime) if os.path.exists(EOD_CSV) else None)
-        daily_brief = _period_brief(d_all, brief_raw, key + "|mi-v1.9.2", groups, "D")
+        daily_brief = _period_brief(d_all, brief_raw, key + "|mi-v1.9.5.12-ma", groups, "D")
         VB.render(daily_brief, os.path.join(_HERE, "data"), d_all, part="header")
     except Exception as exc:
         st.caption(f"Chưa hiển thị được tổng quan phiên gần nhất ({type(exc).__name__}). Biểu đồ vẫn hoạt động.")
@@ -1040,7 +1040,7 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
     brief = daily_brief if tf == "D" else None
     if tf != "D" and groups is not None:
         try:
-            brief = _period_brief(d_all, brief_raw, key + "|mi-v1.9.2", groups, tf)
+            brief = _period_brief(d_all, brief_raw, key + "|mi-v1.9.5.12-ma", groups, tf)
         except Exception as exc:
             st.caption(f"Chưa tính được nhận định khung {TF_NOUN[tf]} ({type(exc).__name__}). Biểu đồ vẫn hoạt động.")
     # Selector is intentionally BELOW the chart. Read its previous widget state
