@@ -9,7 +9,7 @@ import math
 import re
 from pathlib import Path
 from collections import Counter
-from price_colors import day_key, exchange, valid_row, number
+from price_colors import day_key, exchange, valid_row, number, VERIFIED_LIMIT_SOURCES
 from sync_price_limits import request_json, api_rows, ssi_date
 from cafef_market_daily import latest_session, VN, INDEX_CODES
 
@@ -111,7 +111,7 @@ def evidence(data_dir,day):
         with (Path(data_dir)/'price_limits_daily.csv').open(encoding='utf-8-sig',newline='') as f:
             for raw in csv.DictReader(f):
                 v=valid_row(raw)
-                if not v or raw.get('source') not in ('SSI_IBOARD_PUBLIC','SSI_FASTCONNECT_DIRECT'): continue
+                if not v or raw.get('source') not in VERIFIED_LIMIT_SOURCES: continue
                 d,s,ex,*_=v
                 if code_of(s) and 0<=(target-dt.date.fromisoformat(d)).days<=MAX_HINT_DAYS:
                     add(s,{'symbol':s,'exchange':ex,'security_type':'unknown','evidence_date':d,'listing_status':'unknown','source':'SSI_PRICE_LIMITS_HINT'})

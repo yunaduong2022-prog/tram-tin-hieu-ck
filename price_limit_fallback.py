@@ -12,7 +12,8 @@ from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
 
-SOURCES = {'SSI_IBOARD_PUBLIC','SSI_FASTCONNECT_DIRECT'}
+from price_colors import VERIFIED_LIMIT_SOURCES
+SOURCES = VERIFIED_LIMIT_SOURCES
 
 def _stamp(path):
     try: return path.stat().st_mtime_ns

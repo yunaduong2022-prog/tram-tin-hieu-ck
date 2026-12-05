@@ -7,7 +7,7 @@ on:
     - cron: '30 23 * * 1-5' # 06:30 ICT next day; archived pages may appear later
   push:
     branches: [main]
-    paths: ['data/eod_prices.csv', 'data/index_prices.csv']
+    paths: ['data/eod_prices.csv', 'data/index_prices.csv', 'sync_price_limits.py', '.github/workflows/cafef_market_daily.yml']
 permissions:
   contents: write
 concurrency:
@@ -44,14 +44,16 @@ jobs:
           SSI_CONSUMER_ID: ${{ secrets.SSI_CONSUMER_ID }}
           SSI_CONSUMER_SECRET: ${{ secrets.SSI_CONSUMER_SECRET }}
         run: python security_master.py --repo . --collect
-      - name: Collect official same-session price limits (partial accepted)
+      - name: Merge official same-session limits across HOSE HNX UPCOM
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 7
         env:
           SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
           SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
           SSI_CONSUMER_ID: ${{ secrets.SSI_CONSUMER_ID }}
           SSI_CONSUMER_SECRET: ${{ secrets.SSI_CONSUMER_SECRET }}
+          SSI_V3_API_KEY: ${{ secrets.SSI_V3_API_KEY }}
+          SSI_V3_API_SECRET: ${{ secrets.SSI_V3_API_SECRET }}
         run: python sync_price_limits.py
       - name: Audit exchange coverage for the current EOD session
         continue-on-error: true

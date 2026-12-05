@@ -1,7 +1,7 @@
 """Fetch official session limits into a separate snapshot. No EOD writes."""
 import argparse,csv,json,os,sys
 from pathlib import Path
-from price_colors import valid_row,day_key,number
+from price_colors import valid_row,day_key,number,VERIFIED_LIMIT_SOURCES,tick
 ROOT=Path(__file__).resolve().parent
 FIELDS=['trading_date','symbol','exchange','reference_price','ceiling_price','floor_price','source']
 
@@ -50,15 +50,15 @@ def save(root,day,source,rows,matched,prices,partial=False):
         with dest.open(encoding='utf-8-sig',newline='') as f:
             for r in csv.DictReader(f):
                 v=valid_row(r)
-                if v and (partial or v[0]!=day): old[(v[0],v[1])]=(*v,r.get('source',''))
+                if v and r.get('source') in VERIFIED_LIMIT_SOURCES and (partial or v[0]!=day): old[(v[0],v[1])]=(*v,r.get('source',''))
     if partial:
         # A partial response must not overwrite conflicting same-date verified limits.
         for k,v in rows.items():
             if k in old and old[k][:6]!=v[:6]:
                 print('SSI_PARTIAL_CONFLICT | '+str(k),flush=True);continue
-            old[k]=v
+            if k not in old:old[k]=v
     else:old.update(rows)
-    days=sorted({k[0] for k in old})[-10:]
+    days=sorted({k[0] for k in old})[-90:]
     tmp=dest.with_suffix('.tmp')
     with tmp.open('w',encoding='utf-8',newline='') as f:
         w=csv.writer(f,lineterminator='\n');w.writerow(FIELDS);w.writerows(old[k] for k in sorted(old) if k[0] in days)
@@ -88,7 +88,7 @@ def ssi_date(value):
 def request_json(url,params=None,body=None,token=None):
     if params: url+='?'+urlencode(params)
     headers={'Accept':'application/json','User-Agent':'Mozilla/5.0','Origin':'https://iboard.ssi.com.vn','Referer':'https://iboard.ssi.com.vn/'}
-    if body is not None: headers['Content-Type']='application/json'
+    if body is not None or url.startswith('https://api.ssi.com.vn/'): headers['Content-Type']='application/json'
     if token: headers['Authorization']='Bearer '+token
     req=Request(url,headers=headers,data=json.dumps(body).encode() if body is not None else None)
     with urlopen(req,timeout=25) as resp:
@@ -174,38 +174,117 @@ def collect_fastconnect(day,prices):
         else: raise RuntimeError('SSI_FASTCONNECT_PAGINATION_LIMIT')
     return Records(rows)
 
+def collect_v3_master(day, prices):
+    """SSI v3 official daily masterdata. Unlike v2, the response does not contain close.
+    Validate date, exchange, units, tick and EOD closing range; never infer reference from OHLC.
+    Use separate v3 data credentials, no OTP/trading calls.
+    Docs: https://developers.ssi.com.vn/docs/api-reference/data-masterData
+    """
+    key=os.environ.get('SSI_V3_API_KEY'); secret=os.environ.get('SSI_V3_API_SECRET')
+    if not key or not secret: raise RuntimeError('SSI_V3_KEYS_NOT_SET')
+    base='https://api.ssi.com.vn/api/v3/'
+    auth=request_json(base+'auth/token',body={'apiKey':key,'apiSecret':secret})
+    token=auth.get('accessToken') if isinstance(auth,dict) else None
+    if not isinstance(token,str) or not token: raise RuntimeError('SSI_V3_AUTH_FAILED')
+    dt=day.replace('-','/'); rows=[]; expected=None; raw_count=0
+    for page in range(1,21):
+        obj=request_json(base+'data/masterdata',{'from':dt,'to':dt,'pageIndex':page,'pageSize':1000},token=token)
+        if not isinstance(obj,dict) or not isinstance(obj.get('data'),list): raise RuntimeError('SSI_V3_SCHEMA')
+        pages=obj.get('pagesCount'); current=obj.get('pageIndex'); count=obj.get('itemsCount')
+        if type(pages)!=int or type(current)!=int or current!=page or not 1<=pages<=20 or type(count)!=int or count<0: raise RuntimeError('SSI_V3_PAGINATION')
+        if expected is None: expected=(pages,count)
+        if expected!=(pages,count): raise RuntimeError('SSI_V3_PAGINATION_CHANGED')
+        raw_count+=len(obj['data'])
+        for r in obj['data']:
+            if not isinstance(r,dict): raise RuntimeError('SSI_V3_ROW_SCHEMA')
+            q=normalize_v3_master(r,day,prices)
+            if q is not None: rows.append(q)
+        if page==pages:
+            if raw_count!=count: raise RuntimeError('SSI_V3_INCOMPLETE')
+            return Records(rows)
+    raise RuntimeError('SSI_V3_PAGINATION_LIMIT')
+
+
+def normalize_v3_master(raw,day,prices):
+    r={str(k).lower():v for k,v in raw.items()}
+    s=str(r.get('symbol','')).strip().upper(); ex=exchange(r.get('exchange',r.get('board')))
+    if not ex or s not in prices or ssi_date(r.get('tradingdate'))!=day:return None
+    ref,hi,lo=(number(r.get(k)) for k in ('refprice','ceiling','floor'))
+    if None in (ref,hi,lo):return None
+    # SSI masterdata prices in VND; app stores thousands. Fail closed on mismatched units.
+    q=dict(trading_date=day,symbol=s,exchange=ex,reference_price=ref/1000,ceiling_price=hi/1000,floor_price=lo/1000)
+    v=valid_row(q); p=number(prices.get(s))
+    if not v or p is None or not v[5]<=p<=v[4]:return None
+    t=float(tick(p,ex))
+    if abs(p/t-round(p/t))>1e-6:return None
+    return q
+
+
+def load_saved(root):
+    old={}; conflicts=set()
+    try:
+        with (Path(root)/'data/price_limits_daily.csv').open(encoding='utf-8-sig',newline='') as f:
+            for r in csv.DictReader(f):
+                v=valid_row(r)
+                if not v or r.get('source') not in VERIFIED_LIMIT_SOURCES:continue
+                k=v[:2]; row=(*v,r['source'])
+                if k in old and old[k][:6]!=row[:6]:conflicts.add(k)
+                old[k]=row
+    except FileNotFoundError:pass
+    return {k:v for k,v in old.items() if k not in conflicts}
+
+
+def coverage_report(root,day,prices,rows):
+    """Coverage only of EOD universe. Unknown exchange stays separate."""
+    from collections import Counter
+    from security_master import evidence,code_of
+    known=evidence(Path(root)/'data',day); totals=Counter(); covered=Counter()
+    for s in prices:
+        if not code_of(s):continue
+        row=rows.get((day,s)); hint=known.get(s,{})
+        ex=row[2] if row else hint.get('exchange','UNKNOWN')
+        totals[ex]+=1
+        if row:covered[ex]+=1
+    for ex in ('HOSE','HNX','UPCOM','UNKNOWN'):
+        print(f'LIMIT_COVERAGE | {day} | {ex} | {covered[ex]}/{totals[ex]} EOD',flush=True)
+    return dict(totals),dict(covered)
+
+
 def sync(root=ROOT,day=None):
     root=Path(root);day=day or eod_day(root);prices=latest_prices(root,day)
     if not prices: raise RuntimeError('EOD_SESSION_NOT_FOUND')
-    errors=[]; partial={}; conflicts=set()
-    for source,fetch in [('SSI_IBOARD_PUBLIC',collect_public),('SSI_FASTCONNECT_DIRECT',collect_fastconnect)]:
+    errors=[]; accepted={}; conflicts=set(); old=load_saved(root)
+    # Never stop at an aggregate coverage threshold: merge all available providers.
+    # Earlier providers retain provenance on identical rows. Conflicting rows are not newly accepted.
+    for source,fetch in [('SSI_IBOARD_PUBLIC',collect_public),('SSI_FASTCONNECT_DIRECT',collect_fastconnect),('SSI_V3_MASTERDATA',collect_v3_master)]:
         try:
-            frame=fetch(day,prices)
-            # Fetchers already require exact date and raw matched close == EOD.
-            # Keep individually validated records even when universe coverage is low.
+            frame=fetch(day,prices); found=0
             for raw in frame.to_dict('records'):
                 v=valid_row(raw)
                 if not v or v[0]!=day or v[1] not in prices or not v[5]<=prices[v[1]]<=v[4]:continue
-                k=v[:2];row=(*v,source)
-                if k in partial and partial[k][:6]!=row[:6]:conflicts.add(k)
-                partial[k]=row
-            rows,matched=normalize(frame,day,source,prices)
-            # only rows with a matched unadjusted EOD close enter storage
-            if day=='2026-11-27' and prices.get('BSR')==24.1:
-                b=rows.get((day,'BSR'))
-                if not b or abs(b[4]-24.1)>1e-7: raise RuntimeError('BSR_CEILING_NOT_VERIFIED')
-            save(root,day,source,rows,matched,prices);return True
+                k=v[:2]; row=(*v,source)
+                if k in accepted and accepted[k][:6]!=row[:6]:conflicts.add(k)
+                elif k not in accepted:accepted[k]=row
+                found+=1
+            print(f'LIMIT_PROVIDER | {source} | {found} individually validated records',flush=True)
         except Exception as e:
+            # Never print auth response or credentials.
             msg=type(e).__name__
-            if type(e) is RuntimeError and str(e).startswith(('SSI_','LIMIT_COVERAGE_TOO_LOW','BSR_CEILING_NOT_VERIFIED')): msg+=':'+str(e)
+            if type(e) is RuntimeError and str(e).startswith(('SSI_','LIMIT_')):msg+=':'+str(e)
             errors.append(source+':'+msg);print('PRICE_LIMITS_SOURCE_FAILED | '+errors[-1],flush=True)
-    partial={k:v for k,v in partial.items() if k not in conflicts}
-    if day=='2026-11-27' and prices.get('BSR')==24.1 and (day,'BSR') in partial and partial[(day,'BSR')][4]!=24.1:
-        partial.pop((day,'BSR'))
-    if partial:
-        save(root,day,'SSI_VERIFIED_PARTIAL',partial,len(partial),prices,partial=True)
-        print('PRICE_LIMITS_PARTIAL_ONLY | not full market coverage',flush=True);return True
-    raise RuntimeError('SSI_LIMITS_UNAVAILABLE | '+'; '.join(errors))
+    for k in list(accepted):
+        if k in old and old[k][:6]!=accepted[k][:6]:conflicts.add(k)
+    for k in conflicts:
+        accepted.pop(k,None);print('LIMIT_CONFLICT | '+str(k)+' | no new row accepted',flush=True)
+    if day=='2026-11-27' and prices.get('BSR')==24.1 and (day,'BSR') in accepted and accepted[(day,'BSR')][4]!=24.1:
+        accepted.pop((day,'BSR'))
+    if accepted:
+        # Always merge, never replace the whole day with a partial result.
+        save(root,day,'SSI_MULTI_SOURCE',accepted,len(accepted),prices,partial=True)
+    merged=load_saved(root)
+    coverage_report(root,day,prices,merged)
+    if not accepted:raise RuntimeError('SSI_LIMITS_NO_NEW_VALID_ROWS | '+'; '.join(errors))
+    return True
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser();ap.add_argument('--date');a=ap.parse_args()

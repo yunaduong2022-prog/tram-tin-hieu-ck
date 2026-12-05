@@ -12,6 +12,7 @@ import math
 
 COLORS = {'ceiling':'#D946EF','up':'#089981','flat':'#EAB308','down':'#F23645','floor':'#22D3EE','unknown':'#8B95A5'}
 LABELS = {'ceiling':'Trần','up':'Tăng','flat':'Tham chiếu','down':'Giảm','floor':'Sàn','unknown':'Chưa đủ dữ liệu'}
+VERIFIED_LIMIT_SOURCES = frozenset({'SSI_IBOARD_PUBLIC','SSI_FASTCONNECT_DIRECT','SSI_V3_MASTERDATA'})
 PATH = Path(__file__).resolve().parent / 'data' / 'price_limits_daily.csv'
 _CTX = ContextVar('price_color_session', default=('', {}))
 
@@ -25,8 +26,10 @@ def day_key(v):
     if isinstance(v,(datetime,date)): return v.isoformat()[:10]
     try: return date.fromisoformat(str(v)[:10]).isoformat()
     except (TypeError,ValueError):
-        try: return datetime.strptime(str(v).strip()[:10], '%d/%m/%Y').date().isoformat()
-        except (TypeError,ValueError): return ''
+        for fmt in ('%d/%m/%Y','%Y/%m/%d'):
+            try: return datetime.strptime(str(v).strip()[:10], fmt).date().isoformat()
+            except (TypeError,ValueError): pass
+        return ''
 
 def exchange(v):
     x=str(v).upper().strip()
@@ -130,7 +133,7 @@ def display(code,price,chg=None,*,day=None,prev=None,session=True):
         if q:
             ex,ref,hi,lo=q
             if lo-1e-7<=p<=hi+1e-7 and abs(float(_decimal(p)/tick(p,ex))-round(float(_decimal(p)/tick(p,ex))))<1e-6:
-                state='ceiling' if abs(p-hi)<1e-7 else 'floor' if abs(p-lo)<1e-7 else _direction(p-ref)
+                state='ceiling' if p>ref and abs(p-hi)<1e-7 else 'floor' if p<ref and abs(p-lo)<1e-7 else _direction(p-ref)
                 return Display(state,p-ref,(p/ref-1)*100,True)
         # Direct board is official only with same-session raw matched close and volume.
         if not q:
@@ -143,7 +146,7 @@ def display(code,price,chg=None,*,day=None,prev=None,session=True):
                     v=valid_row(dict(trading_date=d,symbol=s,exchange=exact.get('exchange'),reference_price=ref/1000,ceiling_price=hi/1000,floor_price=lo/1000))
                     if v and lo<=close<=hi:
                         _,_,_,ref,hi,lo=v
-                        state='ceiling' if abs(p-hi)<1e-7 else 'floor' if abs(p-lo)<1e-7 else _direction(p-ref)
+                        state='ceiling' if p>ref and abs(p-hi)<1e-7 else 'floor' if p<ref and abs(p-lo)<1e-7 else _direction(p-ref)
                         return Display(state,p-ref,(p/ref-1)*100,True)
             candidate=candidates(PATH.parent,d).get(s)
             if candidate and abs(candidate['price']-p)<1e-7:

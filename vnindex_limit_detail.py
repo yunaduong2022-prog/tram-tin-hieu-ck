@@ -3,7 +3,7 @@ import csv
 from pathlib import Path
 from html import escape
 from functools import lru_cache
-from price_colors import valid_row, number, day_key, COLORS, tick
+from price_colors import valid_row, number, day_key, COLORS, tick, VERIFIED_LIMIT_SOURCES
 from security_master import load_exact, code_of
 
 @lru_cache(maxsize=4)
@@ -43,11 +43,11 @@ def collect(data_dir, day):
         with (root/'price_limits_daily.csv').open(encoding='utf-8-sig',newline='') as f:
             for r in csv.DictReader(f):
                 q=valid_row(r)
-                if not q or q[0]!=day or q[2]!='HOSE' or not code_of(q[1]) or r.get('source') not in ('SSI_IBOARD_PUBLIC','SSI_FASTCONNECT_DIRECT'):continue
+                if not q or q[0]!=day or q[2]!='HOSE' or not code_of(q[1]) or r.get('source') not in VERIFIED_LIMIT_SOURCES:continue
                 _,s,_,ref,hi,lo=q
                 if s in checked or (s in exact and (exact[s]['exchange']!='HOSE' or exact[s]['security_type']=='other')):continue
-                val=(ref,hi,lo)
-                if s in eligible and eligible[s]!=val:bad.add(s)
+                val=(ref,hi,lo,r["source"])
+                if s in eligible and eligible[s][:3]!=val[:3]:bad.add(s)
                 eligible[s]=val
     except (OSError,ValueError,TypeError):pass
     path=root/'eod_prices.csv'
@@ -60,10 +60,10 @@ def collect(data_dir, day):
         if latest!=day:return rows,len(checked)
         try: prices=_eod(str(path),path.stat().st_mtime_ns,day)
         except OSError:prices={}
-        for s,(ref,hi,lo) in eligible.items():
+        for s,(ref,hi,lo,source) in eligible.items():
             if s in bad or s in failed:continue
             p,v=prices.get(s,(None,None))
-            accept(s,p,ref,hi,lo,'SSI giới hạn giá + EOD',v)
+            accept(s,p,ref,hi,lo,('SSI v3 masterdata + EOD' if source=='SSI_V3_MASTERDATA' else 'SSI giới hạn giá + EOD'),v)
     return rows,len(checked)
 
 def render_limits(data_dir, day, breadth=None):
@@ -75,7 +75,7 @@ def render_limits(data_dir, day, breadth=None):
     title=f'<div class="mi-title" style="margin-top:12px">MÃ TRẦN / SÀN HOSE · {day[8:10]}/{day[5:7]}/{day[:4]}</div>'
     cols=[]
     def cells(items,state,estimated=False):
-        return ''.join(f'<div style="padding:4px 0;border-bottom:1px solid var(--line)"><div class="mi-line" style="color:{COLORS[state]}"><b>{escape(r["symbol"])}{" *" if estimated else ""}</b><span>{fmt(r["price"],2)} ({fmt(r["pct"],2,True)}%)</span></div><small>TC {fmt(r.get("reference"),2)} · KL {fmt(r.get("volume"),0)} CP</small></div>' for r in items)
+        return ''.join(f'<div class="mi-line" style="padding:2px 0;gap:4px;color:{COLORS[state]}"><b>{escape(r["symbol"])}{" *" if estimated else ""}</b><span>{fmt(r["price"],2)}</span></div>' for r in items)
     for state,label in [('ceiling','Tăng trần'),('floor','Giảm sàn')]:
         found=sorted((r for r in rows.values() if r['state']==state),key=lambda r:r['symbol'])
         guessed=sorted((r for r in estimates.values() if r['state']==state),key=lambda r:r['symbol'])
@@ -86,8 +86,8 @@ def render_limits(data_dir, day, breadth=None):
         if guessed:body+=f'<div style="margin-top:6px"><b>Ứng viên EOD: {len(guessed)} mã *</b></div>'+cells(guessed,state,True)
         if total is not None and len(found)+len(guessed)>total:body+='<div><small>Ứng viên không khớp số chốt; cần đối chiếu.</small></div>'
         cols.append(f'<div><b style="color:{COLORS[state]}">{label} · {count}</b>{body}</div>')
-    note=f'Giá/TC: nghìn đồng/CP · {checked} mã kiểm tra được cùng phiên. '
+    note=f'Giá: nghìn đồng/CP · {checked} mã kiểm tra được cùng phiên. '
     if official and any(sum(r['state']==k for r in rows.values())!=breadth.get(k) for k in ('ceiling','floor')):note+='Mẫu chưa đầy đủ; tổng số theo nguồn độ rộng toàn HOSE. '
-    note+='Xác minh: SSI cùng ngày / EOD đã đối chiếu. '
-    if estimates:note+='* Ước tính từ EOD, biên độ thường và phân sàn gần nhất; TC là giá đóng cửa phiên trước, chưa xác nhận điều chỉnh quyền hay biên độ đặc biệt. Không cộng ứng viên vào số đã xác minh. '
+    note+='Nguồn: SSI cùng ngày; giá EOD đối chiếu. '
+    if estimates:note+='* Ước tính từ EOD, biên độ thường và phân sàn gần nhất; chưa xác nhận giá tham chiếu, điều chỉnh quyền hay biên độ đặc biệt. Không cộng ứng viên vào số đã xác minh. '
     return title+'<div class="mi-flows">'+''.join(cols)+'</div><small>'+note+'Chỉ xét phiên EOD gần nhất.</small>'

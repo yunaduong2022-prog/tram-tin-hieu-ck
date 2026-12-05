@@ -1,3 +1,5 @@
 # Mã thêm tay cho lần cập nhật cuối phiên (cách nhau bằng dấu phẩy hoặc xuống dòng).
 # Ví dụ: NTP, BVH
 DHT, DVN, TTD, DTP, DP3, GEE, POW, CTD, VEF, VNB, VPL, MZG, TRV
+# UPCoM symbols requested for the EOD universe; history only on next successful EOD update.
+MTA, HNM, ITS
