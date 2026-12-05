@@ -248,6 +248,85 @@ def _css(p):
     return css
 
 
+def _rotation_state(rs, momentum, tol=0.15):
+    rs = 0.0 if rs is None or not np.isfinite(rs) else float(rs)
+    momentum = 0.0 if momentum is None or not np.isfinite(momentum) else float(momentum)
+    if rs >= tol and momentum >= tol:
+        return "Dẫn sóng"
+    if rs >= tol and momentum <= -tol:
+        return "Mất đà"
+    if rs <= -tol and momentum >= tol:
+        return "Mới nổi"
+    if rs <= -tol and momentum <= -tol:
+        return "Suy yếu"
+    if momentum > tol:
+        return "Hồi phục"
+    if momentum < -tol:
+        return "Điều chỉnh"
+    return "Đi ngang"
+
+
+def sector_rotation_payload(b):
+    horizons = tuple(b.get('horizons') or WINDOWS[:3])
+    if not horizons:
+        return []
+    selected = horizons[0]
+    base = {x['name']: x for x in b.get('ranks', {}).get(selected, [])}
+    prev = {x['name']: x for x in b.get('ranks', {}).get(horizons[1], [])} if len(horizons) > 1 else {}
+    long = {x['name']: x for x in b.get('ranks', {}).get(horizons[2], [])} if len(horizons) > 2 else {}
+    names = sorted(set(base) | set(prev) | set(long))
+    rows = []
+    for name in names:
+        current = base.get(name) or prev.get(name) or long.get(name)
+        if not current:
+            continue
+        row1, row2, row3 = base.get(name), prev.get(name), long.get(name)
+        ret1 = row1['ret'] if row1 else None
+        ret2 = row2['ret'] if row2 else ret1
+        ret3 = row3['ret'] if row3 else ret2
+        benchmark = row1['benchmark'] if row1 else current.get('benchmark')
+        rs = (ret1 - benchmark) if ret1 is not None and benchmark is not None else ret1
+        momentum = (ret1 - ret2) if ret1 is not None and ret2 is not None else None
+        state = _rotation_state(rs, momentum)
+        rows.append(dict(
+            name=name,
+            ret=ret1 if ret1 is not None else current.get('ret'),
+            ret_ref=ret2,
+            ret_long=ret3,
+            rs=rs,
+            momentum=momentum,
+            state=state,
+            n=current.get('n', 0),
+            total=current.get('total', 0),
+            positive=current.get('positive', 0.0),
+            benchmark=benchmark,
+            leader=bool(row1 and row1.get('leader')),
+            codes=current.get('codes', []),
+        ))
+    rows.sort(key=lambda x: ((x['rs'] if x['rs'] is not None else -999), (x['momentum'] if x['momentum'] is not None else -999)), reverse=True)
+    return rows
+
+
+def sector_snapshot_html(b):
+    rows = sector_rotation_payload(b)
+    if not rows:
+        return '<small>Chưa đủ dữ liệu để xếp hạng ngành theo khung đang chọn.</small>'
+    leaders = [x for x in rows if x['state'] in ('Dẫn sóng', 'Mới nổi', 'Hồi phục')][:4]
+    laggards = [x for x in rows if x['state'] in ('Suy yếu', 'Mất đà', 'Điều chỉnh')][:4]
+    lines = ['<small>Phần chi tiết đã gộp vào module <b>Sức mạnh &amp; luân chuyển ngành</b> bên phải biểu đồ.</small>']
+    if leaders:
+        lines.append('<div class="pos mi-title" style="margin-top:8px">▲ NỔI BẬT</div>')
+        for x in leaders:
+            chips = ' '.join(f'<span class="mi-chip">{esc(k)} {fmt(v,1,True)}%</span>' for k, v in x['codes'][:2])
+            lines.append(f'<div class="mi-sector"><div class="mi-line"><b>{esc(x["name"])}</b><span class="pos">{esc(x["state"])} · {fmt(x["ret"],2,True)}%</span></div><small>{x["n"]}/{x["total"]} mã · RS {fmt(x["rs"],2,True)}% · Động lượng {fmt(x["momentum"],2,True)}%</small><div>{chips}</div></div>')
+    if laggards:
+        lines.append('<div class="neg mi-title" style="margin-top:8px">▼ CẦN THEO DÕI</div>')
+        for x in laggards:
+            chips = ' '.join(f'<span class="mi-chip">{esc(k)} {fmt(v,1,True)}%</span>' for k, v in x['codes'][:2])
+            lines.append(f'<div class="mi-sector"><div class="mi-line"><b>{esc(x["name"])}</b><span class="neg">{esc(x["state"])} · {fmt(x["ret"],2,True)}%</span></div><small>{x["n"]}/{x["total"]} mã · RS {fmt(x["rs"],2,True)}% · Động lượng {fmt(x["momentum"],2,True)}%</small><div>{chips}</div></div>')
+    return ''.join(lines)
+
+
 def brief_html(b, data_dir, palette, part="all"):
     css=_css(palette)
     br=b['breadth']; liq=b['liquidity']; v=b['view']; pct=b['pct']
@@ -311,10 +390,7 @@ def brief_html(b, data_dir, palette, part="all"):
     for label,price,origin in sorted(b['levels'],key=lambda x:x[1],reverse=True):
         distance=(price/b['close']-1)*100
         levels+=f'<div class="mi-level mi-line"><span><span class="{tone(-distance)}">●</span> {esc(label)} <small>· {esc(origin)}</small></span><span><b>{fmt(price,0)}</b> <small>{fmt(distance,2,True)}%</small></span></div>'
-    strong,weak=ranked(b,1); rows=b['sectors']
-    sectors=f'<small>{sum(x["ret"]>0 for x in rows)}/{len(rows)} nhóm tăng; bỏ {b["excluded"].get(1,0)} nhóm thiếu mẫu. Nhóm có thể trùng mã; mã minh họa theo giá.</small>' if rows else '<small>Chưa đủ dữ liệu nhóm ngành cùng ngày.</small>'
-    sectors+='<div class="pos mi-title" style="margin-top:7px">▲ NHÓM DẪN SÓNG</div>'+(''.join(map(sector_html,strong)) or '<small>Chưa có nhóm đạt tiêu chí.</small>')
-    sectors+='<div class="neg mi-title" style="margin-top:7px">▼ NHÓM SUY YẾU</div>'+(''.join(map(sector_html,weak)) or '<small>Không có nhóm giảm đủ mẫu.</small>')
+    sectors=sector_snapshot_html(b)
     contributions=supplied_contributions(Path(data_dir)/'vnindex_contribution_daily.csv',b['day'])
     if contributions:
         sectors+='<div class="mi-title" style="margin-top:8px">ĐÓNG GÓP ĐIỂM VNINDEX</div>'
@@ -337,7 +413,7 @@ def brief_html(b, data_dir, palette, part="all"):
         opinion+=f'<br><span class="warn">Trung tính:</span> Chỉ số còn trong vùng {fmt(v["support"],0)}–{fmt(target,0)}; chưa xác nhận phá vỡ.'
         opinion+=f'<br><span class="neg">Tiêu cực:</span> Đóng cửa dưới {fmt(v["support"],0)}'+(f', lưu ý vùng {fmt(deeper,0)}.' if deeper else ', rủi ro tiếp diễn xu hướng giảm.')
     header=f'<div class="mi-line"><div class="mi-title">TỔNG QUAN PHIÊN GẦN NHẤT · {b["day"]:%d/%m/%Y}</div><span class="mi-state {state_tone}">NGÀY · {esc(b["state"].upper())}</span></div><div class="mi-grid">{index_card}{liq_card}{breadth_card}</div><small>Số liệu EOD phiên gần nhất, cố định khi đổi khung biểu đồ.</small>'
-    detail=f'<div class="mi-title">NHẬN ĐỊNH CHI TIẾT · {b["day"]:%d/%m/%Y}</div><div style="margin:6px 0"><b>{esc(summary)}</b></div><div class="mi-cols"><div><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC</div>{levels}<div style="margin-top:8px"><small>{esc(review_text(b))}</small></div>{quality_html(b)}{institutional_html(flow)}</div><div><div class="mi-title">SỨC MẠNH NHÓM NGÀNH</div>{sectors}</div></div><div class="mi-opinion"><div class="mi-title {state_tone}">GÓC NHÌN MIN TRADING</div>{opinion}</div><small>Khung ngày · Ngưỡng xu hướng chưa kiểm định dự báo. Xếp hạng theo giá, không phải dòng tiền mua ròng.</small>'
+    detail=f'<div class="mi-title">NHẬN ĐỊNH CHI TIẾT · {b["day"]:%d/%m/%Y}</div><div style="margin:6px 0"><b>{esc(summary)}</b></div><div class="mi-cols"><div><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC</div>{levels}<div style="margin-top:8px"><small>{esc(review_text(b))}</small></div>{quality_html(b)}{institutional_html(flow)}</div><div><div class="mi-title">TÓM TẮT NHÓM NGÀNH</div>{sectors}</div></div><div class="mi-opinion"><div class="mi-title {state_tone}">GÓC NHÌN MIN TRADING</div>{opinion}</div><small>Khung ngày · Ngưỡng xu hướng chưa kiểm định dự báo. Xếp hạng theo giá, không phải dòng tiền mua ròng.</small>'
     body=(header if part in ("all","header") else "")+(detail if part in ("all","detail") else "")
     return css+'<div class="mi12">'+body+'</div>'
 
@@ -356,19 +432,66 @@ def render(b, data_dir, index=None, part="all"):
 def render_rotation(b, tf):
     import streamlit as st
     import theme
+    import plotly.graph_objects as go
     from vnindex_period import HORIZONS, UNITS
-    p=theme.palette(); selected=1; unit=UNITS[tf]
+    rows = sector_rotation_payload(b)
+    p = theme.palette()
+    unit = UNITS.get(tf, 'phiên')
+    horizons = tuple(b.get('horizons') or HORIZONS.get(tf, (1,)))
+    if not rows:
+        with st.container(border=True):
+            st.markdown('**SỨC MẠNH & LUÂN CHUYỂN NGÀNH**')
+            st.caption('Chưa đủ dữ liệu để xếp hạng ngành theo khung đang chọn.')
+        return
+    selected = horizons[0]
+    ref = horizons[1] if len(horizons) > 1 else horizons[0]
+    state_color = {'Dẫn sóng': p['green'], 'Mất đà': '#E6A23C', 'Mới nổi': '#3B82F6', 'Suy yếu': p['red'], 'Hồi phục': '#14B8A6', 'Điều chỉnh': '#F59E0B', 'Đi ngang': p['muted']}
+    def state_badge(state):
+        color = state_color.get(state, p['muted'])
+        return f'<span style="display:inline-block;padding:2px 7px;border:1px solid {color};border-radius:999px;color:{color};font-size:11px;font-weight:700">{esc(state)}</span>'
+    leaders = sorted(rows, key=lambda x: ((x['rs'] if x['rs'] is not None else -999), (x['momentum'] if x['momentum'] is not None else -999)), reverse=True)[:5]
     with st.container(border=True):
-        st.markdown('**LUÂN CHUYỂN NHÓM NGÀNH**')
-        st.caption(f'Hiệu suất giá theo {unit}; không phải mua ròng. Cùng kỳ và tiêu chí với bản tin bên dưới.')
-        for n in HORIZONS[tf]:
-            strong,weak=ranked(b,n)
-            st.markdown(f'**{n} {unit}**'+(' · khung đang chọn' if n==selected else ''))
-            if not strong and not weak:
-                st.caption('Chưa có nhóm đạt tiêu chí.')
+        st.markdown('**SỨC MẠNH & LUÂN CHUYỂN NGÀNH**')
+        st.caption(f'Gộp sức mạnh ngành và luân chuyển theo khung {unit}. Trục ngang: sức mạnh tương đối so với VNINDEX ở {selected} {unit}. Trục dọc: động lượng = chênh lệch giữa {selected} và {ref} {unit}.')
+        html_rows=[]
+        for x in leaders:
+            codes=' · '.join(f'{esc(k)} {fmt(v,1,True)}%' for k,v in x['codes'][:2]) or '—'
+            html_rows.append(f'<div style="padding:6px 0;border-bottom:1px solid {p["line"]}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>{esc(x["name"])}</b>{state_badge(x["state"])}</div><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><small>Hiệu suất: <b>{fmt(x["ret"],2,True)}%</b> · RS: <b>{fmt(x["rs"],2,True)}%</b> · Động lượng: <b>{fmt(x["momentum"],2,True)}%</b></small></div><small>{codes}</small></div>')
+        st.markdown(''.join(html_rows), unsafe_allow_html=True)
+        fig = go.Figure()
+        for state in ['Dẫn sóng','Mới nổi','Hồi phục','Mất đà','Điều chỉnh','Suy yếu','Đi ngang']:
+            subset=[x for x in rows if x['state']==state]
+            if not subset:
                 continue
-            lines=[]
-            for label,rows,color in [('▲',strong,p['green']),('▼',weak,p['red'])]:
-                if rows: lines.append(f'<div style="color:{color};font-size:13px;line-height:1.5">{label} '+ ' · '.join(f'{esc(x["name"])} <b>{fmt(x["ret"],2,True)}%</b>' for x in rows)+'</div>')
-            st.markdown(''.join(lines),unsafe_allow_html=True)
-        st.caption('Tối thiểu 3 mã, đủ ≥60% thành viên nhóm; dẫn sóng: top 6, ≥50% mã tăng và vượt VNINDEX. Kỳ tuần/tháng/quý theo lịch; kỳ cuối có thể chưa hoàn thành.')
+            fig.add_trace(go.Scatter(
+                x=[x['rs'] or 0 for x in subset],
+                y=[x['momentum'] or 0 for x in subset],
+                mode='markers+text',
+                text=[x['name'] for x in subset],
+                textposition='top center',
+                name=state,
+                marker=dict(size=[10 + min(16, abs((x['rs'] or 0)) + abs((x['momentum'] or 0))) for x in subset], color=state_color.get(state, p['muted']), line=dict(width=1, color='#FFFFFF')),
+                hovertemplate='<b>%{text}</b><br>RS: %{x:.2f}%<br>Động lượng: %{y:.2f}%<extra>'+state+'</extra>'
+            ))
+        fig.add_hline(y=0, line_width=1, line_color=p['line'])
+        fig.add_vline(x=0, line_width=1, line_color=p['line'])
+        fig.update_layout(
+            height=360,
+            margin=dict(l=8, r=8, t=8, b=8),
+            paper_bgcolor='rgba(0,0,0,0)',
+            plot_bgcolor='rgba(0,0,0,0)',
+            font=dict(color=p['txt'], size=11),
+            legend=dict(orientation='h', yanchor='bottom', y=1.01, x=0, font=dict(size=10)),
+            xaxis=dict(title='Sức mạnh tương đối so với VNINDEX (%)', zeroline=False, gridcolor=p['line']),
+            yaxis=dict(title='Động lượng (%)', zeroline=False, gridcolor=p['line'])
+        )
+        xmin = min([x['rs'] or 0 for x in rows] + [-1])
+        xmax = max([x['rs'] or 0 for x in rows] + [1])
+        ymin = min([x['momentum'] or 0 for x in rows] + [-1])
+        ymax = max([x['momentum'] or 0 for x in rows] + [1])
+        fig.add_annotation(x=xmax, y=ymax, text='Dẫn sóng', showarrow=False, xanchor='right', yanchor='top', font=dict(color=state_color['Dẫn sóng'], size=11))
+        fig.add_annotation(x=xmin, y=ymax, text='Mới nổi', showarrow=False, xanchor='left', yanchor='top', font=dict(color=state_color['Mới nổi'], size=11))
+        fig.add_annotation(x=xmax, y=ymin, text='Mất đà', showarrow=False, xanchor='right', yanchor='bottom', font=dict(color=state_color['Mất đà'], size=11))
+        fig.add_annotation(x=xmin, y=ymin, text='Suy yếu', showarrow=False, xanchor='left', yanchor='bottom', font=dict(color=state_color['Suy yếu'], size=11))
+        st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
+        st.caption('Trạng thái ngành được suy ra từ hiệu suất tương đối và động lượng. Cổ phiếu minh họa là các mã nổi bật theo giá trong ngành, không phải mua ròng.')
