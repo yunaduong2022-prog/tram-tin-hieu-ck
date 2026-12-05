@@ -5,6 +5,7 @@ import pandas as pd
 from vnindex_auto import C,V,INDEX_CODES,resample_period
 from vnindex_period import session_index,HORIZONS,UNITS
 
+SECTOR_COLORS=['#27c4a7','#63a5ff','#f5b942','#d08bff','#f77b91','#a3d65c','#59c8e9','#f59b66','#b8a5ff','#e7d65b','#e88fbc','#82b5a1','#f78252','#9baff0','#8fce82','#d1a06b','#63d4d0','#c3a3d9','#ffb4a0','#a2c4ff','#e7a6ec','#b6cf71','#7b94dc','#f4c2de','#c5a05a','#e9a3ce','#76d7ad','#f2b6a1','#a9bde4','#d6c77c','#b0dbed','#df9e73','#baa5d3','#b6e17e','#81b6cf','#f5a6b8']
 COLORS={'Dẫn sóng':'#21b99a','Mới nổi':'#5895ed','Mất đà':'#e8ac45','Suy yếu':'#e66b80','Trung tính':'#9aa4b3','Thiếu dữ liệu':'#9aa4b3'}
 
 def quadrant(x,y):
@@ -17,9 +18,10 @@ def calculate(index,raw,groups,tf):
     X=100*(median/mean stock gross return / benchmark gross return - 1).
     Y=X(t)-X(t-1), same lookback and same cohort. Endpoints follow index candles.
     """
-    h=HORIZONS[tf][1]; result={'lookback':h,'trails':{}}
+    h=HORIZONS[tf][1]; result={'lookback':h,'trails':{},'colors':{n:SECTOR_COLORS[i%len(SECTOR_COLORS)] for i,n in enumerate(sorted(groups))},'quality':{}}
     if raw is None or raw.empty or index.empty:return result
-    g=resample_period(session_index(index),tf).tail(h+6).reset_index(drop=True)
+    d=session_index(index); result['quality']=sector_quality(d,raw,groups,tf)
+    g=resample_period(d,tf).tail(h+11).reset_index(drop=True)
     if len(g)<h+2:return result
     dates=pd.DatetimeIndex(g['Ngày']); idx=pd.to_numeric(g[C],errors='coerce').to_numpy(float)
     if not np.isfinite(idx).all() or (idx<=0).any():return result
@@ -31,7 +33,7 @@ def calculate(index,raw,groups,tf):
     for name,members in groups.items():
         members=sorted({str(x).strip().upper() for x in members}); required=max(3,math.ceil(len(members)*.6))
         vals=c.reindex(columns=members).to_numpy(float)
-        for k in range(min(5,len(g)-h-1),0,-1):
+        for k in range(min(10,len(g)-h-1),0,-1):
             # k output points need k+1 rolling returns, all on a common cohort.
             ends=np.arange(len(g)-k-1,len(g)); starts=ends-h
             ok=np.isfinite(vals[np.unique(np.r_[ends,starts])]).all(axis=0)
@@ -45,13 +47,32 @@ def calculate(index,raw,groups,tf):
             break
     return result
 
+def sector_quality(d,raw,groups,tf):
+    """Close × volume estimate, common cohort with complete observations. No filling."""
+    from vnindex_period import FREQ
+    if raw is None or raw.empty or V not in raw or d.empty:return {}
+    days=pd.DatetimeIndex(d['Ngày']); n=1 if tf=='D' else int((days.to_period(FREQ[tf])==days[-1].to_period(FREQ[tf])).sum())
+    base=20 if tf=='D' else n
+    if len(days)<n+base:return {}
+    dates=days[-n-base:]
+    r=raw[['Mã','Ngày',C,V]].copy();r['Ngày']=pd.to_datetime(r['Ngày'],format='mixed',dayfirst=True,errors='coerce').dt.normalize();r['Mã']=r['Mã'].astype(str).str.strip().str.upper();r=r[r['Ngày'].isin(dates)&~r['Mã'].isin(INDEX_CODES)].drop_duplicates(['Ngày','Mã'],keep='last')
+    c=pd.to_numeric(r[C],errors='coerce');v=pd.to_numeric(r[V],errors='coerce');r['value']=(c*v).where(np.isfinite(c)&np.isfinite(v)&(c>0)&(v>=0)&np.isfinite(c*v))
+    values=r.pivot(index='Ngày',columns='Mã',values='value').reindex(dates)
+    out={}
+    for name,members in groups.items():
+        members=sorted({str(m).strip().upper() for m in members});v=values.reindex(columns=members);v=v.loc[:,v.notna().all()]
+        if len(v.columns)<max(3,math.ceil(.6*len(members))):continue
+        prior=float(v.iloc[:base].sum(axis=1).mean());current=float(v.iloc[base:].sum(axis=1).mean())
+        if prior>0:out[name]=dict(change=100*(current/prior-1),n=len(v.columns),total=len(members),sessions=n,base=base)
+    return out
+
 def table_rows(b,tf):
     maps=[{r['name']:r for r in b.get('ranks',{}).get(n,[])} for n in HORIZONS[tf]]
     trails=b.get('rotation',{}).get('trails',{})
     out=[]
     for name in set().union(*(m.keys() for m in maps),trails.keys()):
         data=[m.get(name) for m in maps]; current=data[0]; trail=trails.get(name); last=trail['points'][-1] if trail else None
-        out.append(dict(name=name,returns=[x['ret'] if x else None for x in data],current=current,trail=trail,x=last['x'] if last else None,y=last['y'] if last else None,state=trail['state'] if trail else 'Thiếu dữ liệu'))
+        out.append(dict(name=name,returns=[x['ret'] if x else None for x in data],current=current,trail=trail,x=last['x'] if last else None,y=last['y'] if last else None,state=trail['state'] if trail else 'Thiếu dữ liệu',color=b.get('rotation',{}).get('colors',{}).get(name,SECTOR_COLORS[sum(map(ord,name))%len(SECTOR_COLORS)]),quality=b.get('rotation',{}).get('quality',{}).get(name)))
     return sorted(out,key=lambda r:(r['returns'][0] is None,-(r['returns'][0] or 0),r['name']))
 
 def defaults(rows):
@@ -64,11 +85,11 @@ def defaults(rows):
         if r['trail'] and r['name'] not in chosen:chosen.append(r['name'])
     return chosen
 
-def figure(rows,names,p):
+def figure(rows,names,p,length=5):
     import plotly.graph_objects as go
     from html import escape
     selected=[r for r in rows if r['trail'] and r['name'] in names]
-    points=[q for r in selected for q in r['trail']['points']]
+    points=[q for r in selected for q in r['trail']['points'][-length:]]
     xx=max([abs(q['x']) for q in points]+[.5])*1.2; yy=max([abs(q['y']) for q in points]+[.5])*1.25
     fig=go.Figure()
     for x0,x1,y0,y1,state in [(-xx,0,0,yy,'Mới nổi'),(0,xx,0,yy,'Dẫn sóng'),(-xx,0,-yy,0,'Suy yếu'),(0,xx,-yy,0,'Mất đà')]:
@@ -76,8 +97,27 @@ def figure(rows,names,p):
         fig.add_annotation(x=x0+.04*xx if x0<0 else x1-.04*xx,y=y1-.06*yy if y1>0 else y0+.06*yy,text=state.upper(),showarrow=False,xanchor='left' if x0<0 else 'right',yanchor='top' if y1>0 else 'bottom',font=dict(color=COLORS[state],size=10))
     fig.add_hline(y=0,line_color=p['muted'],line_width=1);fig.add_vline(x=0,line_color=p['muted'],line_width=1)
     for r in selected:
-        trail=r['trail']; pts=trail['points'];color=COLORS[r['state']];n=len(pts)
-        fig.add_trace(go.Scatter(x=[q['x'] for q in pts],y=[q['y'] for q in pts],mode='lines+markers',name=r['name'],line=dict(color=color,width=1.6),marker=dict(color=color,size=[4]*(n-1)+[10],opacity=[.45]*(n-1)+[1],line=dict(color=p['bg'],width=1)),customdata=[[q['date'],trail['n'],trail['total']] for q in pts],hovertemplate='<b>'+escape(r['name'])+'</b><br>%{customdata[0]}<br>RS: %{x:.2f}%<br>ΔRS: %{y:.2f} đpt<br>%{customdata[1]}/%{customdata[2]} mã<extra></extra>'))
+        trail=r['trail']; pts=trail['points'][-length:];color=r['color'];n=len(pts)
+        fig.add_trace(go.Scatter(x=[q['x'] for q in pts],y=[q['y'] for q in pts],mode='lines+markers',name=r['name'],line=dict(color=color,width=1.6),marker=dict(color=color,size=[4]*(n-1)+[10],opacity=[.25+.55*i/max(1,n-1) for i in range(n-1)]+[1],line=dict(color=p['bg'],width=1)),customdata=[[q['date'],trail['n'],trail['total']] for q in pts],hovertemplate='<b>'+escape(r['name'])+'</b><br>%{customdata[0]}<br>RS: %{x:.2f}%<br>ΔRS: %{y:.2f} đpt<br>%{customdata[1]}/%{customdata[2]} mã<extra></extra>'))
+        if n>1 and (pts[-1]['x'],pts[-1]['y'])!=(pts[-2]['x'],pts[-2]['y']):
+            fig.add_annotation(x=pts[-1]['x'],y=pts[-1]['y'],ax=pts[-2]['x'],ay=pts[-2]['y'],xref='x',yref='y',axref='x',ayref='y',text='',showarrow=True,arrowhead=2,arrowsize=1.1,arrowwidth=1.3,arrowcolor=color,standoff=5)
+    # Endpoint labels use a deterministic greedy placement in normalized plot space.
+    occupied=[]
+    for r in selected:
+        q=r['trail']['points'][-1];x=q['x']/xx;y=q['y']/yy
+        label=escape(r['name']);w=min(.78,.062*len(r['name'])+.08);h=.13
+        choices=[(0,.14),(0,-.14),(.25,.16),(-.25,.16),(.25,-.16),(-.25,-.16),(0,.32),(0,-.32)]
+        # Keep labels within axes and away from quadrant headings, other labels and endpoints.
+        candidates=[]
+        for dx,dy in choices:
+            lx=max(-.96+w/2,min(.96-w/2,x+dx));ly=max(-.76,min(.76,y+dy))
+            box=(lx-w/2,lx+w/2,ly-h/2,ly+h/2)
+            overlaps=sum(max(0,min(box[1],z[1])-max(box[0],z[0]))*max(0,min(box[3],z[3])-max(box[2],z[2])) for z in occupied)
+            candidates.append((overlaps,abs(lx-x)+abs(ly-y),lx,ly,box))
+        overlap,_,lx,ly,box=min(candidates)
+        if overlap>0:continue # legend/hover still identify dense points
+        occupied.append(box)
+        fig.add_annotation(x=q['x'],y=q['y'],ax=lx*xx,ay=ly*yy,xref='x',yref='y',axref='x',ayref='y',text=label,showarrow=True,arrowhead=0,arrowwidth=.6,arrowcolor=r['color'],font=dict(color=r['color'],size=10),bgcolor=p['bg'],borderpad=1)
     fig.update_layout(height=335,margin=dict(l=8,r=8,t=4,b=4),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',font=dict(color=p['txt'],size=10),showlegend=False,xaxis=dict(title='RS so với VNINDEX (%)',range=[-xx,xx],gridcolor=p['line'],zeroline=False),yaxis=dict(title='ΔRS (điểm %)',range=[-yy,yy],gridcolor=p['line'],zeroline=False),hovermode='closest')
     return fig
 
@@ -92,11 +132,12 @@ def render(b,tf):
         if mode=='Bản đồ':
             if not trails:st.caption('Chưa đủ lịch sử và độ phủ để tính RS/động lượng cùng mẫu.');return
             names=st.multiselect('Nhóm hiển thị (tối đa 8)',list(trails),default=defaults(rows),max_selections=8,key=f'vnv_rotation_names_{tf}')
+            length=st.segmented_control('Đuôi di chuyển',[3,5,10],default=5,key='vnv_rotation_length') or 5
             if names:
-                st.plotly_chart(figure(rows,names,p),use_container_width=True,config={'displayModeBar':False},key=f'vnv_rotation_chart_{tf}')
-                st.markdown(' · '.join(f'<span style="color:{COLORS[trails[n]["state"]]};font-size:12px">● {esc(n)}</span>' for n in names),unsafe_allow_html=True)
+                st.plotly_chart(figure(rows,names,p,length),use_container_width=True,config={'displayModeBar':False},key=f'vnv_rotation_chart_{tf}')
+                st.markdown(' · '.join(f'<span style="color:{b["rotation"]["colors"][n]};font-size:12px">● {esc(n)}</span>' for n in names),unsafe_allow_html=True)
             else:st.caption('Chọn nhóm để hiển thị bản đồ.')
-            st.caption(f'RS {HORIZONS[tf][1]} {unit} so với VNINDEX; ΔRS so với kỳ trước. Đuôi tối đa 5 kỳ, điểm lớn là mới nhất. Rê chuột để xem tên, ngày và độ phủ. Mô hình MIN, không phải RRG/JdK chuẩn.')
+            st.caption(f'RS {HORIZONS[tf][1]} {unit} so với VNINDEX; ΔRS so với kỳ trước. Đuôi 3/5/10 kỳ (nếu đủ mẫu), điểm lớn và mũi tên là mới nhất. Rê chuột để xem tên, ngày và độ phủ. Mô hình MIN, không phải RRG/JdK chuẩn.')
         else:
             if not rows:st.caption('Chưa đủ dữ liệu nhóm ngành.');return
             def cell(v):
@@ -110,6 +151,9 @@ def render(b,tf):
             if cur:
                 st.caption(f'{cur["n"]}/{cur["total"]} mã có giá hai đầu kỳ · {cur["positive"]:.0%} mã tăng')
                 st.markdown(' · '.join(f'<span style="color:{p["green"] if v>0 else p["red"]}">{esc(k)} {fmt(v,2,True)}%</span>' for k,v in cur['codes']) or 'Không có mã nổi bật cùng chiều.',unsafe_allow_html=True)
+            q=r.get('quality')
+            if q:st.caption(f'GTGD ước tính giá đóng cửa × KL: {fmt(q["change"],2,True)}% so với bình quân {q["base"]} phiên liền trước kỳ; mẫu cố định {q["n"]}/{q["total"]} mã.')
+            else:st.caption('Chưa đủ dữ liệu thanh khoản cùng mẫu.')
             if tr:st.caption(f'RS {fmt(r["x"],2,True)}% · ΔRS {fmt(r["y"],2,True)} điểm % · mẫu cố định {tr["n"]}/{tr["total"]} mã.')
             st.caption(f'Hiệu suất theo {unit}, — là thiếu dữ liệu. Trạng thái lấy từ bản đồ; tối thiểu 3 mã và 60% nhóm. Nhóm có thể trùng mã; không phải mua ròng.')
         if tf!='D' and not b.get('complete',True):st.caption('Kỳ hiện tại đang hình thành, tọa độ có thể thay đổi.')

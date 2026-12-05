@@ -162,20 +162,13 @@ def period_html(b,index,data_dir,palette,part='all'):
     else:kpi+='<div class="mi-value">—</div><small>Chưa đủ giá hai kỳ và thông tin phân sàn.</small>'
     kpi+='</div>'
     levels=''.join(f'<div class="mi-level mi-line"><span>{esc(label)} <small>· {esc(origin)}</small></span><span><b>{fmt(price,0)}</b> <small>{fmt((price/b["close"]-1)*100,2,True)}%</small></span></div>' for label,price,origin in sorted(b['levels'],key=lambda x:x[1],reverse=True)) or '<small>Chưa đủ nến để xác định các mốc.</small>'
-    strong,_=ranked(b,1)
     inst=''
     for key,label in [('foreign','KHỐI NGOẠI'),('proprietary','TỰ DOANH')]:
         if key in flows:
             inst+=institutional_html({key:flows[key]},period_label=unit)
         else:inst+=f'<div class="mi-title" style="margin-top:12px">{label} · {unit.upper()}</div><small>{coverage[key]}/{days} phiên có dữ liệu. Chưa đủ dữ liệu cùng phạm vi để tính lũy kế.</small>'
-    opinion=f'VNINDEX {"tăng" if pct>0 else "giảm" if pct<0 else "không đổi"} {fmt(abs(pct))}% so với kỳ trước. ' if pct is not None else 'Chưa đủ dữ liệu so sánh kỳ trước. '
-    opinion+=f'Xu hướng {unit}: {b["state"].lower()}. '
-    if comp is not None:opinion+=f'Thanh khoản HOSE {fmt(comp,2,True)}% so với TB{b["compare_count"]} {unit}. '
-    else:opinion+='Chưa đủ căn cứ so sánh thanh khoản cùng kỳ. '
-    if strong:opinion+='Nhóm dẫn sóng theo giá: '+', '.join(x['name'] for x in strong)+'. '
-    if f and prop:opinion+='Khối ngoại và tự doanh '+('cùng mua ròng' if f['net']>0 and prop['net']>0 else 'cùng bán ròng' if f['net']<0 and prop['net']<0 else 'không đồng thuận rõ')+' trong kỳ; không phải tín hiệu đảo chiều độc lập. '
-    elif not f or not prop:opinion+='Lịch sử dòng vốn chưa đủ để kết luận đồng thuận cả kỳ. '
-    op=esc(opinion)
+    from vnindex_market_opinion import context_html
+    op=context_html(b,br,comp,None,flows,tf)
     if v:
         target=max(v['resist'],v['ma'][0] or v['resist']);support=v['support']
         op+=f'<br><span class="pos">Tích cực:</span> Đóng nến {unit} vượt {fmt(target,0)}, thanh khoản cải thiện.<br><span class="warn">Trung tính:</span> Trong vùng {fmt(support,0)}–{fmt(target,0)}; chưa xác nhận phá vỡ.<br><span class="neg">Tiêu cực:</span> Đóng nến {unit} dưới {fmt(support,0)}.'
@@ -186,6 +179,12 @@ def period_html(b,index,data_dir,palette,part='all'):
     if total:period_metrics+=f'<br><small>Độ rộng mẫu HOSE: <span class="pos">{br["up"]}</span> tăng / <span class="neg">{br["down"]}</span> giảm / <span class="warn">{br["flat"]}</span> đứng giá · {total} mã, không phải toàn HOSE.</small>'
     else:period_metrics+='<br><small>Chưa đủ dữ liệu độ rộng mẫu HOSE.</small>'
     period_metrics+='</div>'
-    detail=f'<div class="mi-title">NHẬN ĐỊNH {unit.upper()} · {esc(scope)}</div>{period_metrics}<div class="mi-cols"><div><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC · {unit.upper()}</div>{levels}<div class="mi-title" style="margin-top:12px">CHẤT LƯỢNG KỲ</div><div class="mi-line"><small>Xu hướng {unit}</small><span>{esc(b["state"])}</span></div><div><small>Độ rộng chỉ là mẫu HOSE; không kết luận toàn sàn.</small></div></div><div>{inst}</div></div><div class="mi-opinion"><div class="mi-title {state_color}">GÓC NHÌN MIN TRADING · {unit.upper()}</div>{op}</div><small>Chỉ tổng hợp các phiên đã có EOD; nến đang hình thành chưa xác nhận. Không cộng Top 3 từng ngày để xếp hạng kỳ. Đóng góp điểm chưa có nguồn đầy đủ.</small>'
+    from vnindex_limit_detail import render_limits
+    from ssi_market_breadth import load_breadth
+    from hose_breadth_daily import load as load_published_breadth
+    day_key=date.date().isoformat();latest_br=load_breadth(data_dir,day_key)
+    if not latest_br or latest_br.get('scope')!='SSI_DAILY_INDEX':latest_br=load_published_breadth(data_dir,day_key,b['close'])
+    limits=render_limits(data_dir,date,latest_br)
+    detail=f'<div class="mi-title">NHẬN ĐỊNH {unit.upper()} · {esc(scope)}</div>{period_metrics}<div class="mi-cols"><div><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC · {unit.upper()}</div>{levels}<div class="mi-title" style="margin-top:12px">CHẤT LƯỢNG KỲ</div><div class="mi-line"><small>Xu hướng {unit}</small><span>{esc(b["state"])}</span></div><div><small>Độ rộng chỉ là mẫu HOSE; không kết luận toàn sàn.</small></div>{limits}</div><div>{inst}</div></div><div class="mi-opinion"><div class="mi-title {state_color}">GÓC NHÌN MIN TRADING · {unit.upper()}</div>{op}</div><small>Chỉ tổng hợp các phiên đã có EOD; nến đang hình thành chưa xác nhận. Không cộng Top 3 từng ngày để xếp hạng kỳ. Đóng góp điểm chưa có nguồn đầy đủ.</small>'
     body=(header+'<div class="mi-grid">'+kpi+'</div>' if part in ('all','header') else '')+(detail if part in ('all','detail') else '')
     return _css(palette)+'<div class="mi12">'+body+'</div>'

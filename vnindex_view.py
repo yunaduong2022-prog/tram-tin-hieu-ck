@@ -1000,7 +1000,7 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
         import nhom_nganh_data as ND
         groups, _ = ND.load_groups(WL.GROUPS)
         brief_raw = raw if raw is not None else (_csv_all(EOD_CSV, eod_mtime) if os.path.exists(EOD_CSV) else None)
-        daily_brief = _period_brief(d_all, brief_raw, key + "|mi-v1.9.1", groups, "D")
+        daily_brief = _period_brief(d_all, brief_raw, key + "|mi-v1.9.2", groups, "D")
         VB.render(daily_brief, os.path.join(_HERE, "data"), d_all, part="header")
     except Exception as exc:
         st.caption(f"Chưa hiển thị được tổng quan phiên gần nhất ({type(exc).__name__}). Biểu đồ vẫn hoạt động.")
@@ -1017,7 +1017,7 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
     brief = daily_brief if tf == "D" else None
     if tf != "D" and groups is not None:
         try:
-            brief = _period_brief(d_all, brief_raw, key + "|mi-v1.9.1", groups, tf)
+            brief = _period_brief(d_all, brief_raw, key + "|mi-v1.9.2", groups, tf)
         except Exception as exc:
             st.caption(f"Chưa tính được nhận định khung {TF_NOUN[tf]} ({type(exc).__name__}). Biểu đồ vẫn hoạt động.")
     # Selector is intentionally BELOW the chart. Read its previous widget state

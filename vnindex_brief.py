@@ -318,7 +318,10 @@ def brief_html(b, data_dir, palette, part="all"):
         sectors+=' · '.join(f'<span class="{tone(x["points"])}">{esc(x["symbol"])} {fmt(x["points"],2,True)}</span>' for x in [x for x in contributions if x['points']<0][:3]+[x for x in contributions[::-1] if x['points']>0][:3])
         sectors+='<br><small>Nguồn: '+esc(', '.join(sorted({str(x['source']) for x in contributions})))+'</small>'
     if not sectors: sectors='<small>Chưa có dữ liệu đóng góp điểm cùng phiên.</small>'
-    opinion='Chờ xác nhận cải thiện xu hướng và thanh khoản; ưu tiên kiểm soát rủi ro.' if v and v['state']=='giảm' else 'Quan sát xác nhận xu hướng và thanh khoản; tránh mua đuổi.'
+    from vnindex_limit_detail import render_limits
+    sectors+=render_limits(data_dir,b['day'],br)
+    from vnindex_market_opinion import context_html
+    opinion=context_html(b,br,full_comp,liq,flow,'D')
     if foreign:
         opinion+=f'<br>Khối ngoại HOSE mua/bán ròng <b class="{tone(foreign["net"])}">{money_fmt(foreign["net"],2,True)} tỷ</b>. Đây là số liệu giao dịch, không phải tín hiệu đảo chiều độc lập.'
     if flow.get('proprietary'):
@@ -329,6 +332,7 @@ def brief_html(b, data_dir, palette, part="all"):
         elif pnet<0 and fnet<0: opinion+='<br>Hai nhóm cùng bán ròng; theo dõi áp lực cung.'
         elif pnet*fnet<0: opinion+='<br>Giao dịch ròng của hai nhóm trái chiều.'
     if v:
+        opinion+='<div class="mi-title" style="margin-top:9px">KỊCH BẢN THEO DÕI</div>'
         target=max(v['resist'],v['ma'][0] or v['resist'])
         deeper=next((price for label,price,_ in b['levels'] if label=='Hỗ trợ sâu'),None)
         opinion+=f'<br><span class="pos">Tích cực:</span> Đóng cửa vượt {fmt(target,0)}, thanh khoản và độ rộng cải thiện.'
