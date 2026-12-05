@@ -127,17 +127,21 @@ def render(b,tf):
     from vnindex_brief import fmt,esc,tone
     p=theme.palette();unit=UNITS[tf];rows=table_rows(b,tf);trails=b.get('rotation',{}).get('trails',{})
     with st.container(border=True):
-        st.markdown('**SỨC MẠNH & LUÂN CHUYỂN NGÀNH**')
+        title_col, settings_col = st.columns([5, 1], gap='small', vertical_alignment='center')
+        title_col.markdown('**SỨC MẠNH & LUÂN CHUYỂN NGÀNH**')
         mode=st.segmented_control('Chế độ',['Bản đồ','Bảng sức mạnh'],default='Bản đồ',key='vnv_rotation_mode',label_visibility='collapsed') or 'Bản đồ'
         if mode=='Bản đồ':
             if not trails:st.caption('Chưa đủ lịch sử và độ phủ để tính RS/động lượng cùng mẫu.');return
-            names=st.multiselect('Nhóm hiển thị (tối đa 8)',list(trails),default=defaults(rows),max_selections=8,key=f'vnv_rotation_names_{tf}')
-            length=st.segmented_control('Đuôi di chuyển',[3,5,10],default=5,key='vnv_rotation_length') or 5
+            with settings_col.popover('⚙'):
+                st.markdown('**Cài đặt bản đồ**')
+                names=st.multiselect('Nhóm hiển thị (tối đa 8)',list(trails),default=defaults(rows),max_selections=8,key=f'vnv_rotation_names_{tf}')
+                length=st.segmented_control('Đuôi di chuyển',[3,5,10],default=5,key='vnv_rotation_length') or 5
+                st.caption('Điểm lớn và mũi tên là mới nhất; rê chuột để xem tên, ngày và độ phủ. Đuôi tối đa 3/5/10 kỳ nếu đủ mẫu.')
             if names:
                 st.plotly_chart(figure(rows,names,p,length),use_container_width=True,config={'displayModeBar':False},key=f'vnv_rotation_chart_{tf}')
                 st.markdown(' · '.join(f'<span style="color:{b["rotation"]["colors"][n]};font-size:12px">● {esc(n)}</span>' for n in names),unsafe_allow_html=True)
             else:st.caption('Chọn nhóm để hiển thị bản đồ.')
-            st.caption(f'RS {HORIZONS[tf][1]} {unit} so với VNINDEX; ΔRS so với kỳ trước. Đuôi 3/5/10 kỳ (nếu đủ mẫu), điểm lớn và mũi tên là mới nhất. Rê chuột để xem tên, ngày và độ phủ. Mô hình MIN, không phải RRG/JdK chuẩn.')
+            st.caption(f'RS {HORIZONS[tf][1]} {unit} so với VNINDEX · ΔRS so với kỳ trước · Đuôi {length} kỳ (nếu đủ mẫu). Mô hình MIN, không phải RRG/JdK chuẩn.')
         else:
             if not rows:st.caption('Chưa đủ dữ liệu nhóm ngành.');return
             def cell(v):

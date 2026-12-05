@@ -979,7 +979,7 @@ def _period_brief(d_all, _raw, data_key, groups, tf):
 
 
 def render(raw: pd.DataFrame | None = None, data_key: str = ""):
-    st.title("📈 Nhận định VNINDEX")
+    st.header("📈 Nhận định VNINDEX")
     d_all = index_daily(raw)
     if d_all.empty:
         st.error("Không tìm thấy dữ liệu VNINDEX (mã VNINDEX) trong dữ liệu cuối phiên.")
@@ -1085,7 +1085,7 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
         sections = list(sections) + [net_flow_sections(d_all["Ngày"], tf, __import__("pathlib").Path(_HERE) / "data")]
     # VNINDEX_LANDSCAPE_LAYOUT_V1: chart + cashflow side-by-side; other cards below.
     report_by_name = {section.get("name"): section for section in sections}
-    chart_col, flow_col = st.columns([2, 1], gap="medium")
+    chart_col, flow_col = st.columns([2, 1], gap="small")
     with chart_col:
         # Indicators use full EOD history; presets only crop the rendered bars.
         P_full = prep_chart(d_all, tf, len(d_all))

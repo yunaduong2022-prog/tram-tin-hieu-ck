@@ -162,11 +162,13 @@ def period_html(b,index,data_dir,palette,part='all'):
     else:kpi+='<div class="mi-value">—</div><small>Chưa đủ giá hai kỳ và thông tin phân sàn.</small>'
     kpi+='</div>'
     levels=''.join(f'<div class="mi-level mi-line"><span>{esc(label)} <small>· {esc(origin)}</small></span><span><b>{fmt(price,0)}</b> <small>{fmt((price/b["close"]-1)*100,2,True)}%</small></span></div>' for label,price,origin in sorted(b['levels'],key=lambda x:x[1],reverse=True)) or '<small>Chưa đủ nến để xác định các mốc.</small>'
-    inst=''
+    inst_cells=[]
     for key,label in [('foreign','KHỐI NGOẠI'),('proprietary','TỰ DOANH')]:
         if key in flows:
-            inst+=institutional_html({key:flows[key]},period_label=unit)
-        else:inst+=f'<div class="mi-title" style="margin-top:12px">{label} · {unit.upper()}</div><small>{coverage[key]}/{days} phiên có dữ liệu. Chưa đủ dữ liệu cùng phạm vi để tính lũy kế.</small>'
+            content=institutional_html({key:flows[key]},period_label=unit)
+        else:content=f'<div class="mi-title">{label} · {unit.upper()}</div><small>{coverage[key]}/{days} phiên có dữ liệu. Chưa đủ dữ liệu cùng phạm vi để tính lũy kế.</small>'
+        inst_cells.append(f'<div class="mi-section">{content}</div>')
+    inst='<div class="mi-cols mi-flow-row">'+''.join(inst_cells)+'</div>'
     from vnindex_market_opinion import context_html
     op=context_html(b,br,comp,None,flows,tf)
     if v:
@@ -185,6 +187,6 @@ def period_html(b,index,data_dir,palette,part='all'):
     day_key=date.date().isoformat();latest_br=load_breadth(data_dir,day_key)
     if not latest_br or latest_br.get('scope')!='SSI_DAILY_INDEX':latest_br=load_published_breadth(data_dir,day_key,b['close'])
     limits=render_limits(data_dir,date,latest_br)
-    detail=f'<div class="mi-title">NHẬN ĐỊNH {unit.upper()} · {esc(scope)}</div>{period_metrics}<div class="mi-cols"><div><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC · {unit.upper()}</div>{levels}<div class="mi-title" style="margin-top:12px">CHẤT LƯỢNG KỲ</div><div class="mi-line"><small>Xu hướng {unit}</small><span>{esc(b["state"])}</span></div><div><small>Độ rộng chỉ là mẫu HOSE; không kết luận toàn sàn.</small></div>{limits}</div><div>{inst}</div></div><div class="mi-opinion"><div class="mi-title {state_color}">GÓC NHÌN MIN TRADING · {unit.upper()}</div>{op}</div><small>Chỉ tổng hợp các phiên đã có EOD; nến đang hình thành chưa xác nhận. Không cộng Top 3 từng ngày để xếp hạng kỳ. Đóng góp điểm chưa có nguồn đầy đủ.</small>'
+    detail=f'<div class="mi-title">NHẬN ĐỊNH {unit.upper()} · {esc(scope)}</div><div class="mi-limit-strip">{limits}</div><div class="mi-cols"><div class="mi-section"><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC · {unit.upper()}</div>{levels}</div><div class="mi-section"><div class="mi-title">CHẤT LƯỢNG KỲ</div>{period_metrics}<div><small>Độ rộng chỉ là mẫu HOSE; không kết luận toàn sàn.</small></div></div></div>{inst}<div class="mi-opinion"><div class="mi-title {state_color}">GÓC NHÌN MIN TRADING · {unit.upper()}</div>{op}</div><small>Chỉ tổng hợp các phiên đã có EOD; nến đang hình thành chưa xác nhận. Không cộng Top 3 từng ngày để xếp hạng kỳ. Đóng góp điểm chưa có nguồn đầy đủ.</small>'
     body=(header+'<div class="mi-grid">'+kpi+'</div>' if part in ('all','header') else '')+(detail if part in ('all','detail') else '')
     return _css(palette)+'<div class="mi12">'+body+'</div>'
