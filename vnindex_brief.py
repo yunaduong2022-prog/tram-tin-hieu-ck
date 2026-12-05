@@ -5,6 +5,7 @@ import pandas as pd
 from vnindex_auto import technical_view, resample_period, INDEX_CODES, C, V, L, _pivots
 from cafef_market_daily import load_summary, hose_liquidity_compare
 from ssi_market_breadth import load_breadth
+from hose_breadth_daily import load as load_published_breadth, SCOPE as PUBLISHED_SCOPE
 from hose_report_daily import load_report
 from security_master import sample_breadth, board_sample
 import html
@@ -211,11 +212,32 @@ def quality_html(b):
         cells.append(f'<span class="mi-chip"><small>{labels[tf]}</small> <b class="{color}">{esc(state)}</b></span>')
     if not cells: return ''
     br=b.get('breadth'); liq=b.get('liquidity'); v=b.get('view')
-    breadth=('Chưa xác nhận toàn HOSE' if br and br.get('scope') in ('HOSE_EOD_SAMPLE','HOSE_BOARD_SAMPLE') else ('Nghiêng tăng' if br['up']>br['down'] else 'Nghiêng giảm' if br['up']<br['down'] else 'Cân bằng') if br else 'Chưa đủ dữ liệu')
+    breadth=('Chưa xác nhận toàn HOSE' if br and br.get('scope') in ('HOSE_EOD_SAMPLE','HOSE_BOARD_SAMPLE','SSI_BOARD_MATCHED') else ('Nghiêng tăng' if br['up']>br['down'] else 'Nghiêng giảm' if br['up']<br['down'] else 'Cân bằng') if br else 'Chưa đủ dữ liệu')
     comp=b.get('hose_compare') if b.get('hose_compare') is not None else liq.get('compare') if liq else None
     volume=('Trên TB20' if comp>0 else 'Dưới TB20' if comp<0 else 'Ngang TB20') if comp is not None else 'Chưa đủ dữ liệu'
     trend=('Đang trong xu hướng giảm' if v['state']=='giảm' else 'Đang trong xu hướng tăng' if v['state']=='tăng' else 'Chưa rõ xu hướng') if v else 'Chưa đủ dữ liệu'
     return '<div class="mi-title" style="margin-top:12px">XU HƯỚNG ĐA KHUNG</div>'+''.join(cells)+ '<div><small>Nến tuần/tháng/quý cuối có thể đang hình thành.</small></div><div class="mi-title" style="margin-top:10px">CHẤT LƯỢNG PHIÊN</div>'+f'<div class="mi-line"><small>Độ rộng {esc(b.get("breadth_label", "rổ app"))}</small><span>{breadth}</span></div><div class="mi-line"><small>GTGD {"HOSE · CafeF" if b.get("hose_compare") is not None else "rổ cố định"}</small><span>{volume}</span></div><div class="mi-line"><small>Xu hướng ngày</small><span>{trend}</span></div>'
+
+
+def select_breadth(b,data_dir):
+    day=b['day'].date().isoformat()
+    ssi=load_breadth(data_dir,day)
+    if ssi and ssi['scope']=='SSI_DAILY_INDEX':
+        return ssi,'HOSE · SSI DailyIndex',None,ssi
+    published=load_published_breadth(data_dir,day,b['close'])
+    if published:
+        return published,'HOSE · Tin24h (số chốt phiên)',None,None
+    # Partial snapshots must never be described as all-market statistics.
+    if ssi and ssi['scope']=='SSI_BOARD_MATCHED':
+        return ssi,'mẫu HOSE · SSI theo tham chiếu',ssi,None
+    direct=board_sample(data_dir,day)
+    sample=sample_breadth(data_dir,day,b.get('breadth_observations',[]))
+    if direct['total'] and direct['total']>=sample['total']:
+        return direct,'mẫu HOSE · SSI theo tham chiếu',direct,None
+    if sample['total']:
+        return sample,'mẫu HOSE (phân sàn gần nhất)',sample,None
+    # A stale Streamlit snapshot or missing universe must not silently become a multi-exchange count.
+    return None,'HOSE',None,None
 
 
 def brief_html(b, data_dir, palette):
@@ -227,20 +249,7 @@ def brief_html(b, data_dir, palette):
     if report:
         flow=dict(flow,proprietary=report)
     foreign=flow.get('foreign')
-    official=load_breadth(data_dir,b['day'].date().isoformat())
-    breadth_label='rổ app'
-    sample=None
-    if not official:
-        sample=sample_breadth(data_dir,b['day'].date().isoformat(),b.get('breadth_observations',[]))
-        br=sample if sample['total'] else None
-        breadth_label='mẫu HOSE (phân sàn gần nhất)'
-    if not official:
-        direct=board_sample(data_dir,b['day'].date().isoformat())
-        if direct['total'] and (sample is None or direct['total']>=sample['total']):
-            sample=direct; br=sample; breadth_label='mẫu HOSE · SSI theo tham chiếu'
-    if official:
-        br=official
-        breadth_label='HOSE · SSI' if br['scope']=='SSI_DAILY_INDEX' else 'bảng giá SSI · mã có khớp lệnh'
+    br, breadth_label, sample, official = select_breadth(b,data_dir)
     b=dict(b,breadth=br,breadth_label=breadth_label)
     full_comp=hose_liquidity_compare(data_dir,b['day'].date().isoformat())
     b['hose_compare']=full_comp
@@ -276,7 +285,11 @@ def brief_html(b, data_dir, palette):
         total=br['up']+br['down']+br['flat']
         breadth_card+=f'<div class="mi-value"><span class="pos">{br["up"]}</span> / <span class="neg">{br["down"]}</span> / <span class="warn">{br["flat"]}</span></div>'
         if total: breadth_card+='<div class="mi-bar">'+''.join(f'<span style="width:{br[k]/total*100:.5f}%;background:var(--{color})"></span>' for k,color in [('up','pos'),('down','neg'),('flat','warn')])+'</div>'
-        if official:
+        if br.get('scope')==PUBLISHED_SCOPE:
+            breadth_card+=f'<small>{total} mã · {br["ceiling"]} trần · {br["floor"]} sàn (đã gồm trong tăng/giảm).</small><br><small>Nguồn: <a href="{esc(br["source_url"])}" target="_blank" rel="noopener noreferrer">Tin24h · bản lưu VTC News</a> · số chốt phiên, đối chiếu điểm đóng cửa.</small>'
+        elif br.get('scope')=='SSI_BOARD_MATCHED':
+            breadth_card+=f'<small>{total} mã có khớp lệnh · {br["ceiling"]} trần · {br["floor"]} sàn. Chưa xác nhận toàn HOSE.</small>'
+        elif official:
             breadth_card+=f'<small>{total} mã · {br["ceiling"]} trần · {br["floor"]} sàn (đã gồm trong tăng/giảm).</small>'
             if br['scope']=='SSI_BOARD_MATCHED': breadth_card+='<br><small>Thống kê từ bảng giá; chưa đối chiếu tổng hợp chính thức.</small>'
         elif sample is not None and sample['scope']=='HOSE_BOARD_SAMPLE':

@@ -992,7 +992,7 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
         import nhom_nganh_data as ND
         groups, _ = ND.load_groups(WL.GROUPS)
         brief_raw = raw if raw is not None else (_csv_all(EOD_CSV, eod_mtime) if os.path.exists(EOD_CSV) else None)
-        brief = _daily_brief(d_all, brief_raw, key + "|mi-v1.2", groups)
+        brief = _daily_brief(d_all, brief_raw, key + "|mi-v1.7", groups)
         VB.render(brief, os.path.join(_HERE, "data"))
     except Exception as exc:
         brief = None

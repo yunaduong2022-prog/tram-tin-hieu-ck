@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: '30 10 * * 1-5'
     - cron: '30 13 * * 1-5'
+    - cron: '30 23 * * 1-5' # 06:30 ICT next day; archived pages may appear later
   push:
     branches: [main]
     paths: ['data/eod_prices.csv', 'data/index_prices.csv']
@@ -32,6 +33,9 @@ jobs:
           SSI_CONSUMER_ID: ${{ secrets.SSI_CONSUMER_ID }}
           SSI_CONSUMER_SECRET: ${{ secrets.SSI_CONSUMER_SECRET }}
         run: python ssi_market_breadth.py --repo .
+      - name: Collect published HOSE breadth archive
+        continue-on-error: true
+        run: python hose_breadth_daily.py --repo .
       - name: Collect exact-session security observations
         continue-on-error: true
         run: python security_master.py --repo . --collect
@@ -45,7 +49,7 @@ jobs:
         run: |
           git config user.name 'cafef-eod-bot'
           git config user.email 'cafef-eod-bot@users.noreply.github.com'
-          for dir in data/cafef_market_daily data/ssi_breadth_daily data/hose_proprietary_daily data/security_master_daily; do
+          for dir in data/cafef_market_daily data/ssi_breadth_daily data/hose_proprietary_daily data/security_master_daily data/hose_breadth_daily; do
             if [ -d "$dir" ]; then git add -- "$dir"; fi
           done
           if git diff --cached --quiet; then exit 0; fi
