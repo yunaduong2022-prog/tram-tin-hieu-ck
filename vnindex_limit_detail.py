@@ -67,33 +67,29 @@ def collect(data_dir, day):
     return rows,len(checked)
 
 def render_limits(data_dir, day, breadth=None):
+    """Compact display; retain provenance and coverage without repeated warnings."""
     from vnindex_brief import fmt
     from price_limit_fallback import candidates
-    day=day_key(day); rows,checked=collect(data_dir,day)
+    day=day_key(day)
+    rows,checked=collect(data_dir,day)
     estimates={s:r for s,r in candidates(data_dir,day).items() if r['exchange']=='HOSE' and s not in rows}
     official=bool(breadth and breadth.get('scope') in ('SSI_DAILY_INDEX','HOSE_PUBLISHED_ARCHIVE'))
-    title=f'<div class="mi-title" style="margin-top:12px">MÃ TRẦN / SÀN HOSE · {day[8:10]}/{day[5:7]}/{day[:4]}</div>'
-    cols=[]
-    def cells(items,state,estimated=False):
-        entries=[]
-        for r in items:
-            symbol=escape(r['symbol']) + ('*' if estimated else '')
-            pct=fmt(r['pct'],2,True)
-            entries.append(f'<span style="display:inline-block;white-space:nowrap"><b>{symbol}</b> {fmt(r["price"],2)} ({pct}%)</span>')
-        if not entries:return ''
-        return f'<div style="color:{COLORS[state]};line-height:1.65">'+', '.join(entries)+'</div>'
-    for state,label in [('ceiling','Tăng trần'),('floor','Giảm sàn')]:
-        found=sorted((r for r in rows.values() if r['state']==state),key=lambda r:r['symbol'])
-        guessed=sorted((r for r in estimates.values() if r['state']==state),key=lambda r:r['symbol'])
+    title=f'<div class="mi-title" style="margin-top:8px">MÃ TRẦN / SÀN HOSE · {day[8:10]}/{day[5:7]}/{day[:4]}</div>'
+    merged={**estimates,**rows}
+    lines=[]; notes=[]; counts={}
+    for state,label in [('ceiling','Trần'),('floor','Sàn')]:
+        items=sorted((r for r in merged.values() if r['state']==state),key=lambda r:r['symbol'])
         total=breadth.get(state) if official else None
-        count=f'{len(found)}/{total} mã' if total is not None else f'{len(found)} mã xác minh'
-        if total is not None and len(found)>total:count=f'{len(found)} mã · không khớp tổng {total}'
-        body=cells(found,state) or ('<div><small>Chưa có danh sách xác minh.</small></div>' if total!=0 else '<div><small>Không có mã theo số chốt toàn sàn.</small></div>')
-        if guessed:body+=f'<div><small>Ứng viên EOD: {len(guessed)} mã *</small></div>'+cells(guessed,state,True)
-        if total is not None and len(found)+len(guessed)>total:body+='<div><small>Ứng viên không khớp số chốt; cần đối chiếu.</small></div>'
-        cols.append(f'<div style="padding:4px 0"><b style="color:{COLORS[state]}">{label} · {count}</b>{body}</div>')
-    note=f'Giá: nghìn đồng/CP · {checked} mã kiểm tra được cùng phiên. '
-    if official and any(sum(r['state']==k for r in rows.values())!=breadth.get(k) for k in ('ceiling','floor')):note+='Mẫu chưa đầy đủ; tổng số theo nguồn độ rộng toàn HOSE. '
-    note+='Nguồn: SSI cùng ngày; giá EOD đối chiếu. '
-    if estimates:note+='* Ước tính từ EOD, biên độ thường và phân sàn gần nhất; chưa xác nhận giá tham chiếu, điều chỉnh quyền hay biên độ đặc biệt. Không cộng ứng viên vào số đã xác minh. '
-    return title+'<div class="mi-flows" style="display:block">'+''.join(cols)+'</div><small>'+note+'Chỉ xét phiên EOD gần nhất.</small>'
+        counts[state]=(len(items),total)
+        entries=[f'<span style="display:inline-block;white-space:nowrap"><b>{escape(r["symbol"])}</b> {fmt(r["price"],2)} ({fmt(r["pct"],2,True)}%)</span>' for r in items]
+        body=', '.join(entries) if entries else ('Không có mã' if total==0 else 'Chưa có dữ liệu')
+        lines.append(f'<div style="color:{COLORS[state]};line-height:1.7;padding:2px 0"><b>{label}:</b> {body}</div>')
+    if estimates:
+        if not rows:notes.append('Danh sách ước tính EOD')
+        else:notes.append(f'Gồm {len(estimates)} mã ước tính EOD')
+    if any(total is not None and n>total for n,total in counts.values()):
+        notes.append('Số mã không khớp tổng HOSE')
+    elif not official or any(total is None or n<total for n,total in counts.values()):
+        notes.append('chưa đủ toàn HOSE' if estimates else 'Danh sách chưa đủ toàn HOSE')
+    note='<small>'+escape(', '.join(notes))+'.</small>' if notes else ''
+    return title+'<div class="mi-flows" style="display:block">'+''.join(lines)+note+'</div>'
