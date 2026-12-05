@@ -143,7 +143,7 @@ def period_liquidity_compare(index,sessions,data_dir,tf,complete):
 
 
 def period_html(b,index,data_dir,palette,part='all'):
-    from vnindex_brief import _css,fmt,esc,tone,money_fmt,sector_snapshot_html,institutional_html
+    from vnindex_brief import _css,fmt,esc,tone,money_fmt,ranked,institutional_html
     tf=b['tf'];unit=UNITS[tf];v=b['view'];pct=b['pct'];days=b['period_count']; date=b['day']
     flows,coverage=period_flows(b['sessions'],data_dir);f=flows.get('foreign');prop=flows.get('proprietary')
     br=sample_breadth(data_dir,date.date().isoformat(),b['breadth_observations']);total=br['total']
@@ -162,7 +162,7 @@ def period_html(b,index,data_dir,palette,part='all'):
     else:kpi+='<div class="mi-value">—</div><small>Chưa đủ giá hai kỳ và thông tin phân sàn.</small>'
     kpi+='</div>'
     levels=''.join(f'<div class="mi-level mi-line"><span>{esc(label)} <small>· {esc(origin)}</small></span><span><b>{fmt(price,0)}</b> <small>{fmt((price/b["close"]-1)*100,2,True)}%</small></span></div>' for label,price,origin in sorted(b['levels'],key=lambda x:x[1],reverse=True)) or '<small>Chưa đủ nến để xác định các mốc.</small>'
-    sectors=sector_snapshot_html(b)
+    strong,_=ranked(b,1)
     inst=''
     for key,label in [('foreign','KHỐI NGOẠI'),('proprietary','TỰ DOANH')]:
         if key in flows:
@@ -186,6 +186,6 @@ def period_html(b,index,data_dir,palette,part='all'):
     if total:period_metrics+=f'<br><small>Độ rộng mẫu HOSE: <span class="pos">{br["up"]}</span> tăng / <span class="neg">{br["down"]}</span> giảm / <span class="warn">{br["flat"]}</span> đứng giá · {total} mã, không phải toàn HOSE.</small>'
     else:period_metrics+='<br><small>Chưa đủ dữ liệu độ rộng mẫu HOSE.</small>'
     period_metrics+='</div>'
-    detail=f'<div class="mi-title">NHẬN ĐỊNH {unit.upper()} · {esc(scope)}</div>{period_metrics}<div class="mi-cols"><div><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC · {unit.upper()}</div>{levels}<div class="mi-title" style="margin-top:12px">CHẤT LƯỢNG KỲ</div><div class="mi-line"><small>Xu hướng {unit}</small><span>{esc(b["state"])}</span></div><div><small>Độ rộng chỉ là mẫu HOSE; không kết luận toàn sàn.</small></div>{inst}</div><div><div class="mi-title">TÓM TẮT NHÓM NGÀNH · {unit.upper()}</div>{sectors}</div></div><div class="mi-opinion"><div class="mi-title {state_color}">GÓC NHÌN MIN TRADING · {unit.upper()}</div>{op}</div><small>Chỉ tổng hợp các phiên đã có EOD; nến đang hình thành chưa xác nhận. Không cộng Top 3 từng ngày để xếp hạng kỳ. Đóng góp điểm chưa có nguồn đầy đủ.</small>'
+    detail=f'<div class="mi-title">NHẬN ĐỊNH {unit.upper()} · {esc(scope)}</div>{period_metrics}<div class="mi-cols"><div><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC · {unit.upper()}</div>{levels}<div class="mi-title" style="margin-top:12px">CHẤT LƯỢNG KỲ</div><div class="mi-line"><small>Xu hướng {unit}</small><span>{esc(b["state"])}</span></div><div><small>Độ rộng chỉ là mẫu HOSE; không kết luận toàn sàn.</small></div></div><div>{inst}</div></div><div class="mi-opinion"><div class="mi-title {state_color}">GÓC NHÌN MIN TRADING · {unit.upper()}</div>{op}</div><small>Chỉ tổng hợp các phiên đã có EOD; nến đang hình thành chưa xác nhận. Không cộng Top 3 từng ngày để xếp hạng kỳ. Đóng góp điểm chưa có nguồn đầy đủ.</small>'
     body=(header+'<div class="mi-grid">'+kpi+'</div>' if part in ('all','header') else '')+(detail if part in ('all','detail') else '')
     return _css(palette)+'<div class="mi12">'+body+'</div>'

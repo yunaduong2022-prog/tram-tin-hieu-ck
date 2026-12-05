@@ -969,7 +969,13 @@ def render_vnindex_editorial(d_all: pd.DataFrame, s: dict) -> None:
 @st.cache_data(show_spinner=False, max_entries=8)
 def _period_brief(d_all, _raw, data_key, groups, tf):
     from vnindex_period import period_snapshot
-    return period_snapshot(d_all, _raw, groups, tf)
+    b = period_snapshot(d_all, _raw, groups, tf)
+    from vnindex_rotation import calculate
+    try:
+        b["rotation"] = calculate(d_all, _raw, groups, tf)
+    except (ValueError, KeyError, TypeError) as exc:
+        b["rotation"] = {"trails": {}, "error": type(exc).__name__}
+    return b
 
 
 def render(raw: pd.DataFrame | None = None, data_key: str = ""):
@@ -994,7 +1000,7 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
         import nhom_nganh_data as ND
         groups, _ = ND.load_groups(WL.GROUPS)
         brief_raw = raw if raw is not None else (_csv_all(EOD_CSV, eod_mtime) if os.path.exists(EOD_CSV) else None)
-        daily_brief = _period_brief(d_all, brief_raw, key + "|mi-v1.8.1", groups, "D")
+        daily_brief = _period_brief(d_all, brief_raw, key + "|mi-v1.9.1", groups, "D")
         VB.render(daily_brief, os.path.join(_HERE, "data"), d_all, part="header")
     except Exception as exc:
         st.caption(f"Chưa hiển thị được tổng quan phiên gần nhất ({type(exc).__name__}). Biểu đồ vẫn hoạt động.")
@@ -1011,7 +1017,7 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
     brief = daily_brief if tf == "D" else None
     if tf != "D" and groups is not None:
         try:
-            brief = _period_brief(d_all, brief_raw, key + "|mi-v1.8.1", groups, tf)
+            brief = _period_brief(d_all, brief_raw, key + "|mi-v1.9.1", groups, tf)
         except Exception as exc:
             st.caption(f"Chưa tính được nhận định khung {TF_NOUN[tf]} ({type(exc).__name__}). Biểu đồ vẫn hoạt động.")
     # Selector is intentionally BELOW the chart. Read its previous widget state
@@ -1113,7 +1119,10 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
 
     with flow_col:
         if brief is not None and not sector_data_behind:
-            VB.render_rotation(brief, tf)
+            try:
+                VB.render_rotation(brief, tf)
+            except Exception as exc:
+                st.warning(f"Chưa hiển thị được bản đồ ngành ({type(exc).__name__}).")
         else:
             st.info("Chưa có dữ liệu nhóm ngành đồng ngày với VNINDEX.")
     # Detailed report now follows the chart. Never fall back to daily prose for another timeframe.
