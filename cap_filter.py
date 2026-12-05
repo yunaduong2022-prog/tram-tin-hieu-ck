@@ -13,7 +13,7 @@ import os
 
 import pandas as pd
 
-MIN_CAP_BN = 800           # ngưỡng vốn hóa (tỷ đồng); đặt 0 để tắt bộ lọc
+MIN_CAP_BN = 0           # ngưỡng vốn hóa (tỷ đồng); đặt 0 để tắt bộ lọc
 KEEP_HELD = True           # True: mã đang nắm giữ vẫn được giữ dù vốn hóa nhỏ; False: bỏ hết không ngoại lệ
 HOLD_PATH = "data/co_phieu_cua_toi.csv"
 META_PATH, INFO_PATH, SHARES_PATH, MANUAL_PATH = ("data/stock_metadata.csv", "data/thong_tin_chung.csv",
