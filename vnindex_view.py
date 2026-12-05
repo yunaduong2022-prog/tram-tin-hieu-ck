@@ -237,7 +237,7 @@ def build_chart(P: dict, supertrend: bool = True, hull: bool = True, show_ma: bo
                      zeroline=False, showline=True, linecolor="rgba(128,128,128,.35)", row=1, col=1)
     fig.update_yaxes(range=[0, float(g[V].max()) * 1.08], showticklabels=False, showgrid=False, zeroline=False,
                      showline=True, linecolor="rgba(128,128,128,.35)", row=2, col=1)
-    fig.update_layout(height=620, margin=dict(l=8, r=148, t=8, b=34), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+    fig.update_layout(height=620, margin=dict(l=8, r=84, t=8, b=34), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                       dragmode=False, hovermode="closest", bargap=0.25,
                       legend=dict(orientation="h", x=0.01, y=0.995, xanchor="left", yanchor="top", bgcolor="rgba(0,0,0,0)"),
                       showlegend=False, hoverlabel=dict(bgcolor="#14203F", font=dict(color="#EAF0FF", size=12)))
