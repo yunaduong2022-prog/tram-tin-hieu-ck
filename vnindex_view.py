@@ -984,16 +984,18 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
     key = f"{data_key}|index:{index_mtime}|eod:{eod_mtime}"
 
     s = _stats(d_all)
-    # Daily editorial brief: the chart/timeframe controls below remain unchanged.
+    # Daily editorial brief and rotation share one exact-session snapshot.
+    brief = None
     try:
         import vnindex_brief as VB
         import watchlist as WL
         import nhom_nganh_data as ND
         groups, _ = ND.load_groups(WL.GROUPS)
         brief_raw = raw if raw is not None else (_csv_all(EOD_CSV, eod_mtime) if os.path.exists(EOD_CSV) else None)
-        brief = _daily_brief(d_all, brief_raw, key, groups)
+        brief = _daily_brief(d_all, brief_raw, key + "|mi-v1.2", groups)
         VB.render(brief, os.path.join(_HERE, "data"))
     except Exception as exc:
+        brief = None
         st.warning(f"Chưa hiển thị được tổng hợp phiên ({type(exc).__name__}); dùng tóm tắt cũ.")
         render_vnindex_editorial(d_all, s)
 
@@ -1031,35 +1033,22 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
     A, _ = _auto_mods()
     sections = (A.refresh_fomo_sections(view["sections"], _panel(raw, key), s["date"])
                 if A is not None else view["sections"])
-    # Sync ranking with Ngành > Dòng dẫn sóng (same sector data and period_stats).
-    from vnindex_leading_sync import leading_from_eod, replace_strong_sector_block
-    # Render-time action shares the EXACT leading groups of the visible flow card.
+    # The brief and side panel now use the exact same eligibility/ranking.
+    # Keep the original capitalization guard for action representatives.
     from vnindex_flow_actions import flow_action_items, replace_action_section, unavailable_action
     leading = None
     action_panel = None
     try:
-        source_raw = raw if raw is not None else (_csv_all(EOD_CSV, os.path.getmtime(EOD_CSV)) if os.path.exists(EOD_CSV) else None)
-        _A, _WL = _auto_mods()
-        if sector_data_behind:
-            # Never label an old sector panel as if it belonged to the newer index date.
-            sections = [{**section, "items": [{"tone": "vang", "text":
-                        "Nhóm ngành chưa đồng bộ ngày dữ liệu với VNINDEX; chưa xếp hạng.", "subs": []}]}
-                        if section.get("name") == "DÒNG TIỀN" else section
-                        for section in sections]
-        else:
-            leading = leading_from_eod(source_raw, d_all, tf, _WL.GROUPS)
-            sections = replace_strong_sector_block(sections, leading, tf)
+        if brief is not None and not sector_data_behind:
+            n = {"D":1, "W":5, "M":21, "Q":63}[tf]
+            leading = VB.action_rows(brief, n, os.path.join(_HERE, "data"))
+            _, weak = VB.ranked(brief, n)
+            weak_items = [{"tone":"do", "text":"TOP NHÓM YẾU", "subs":[]}]
+            weak_items += [{"tone":"do", "text": x["name"] + ": " + ", ".join(k for k,_ in x["codes"]), "subs":[]} for x in weak]
+            sections = [{**section,"items":weak_items} if section.get("name")=="DÒNG TIỀN" else section for section in sections]
             action_panel = _panel(raw, key)
-    except Exception as exc:
-        # Fail closed: never show unfiltered representative tickers if cap sync fails.
-        st.error(f"Không thể xác minh xếp hạng ngành và vốn hóa ({type(exc).__name__}); tạm ẩn DÒNG TIỀN.")
-        sections = [
-            {**section, "items": [{"tone": "vang", "text":
-                         "Chưa xác minh được dữ liệu nhóm ngành/vốn hóa; tạm ẩn xếp hạng.", "subs": []}]}
-            if section.get("name") == "DÒNG TIỀN" else section
-            for section in sections
-        ]
-        leading = None  # Never fall back to cached VNINDEX-only actions.
+    except Exception:
+        leading = None  # Fail closed when eligibility cannot be checked.
     # Rebuild only HÀNH ĐỘNG from the verified visible DÒNG TIỀN sectors.
     # No stale group => no buy candidates. Preserve all other sections unchanged.
     try:
@@ -1068,7 +1057,8 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
         action_lines = unavailable_action()
     # Sector leadership is not a reason to override a declining index regime.
     technical = A.technical_view(A.resample_period(d_all, tf), tf) if A is not None else None
-    if technical is not None and technical["state"] == "giảm":
+    daily_technical = brief["view"] if brief is not None else (A.technical_view(d_all, "D") if A is not None else None)
+    if any(t is not None and t["state"] == "giảm" for t in (technical, daily_technical)):
         action_lines = [{"tone": "vang", "text": "Xu hướng VNINDEX đang giảm: ưu tiên quản trị rủi ro, chờ xác nhận cải thiện trước khi mua mới.", "subs": []}]
     sections = replace_action_section(sections, action_lines)
     # Separate read-only institution net-flow card: never mutate upstream report/cache.
@@ -1076,7 +1066,6 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
     sections = list(sections) + [net_flow_sections(d_all["Ngày"], tf, __import__("pathlib").Path(_HERE) / "data")]
     # VNINDEX_LANDSCAPE_LAYOUT_V1: chart + cashflow side-by-side; other cards below.
     report_by_name = {section.get("name"): section for section in sections}
-    flow_card = _flow_card_without_intro(report_by_name.get("DÒNG TIỀN"))
     chart_col, flow_col = st.columns([2, 1], gap="medium")
     with chart_col:
         # Indicators use full EOD history; presets only crop the rendered bars.
@@ -1110,10 +1099,10 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
                    + ("MA đang hiển thị: " + ", ".join(f"MA{m}" for m in P["mas"]) + ". " if show_ma else "Đường MA đang ẩn trên biểu đồ. ") + "Rê chuột vào nến để xem giá." + (f" Supertrend (ATR {SPT.PERIOD}, hệ số {SPT.MULTIPLIER:g}) tính theo khung {TF_NOUN[tf]}." if show_st else "") + (f" Hull Suite (HMA {HUL.LENGTH}) cũng tính theo khung {TF_NOUN[tf]}." if show_hull else ""))
 
     with flow_col:
-        if flow_card is not None:
-            _vnindex_card(flow_card, compact=True)
+        if brief is not None and not sector_data_behind:
+            VB.render_rotation(brief, tf)
         else:
-            st.info("Chưa có nhận định DÒNG TIỀN cho khung đang chọn.")
+            st.info("Chưa có dữ liệu nhóm ngành đồng ngày với VNINDEX.")
     # MIN_VNINDEX_MACRO_CONTEXT_V1: verified, external USD/VND & NASDAQ;
     # independent of EOD calculations and transaction recommendations.
     VMC.render(d_all, s)

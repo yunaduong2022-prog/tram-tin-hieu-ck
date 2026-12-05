@@ -2,7 +2,13 @@
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from vnindex_auto import technical_view, INDEX_CODES, C, V
+from vnindex_auto import technical_view, INDEX_CODES, C, V, L, _pivots
+import html
+import math
+
+WINDOWS = (1, 5, 20, 21, 63)
+MIN_MEMBERS = 3
+MIN_COVERAGE = .60
 
 
 def _state(v):
@@ -15,8 +21,9 @@ def _state(v):
 
 
 def snapshot(index, raw, groups):
-    d = index.copy().sort_values('Ngày').drop_duplicates('Ngày', keep='last').reset_index(drop=True)
-    d['Ngày'] = pd.to_datetime(d['Ngày']).dt.normalize()
+    d = index.copy()
+    d['Ngày'] = pd.to_datetime(d['Ngày'], format='mixed', dayfirst=True, errors='coerce').dt.normalize()
+    d = d.dropna(subset=['Ngày']).sort_values('Ngày').drop_duplicates('Ngày', keep='last').reset_index(drop=True)
     close = float(d[C].iloc[-1]); day = d['Ngày'].iloc[-1]
     prior = float(d[C].iloc[-2]) if len(d) > 1 else None
     v = technical_view(d, 'D')
@@ -26,11 +33,20 @@ def snapshot(index, raw, groups):
     result = dict(day=day, close=close, change=close-prior if prior else None,
                   pct=(close/prior-1)*100 if prior else None, ytd=(close/base-1)*100 if base else None,
                   state=_state(v), score=v['score'] if v else None, view=v, prev=prev,
-                  volume=float(d[V].iloc[-1]), levels=[], sectors=[], breadth=None, liquidity=None)
+                  volume=float(d[V].iloc[-1]), levels=[], sectors=[], breadth=None, liquidity=None, ranks={}, excluded={}, streak=0)
+    if len(d)>1:
+        diffs=d[C].diff().iloc[1:].to_numpy()
+        if diffs[-1]>0:
+            for x in diffs[-2::-1]:
+                if x>=0: break
+                result['streak']+=1
     if v:
         result['levels'] = [('Hỗ trợ',v['support'],'Pivot/ATR engine'),('Kháng cự',v['resist'],'Pivot/ATR engine')]
         if v['ma'][0] is not None:
             result['levels'].append(('MA20', v['ma'][0], 'Trung bình 20 phiên'))
+        lows=d[L].astype(float).tail(130).to_numpy()
+        deeper=[float(lows[i]) for i in _pivots(lows,3,'low') if 0.88*close < lows[i] < v['support']*.997]
+        if deeper: result['levels'].append(('Hỗ trợ sâu',max(deeper),'Pivot đã xác nhận'))
     if prev:
         if close < prev['support']:
             result['review'] = f'Đóng cửa dưới hỗ trợ phiên trước {prev["support"]:,.2f}; điều kiện rủi ro đã kích hoạt.'
@@ -43,11 +59,12 @@ def snapshot(index, raw, groups):
     r = raw[['Mã','Ngày',C,V]].copy()
     r['Mã'] = r['Mã'].astype(str).str.upper().str.strip()
     r['Ngày'] = pd.to_datetime(r['Ngày'],format='mixed',dayfirst=True,errors='coerce').dt.normalize()
-    r = r[~r['Mã'].isin(INDEX_CODES | {'VN30','VN100','VNMIDCAP','VNSMALLCAP','HNXINDEX','UPCOMINDEX'}) & r['Ngày'].isin(d['Ngày'].tail(21))]
+    r = r[r['Mã'].str.fullmatch(r'[A-Z0-9]{3}',na=False)]
+    r = r[~r['Mã'].isin(INDEX_CODES | {'VN30','VN100','VNMIDCAP','VNSMALLCAP','HNXINDEX','UPCOMINDEX'}) & r['Ngày'].isin(d['Ngày'].tail(64))]
     r[C] = pd.to_numeric(r[C],errors='coerce').where(lambda s: np.isfinite(s)&(s>0))
     r[V] = pd.to_numeric(r[V],errors='coerce').where(lambda s: np.isfinite(s)&(s>=0))
     r = r.drop_duplicates(['Ngày','Mã'],keep='last')
-    sessions = pd.DatetimeIndex(d['Ngày'].tail(21))
+    sessions = pd.DatetimeIndex(d['Ngày'].tail(64))
     c = r.pivot(index='Ngày',columns='Mã',values=C).reindex(sessions)
     vol = r.pivot(index='Ngày',columns='Mã',values=V).reindex(sessions)
     today = c.iloc[-1].dropna(); ret = (c.iloc[-1]/c.iloc[-2]-1).dropna()*100
@@ -58,23 +75,38 @@ def snapshot(index, raw, groups):
     val = c*vol/1e6
     current = val.iloc[-1].dropna()
     # Same 21-session cohort prevents missing stocks from distorting comparison.
-    common = val.columns[val.notna().all()]
+    val21 = val.tail(21)
+    common = val21.columns[val21.notna().all()]
     compare = None
-    if len(sessions)==21 and len(common)>0:
-        series=val[common].sum(axis=1)
+    if len(val21)==21 and len(common)>0:
+        series=val21[common].sum(axis=1)
         if series.iloc[:-1].mean()>0:
             compare=(series.iloc[-1]/series.iloc[:-1].mean()-1)*100
     if len(current):
         result['liquidity']=dict(value=float(current.sum()),count=len(current),compare=compare,cohort=len(common))
-    for name, members in groups.items():
-        members=set(str(x).upper() for x in members)
-        perf=ret.reindex(sorted(members)).dropna()
-        if perf.empty: continue
-        # Median return is a separate daily descriptive metric, not a lead-score.
-        med=float(perf.median())
-        ordered=perf[perf>0].sort_values(ascending=False) if med>0 else perf[perf<0].sort_values()
-        result['sectors'].append(dict(name=name,ret=med,n=len(perf),codes=list(ordered.head(3).items())))
-    result['sectors'].sort(key=lambda x:x['ret'],reverse=True)
+    for n in WINDOWS:
+        if len(c)<n+1: continue
+        returns=(c.iloc[-1]/c.iloc[-1-n]-1).replace([np.inf,-np.inf],np.nan).dropna()*100
+        benchmark=(close/float(d[C].iloc[-1-n])-1)*100
+        rows=[]; excluded=0
+        for name, members in groups.items():
+            members={str(x).strip().upper() for x in members}
+            perf=returns.reindex(sorted(members)).dropna()
+            if len(perf)<MIN_MEMBERS or len(perf)<math.ceil(len(members)*MIN_COVERAGE):
+                excluded+=1; continue
+            # Match the existing sector dashboard's aggregation (median >=5, else mean).
+            value=float(perf.median() if len(perf)>=5 else perf.mean())
+            ordered=perf[perf>0].sort_values(ascending=False) if value>0 else perf[perf<0].sort_values()
+            rows.append(dict(name=name,ret=value,n=len(perf),total=len(members),
+                             codes=list(ordered.head(3).items()), all_codes=list(ordered.items()),
+                             prices={k:float(today[k]) for k in perf.index},
+                             positive=float((perf>0).mean()),benchmark=benchmark))
+        rows.sort(key=lambda x:(-x['ret'],x['name']))
+        for i,row in enumerate(rows):
+            row['leader']=i<6 and row['positive']>=.5 and row['ret']>max(0,benchmark)
+        result['ranks'][n]=rows
+        result['excluded'][n]=excluded
+    result['sectors']=result['ranks'].get(1,[])
     return result
 
 
@@ -91,54 +123,119 @@ def supplied_contributions(path, day):
     except (OSError, ValueError, KeyError): return []
 
 
+def ranked(b, n):
+    rows=b.get('ranks',{}).get(n,[])
+    return [x for x in rows if x['leader']][:3], [x for x in reversed(rows) if x['ret']<0][:3]
+
+
+def action_rows(b, n, data_dir):
+    from vnindex_market_cap import load_shares, threshold_for_group, filtered_top_codes
+    shares=load_shares(Path(data_dir)/'shares_outstanding.csv',as_of=b['day'].date())
+    strong,_=ranked(b,n)
+    return [dict(group=x['name'],codes=filtered_top_codes(
+        [{'Mã':k,'Giá':x['prices'][k]} for k,_ in x['all_codes']],shares,
+        threshold_for_group(x['name'],x['total']),top=5)) for x in strong]
+
+
+def fmt(x, digits=2, signed=False):
+    try:
+        x=float(x)
+        if np.isfinite(x):
+            return (f'{x:+,.{digits}f}' if signed else f'{x:,.{digits}f}').translate(str.maketrans(',.','.,'))
+    except (TypeError,ValueError): pass
+    return '—'
+
+
+def esc(x): return html.escape(str(x))
+
+
+def tone(x): return 'pos' if x is not None and x>0 else 'neg' if x is not None and x<0 else 'muted'
+
+
+def review_text(b):
+    v=b['prev']; close=b['close']
+    if not v: return 'Chưa đủ dữ liệu phiên trước.'
+    if close<v['support']: return f'Đã đóng cửa dưới hỗ trợ phiên trước {fmt(v["support"])}.'
+    if close>v['resist']: return f'Đã vượt kháng cự phiên trước {fmt(v["resist"])}; cần xác nhận tiếp.'
+    return f'Chưa vượt {fmt(v["resist"],0)} hoặc thủng {fmt(v["support"],0)} (mốc tái tính từ phiên trước).'
+
+
+def sector_html(x):
+    color=tone(x['ret'])
+    chips=' '.join(f'<span class="mi-chip {tone(p)}">{esc(k)} {fmt(p,1,True)}%</span>' for k,p in x['codes'])
+    return f'<div class="mi-sector"><div class="mi-line"><b>{esc(x["name"])}</b><strong class="{color}">{fmt(x["ret"],2,True)}%</strong></div><div>{chips} <small>{x["n"]}/{x["total"]} mã</small></div></div>'
+
+
+def brief_html(b, data_dir, palette):
+    p=palette
+    css=f"""<style>.mi12{{--fg:{p['txt']};--muted:{p['muted']};--line:{p['line']};--card:{p['card']};--bg:{p['bg']};--pos:{p['green']};--neg:{p['red']};--warn:{p['amber']};color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg);font-size:14px;line-height:1.45}}.mi12 *{{box-sizing:border-box}}.mi12 .pos{{color:var(--pos)}}.mi12 .neg{{color:var(--neg)}}.mi12 .warn{{color:var(--warn)}}.mi12 .muted,.mi12 small{{color:var(--muted)}}.mi12 .mi-line{{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}}.mi12 .mi-state{{border:1px solid currentColor;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700}}.mi12 .mi-grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 14px}}.mi12 .mi-kpi{{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 12px;min-width:0}}.mi12 .mi-value{{font-size:clamp(19px,2.1vw,29px);font-weight:750;line-height:1.3;font-variant-numeric:tabular-nums}}.mi12 .mi-cols{{display:grid;grid-template-columns:1fr 1fr;gap:22px}}.mi12 .mi-level,.mi12 .mi-sector{{padding:5px 0;border-bottom:1px solid var(--line)}}.mi12 .mi-chip{{display:inline-block;font-size:12px;padding:1px 5px;margin:2px 2px 0 0;background:var(--card);border:1px solid var(--line);border-radius:4px}}.mi12 .mi-bar{{display:flex;height:6px;border-radius:4px;overflow:hidden;margin:6px 0}}.mi12 .mi-opinion{{padding:9px 12px;border-left:3px solid var(--warn);background:var(--card);margin-top:12px;border-radius:0 6px 6px 0}}.mi12 .mi-title{{font-size:13px;font-weight:750;letter-spacing:.02em;margin:0 0 5px}}@media(max-width:760px){{.mi12 .mi-grid,.mi12 .mi-cols{{grid-template-columns:1fr;gap:8px}}}}</style>"""
+    br=b['breadth']; liq=b['liquidity']; v=b['view']; pct=b['pct']
+    state_tone='neg' if v and v['state']=='giảm' else 'pos' if v and v['state']=='tăng' else 'warn'
+    direction='tăng' if pct is not None and pct>0 else 'giảm' if pct is not None and pct<0 else 'không đổi'
+    summary=f'VNINDEX {direction} {fmt(abs(pct))}%' if pct is not None else 'Chưa đủ dữ liệu so sánh phiên trước'
+    if b['streak']: summary+=f' sau {b["streak"]} phiên giảm liên tiếp'
+    summary+=f'. Xu hướng chính: {b["state"].lower()}.'
+    if br:
+        summary+=' Độ rộng rổ '+('nghiêng về sắc xanh.' if br['up']>br['down'] else 'nghiêng về sắc đỏ.' if br['up']<br['down'] else 'cân bằng.')
+    if liq and liq['compare'] is not None:
+        summary+=f' GTGD rổ cố định {fmt(liq["compare"],2,True)}% so với TB20.'
+    index_card=f'<div class="mi-kpi"><small>VNINDEX</small><div class="mi-value">{fmt(b["close"])}</div><b class="{tone(pct)}">{fmt(b["change"],2,True)} điểm ({fmt(pct,2,True)}%)</b><br><small>YTD: {fmt(b["ytd"],2,True)}%</small></div>'
+    comp=liq['compare'] if liq else None
+    liq_card=f'<div class="mi-kpi"><small>GTGD ước tính · rổ app</small><div class="mi-value">{fmt(liq["value"],0) if liq else "—"} tỷ</div>'
+    if comp is not None: liq_card+=f'<b class="{tone(comp)}">{fmt(comp,2,True)}% so với TB20</b><br><small>{liq["cohort"]} mã cố định · GTGD phiên: {liq["count"]} mã</small>'
+    liq_card+=f'<br><small>KL chỉ số: {fmt(b["volume"]/1e6,1)} triệu CP</small></div>'
+    breadth_card='<div class="mi-kpi"><small>Tăng / Giảm / Đứng giá</small>'
+    if br:
+        total=br['up']+br['down']+br['flat']
+        breadth_card+=f'<div class="mi-value"><span class="pos">{br["up"]}</span> / <span class="neg">{br["down"]}</span> / <span class="warn">{br["flat"]}</span></div>'
+        if total: breadth_card+='<div class="mi-bar">'+''.join(f'<span style="width:{br[k]/total*100:.5f}%;background:var(--{color})"></span>' for k,color in [('up','pos'),('down','neg'),('flat','warn')])+'</div>'
+        breadth_card+=f'<small>{br["total"]} mã có giá · {br["missing"]} thiếu giá đối chiếu. Không phải toàn HOSE.</small>'
+    else: breadth_card+='<div class="mi-value">—</div><small>Chưa có dữ liệu cùng ngày.</small>'
+    breadth_card+='</div>'
+    levels=''
+    for label,price,origin in sorted(b['levels'],key=lambda x:x[1],reverse=True):
+        distance=(price/b['close']-1)*100
+        levels+=f'<div class="mi-level mi-line"><span><span class="{tone(-distance)}">●</span> {esc(label)} <small>· {esc(origin)}</small></span><span><b>{fmt(price,0)}</b> <small>{fmt(distance,2,True)}%</small></span></div>'
+    strong,weak=ranked(b,1); rows=b['sectors']
+    sectors=f'<small>{sum(x["ret"]>0 for x in rows)}/{len(rows)} nhóm tăng; bỏ {b["excluded"].get(1,0)} nhóm thiếu mẫu. Nhóm có thể trùng mã; mã minh họa theo giá.</small>' if rows else '<small>Chưa đủ dữ liệu nhóm ngành cùng ngày.</small>'
+    sectors+='<div class="pos mi-title" style="margin-top:7px">▲ NHÓM DẪN SÓNG</div>'+(''.join(map(sector_html,strong)) or '<small>Chưa có nhóm đạt tiêu chí.</small>')
+    sectors+='<div class="neg mi-title" style="margin-top:7px">▼ NHÓM SUY YẾU</div>'+(''.join(map(sector_html,weak)) or '<small>Không có nhóm giảm đủ mẫu.</small>')
+    contributions=supplied_contributions(Path(data_dir)/'vnindex_contribution_daily.csv',b['day'])
+    if contributions:
+        sectors+='<div class="mi-title" style="margin-top:8px">ĐÓNG GÓP ĐIỂM VNINDEX</div>'
+        sectors+=' · '.join(f'<span class="{tone(x["points"])}">{esc(x["symbol"])} {fmt(x["points"],2,True)}</span>' for x in [x for x in contributions if x['points']<0][:3]+[x for x in contributions[::-1] if x['points']>0][:3])
+        sectors+='<br><small>Nguồn: '+esc(', '.join(sorted({str(x['source']) for x in contributions})))+'</small>'
+    opinion='Chờ xác nhận cải thiện xu hướng và thanh khoản; ưu tiên kiểm soát rủi ro.' if v and v['state']=='giảm' else 'Quan sát xác nhận xu hướng và thanh khoản; tránh mua đuổi.'
+    if v:
+        target=max(v['resist'],v['ma'][0] or v['resist'])
+        deeper=next((price for label,price,_ in b['levels'] if label=='Hỗ trợ sâu'),None)
+        opinion+=f'<br><span class="pos">Tích cực:</span> Đóng cửa vượt {fmt(target,0)}, thanh khoản và độ rộng cải thiện.'
+        opinion+=f'<br><span class="neg">Tiêu cực:</span> Đóng cửa dưới {fmt(v["support"],0)}'+(f', lưu ý vùng {fmt(deeper,0)}.' if deeper else ', rủi ro tiếp diễn xu hướng giảm.')
+    body=f'<div class="mi12"><div class="mi-line"><div class="mi-title">NHẬN ĐỊNH THỊ TRƯỜNG · {b["day"]:%d/%m/%Y}</div><span class="mi-state {state_tone}">{esc(b["state"].upper())}</span></div><div style="margin:6px 0"><b>{esc(summary)}</b></div><div class="mi-grid">{index_card}{liq_card}{breadth_card}</div><div class="mi-cols"><div><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC</div>{levels}<div style="margin-top:8px"><small>{esc(review_text(b))}</small></div></div><div><div class="mi-title">SỨC MẠNH NHÓM NGÀNH</div>{sectors}</div></div><div class="mi-opinion"><div class="mi-title {state_tone}">GÓC NHÌN MIN TRADING</div>{opinion}</div><small>Khung ngày · Ngưỡng xu hướng chưa kiểm định dự báo. Xếp hạng theo giá, không phải dòng tiền mua ròng.</small></div>'
+    return css+body
+
+
 def render(b, data_dir):
     import streamlit as st
-    data_dir=Path(data_dir)
-    contributions=supplied_contributions(data_dir/'vnindex_contribution_daily.csv',b['day'])
-    def fmt(x, digits=2, signed=False):
-        try:
-            x=float(x)
-            if np.isfinite(x): return f'{x:+,.{digits}f}' if signed else f'{x:,.{digits}f}'
-        except (TypeError,ValueError): pass
-        return '—'
+    import theme
+    st.markdown(brief_html(b,data_dir,theme.palette()),unsafe_allow_html=True)
+
+
+def render_rotation(b, tf):
+    import streamlit as st
+    import theme
+    p=theme.palette(); selected={'D':1,'W':5,'M':21,'Q':63}[tf]
     with st.container(border=True):
-        st.markdown(f'**NHẬN ĐỊNH PHIÊN {b["day"]:%d/%m/%Y} · {b["state"].upper()}**')
-        br=b['breadth']; liq=b['liquidity']; v=b['view']
-        change=b['pct']; direction='tăng' if change is not None and change>0 else 'giảm' if change is not None and change<0 else 'không đổi'
-        summary=(f'Chỉ số {direction} {fmt(abs(change))}%. ' if change is not None else 'Chưa đủ dữ liệu so sánh phiên trước. ') + f'Xu hướng chính: {b["state"].lower()}.'
-        if br and br['up']+br['down']+br['flat']:
-            summary+=' Rổ theo dõi nghiêng về '+('sắc xanh.' if br['up']>br['down'] else 'sắc đỏ.' if br['up']<br['down'] else 'cân bằng.')
-        if liq and liq['compare'] is not None: summary+=f' GTGD ước tính trên rổ cố định {fmt(liq["compare"],signed=True)}% so với TB20.'
-        st.write(summary)
-        a,c,e=st.columns(3)
-        a.metric('VNINDEX',fmt(b['close']),f'{fmt(b["change"],signed=True)} điểm ({fmt(change,signed=True)}%)' if change is not None else None)
-        if fmt(b['ytd'])!='—': a.caption(f'Từ đầu năm (YTD): {fmt(b["ytd"],signed=True)}%')
-        c.metric('GTGD ước tính · rổ',f'{fmt(liq["value"],0)} tỷ' if liq else '—')
-        c.caption(f'KL chỉ số: {fmt(b["volume"]/1e6,1)} triệu CP' + (f' · TB20: {fmt(liq["compare"],signed=True)}% ({liq["cohort"]} mã cố định)' if liq and liq['compare'] is not None else ''))
-        e.metric('Tăng / Giảm / Đứng giá',f'{br["up"]} / {br["down"]} / {br["flat"]}' if br else '—')
-        if br: e.caption(f'Rổ app: {br["total"]} mã có giá; {br["missing"]} thiếu giá phiên trước. Không phải toàn HOSE.')
-        left,right=st.columns(2)
-        with left:
-            st.markdown('**KỊCH BẢN VÀ CÁC MỐC**')
-            for label,price,origin in b['levels']:
-                st.write(f'{label}: **{fmt(price,0)}** · {fmt((price/b["close"]-1)*100,signed=True)}% · {origin}')
-            if v: st.caption(f'Tích cực nếu vượt {fmt(v["resist"],0)} và được xác nhận; tiêu cực nếu đóng cửa dưới {fmt(v["support"],0)}; còn lại tiếp tục quan sát.')
-            if b.get('review'): st.caption('Đối chiếu mốc kỹ thuật tái tính từ phiên trước: '+b['review'])
-        with right:
-            st.markdown('**NHÓM NGÀNH · SỨC MẠNH GIÁ**')
-            sectors=b['sectors']; pos=[x for x in sectors if x['ret']>0]; neg=[x for x in sectors if x['ret']<0]
-            if sectors: st.caption(f'{len(pos)}/{len(sectors)} nhóm có lợi suất trung vị dương. Nhóm có thể trùng mã; không phải điểm đóng góp.')
-            else: st.caption('Chưa có dữ liệu đồng ngày.')
-            for x in pos[:3]+neg[::-1][:3]:
-                st.write(f'{x["name"]}: **{fmt(x["ret"],signed=True)}%** ({x["n"]} mã có dữ liệu) · '+', '.join(f'{k} {fmt(p,1,True)}%' for k,p in x['codes']))
-            st.markdown('**ĐÓNG GÓP ĐIỂM VNINDEX**')
-            if contributions:
-                for row in [x for x in contributions if x['points']<0][:3]+[x for x in contributions[::-1] if x['points']>0][:3]:
-                    st.write(f'{row["symbol"]}: {fmt(row["points"],signed=True)} điểm')
-                st.caption('Nguồn: '+', '.join(sorted(set(str(x['source']) for x in contributions))))
-            else: st.caption('Chưa có dữ liệu trọng số/đóng góp điểm xác minh theo phiên; không suy diễn từ giá.')
-        st.markdown('**QUAN ĐIỂM HỆ THỐNG**')
-        if v and v['state']=='giảm': st.write('Ưu tiên kiểm soát rủi ro; chờ xác nhận cải thiện xu hướng trước khi xem xét mở vị thế mới.')
-        elif v and v['state']=='tăng': st.write('Theo dõi điểm mua có xác nhận; không mua đuổi. Kiểm tra độ rộng và thanh khoản.')
-        else: st.write('Quan sát, chờ xác nhận xu hướng và thanh khoản trước khi thay đổi tỷ trọng.')
-        st.caption('Tổng hợp EOD khung ngày, độc lập với khung biểu đồ bên dưới. Ngưỡng xu hướng theo điểm engine hiện tại, chưa được kiểm định dự báo.')
+        st.markdown('**LUÂN CHUYỂN NHÓM NGÀNH**')
+        st.caption('Hiệu suất giá theo số phiên; không phải mua ròng. Cùng nguồn và tiêu chí với bản tin ngày.')
+        for n in dict.fromkeys([1,5,20,selected]):
+            strong,weak=ranked(b,n)
+            st.markdown(f'**{n} phiên**'+(' · khung đang chọn' if n==selected else ''))
+            if not strong and not weak:
+                st.caption('Chưa có nhóm đạt tiêu chí.')
+                continue
+            lines=[]
+            for label,rows,color in [('▲',strong,p['green']),('▼',weak,p['red'])]:
+                if rows: lines.append(f'<div style="color:{color};font-size:13px;line-height:1.5">{label} '+ ' · '.join(f'{esc(x["name"])} <b>{fmt(x["ret"],2,True)}%</b>' for x in rows)+'</div>')
+            st.markdown(''.join(lines),unsafe_allow_html=True)
+        st.caption('Tối thiểu 3 mã, đủ ≥60% thành viên nhóm; dẫn sóng: top 6, ≥50% mã tăng và vượt VNINDEX. Khung tháng dùng 21 phiên, quý 63 phiên.')
