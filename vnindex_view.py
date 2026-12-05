@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import html
 import inspect
+import math
 import os
 import time
 
@@ -132,6 +133,28 @@ def prep_chart(d: pd.DataFrame, tf: str, n_show: int) -> dict | None:
     if len(ticks) > 1 and ticks[1][0] - ticks[0][0] < 3:       # nhãn đầu sát nhãn kế tiếp thì bỏ nhãn đầu
         ticks = ticks[1:]
     return dict(g=g, tf=tf, mas=mas, ticks=ticks, labels=[_label(t, tf) for t in dates])
+
+
+def _ma_summary_html(last_row, periods, tf, palette):
+    """Compact read-only MA values from the same full-history candles as the chart."""
+    cells = []
+    fg = html.escape(palette["txt"], quote=True)
+    muted = html.escape(palette["muted"], quote=True)
+    for m, color in zip(periods, MA_COLORS):
+        raw = last_row.get(f"MA{m}")
+        try:
+            value = float(raw)
+            display = (f"{value:,.2f}".translate(str.maketrans(",.", ".,"))
+                       if math.isfinite(value) else "—")
+        except (TypeError, ValueError):
+            display = "—"
+        tip = "Chưa đủ dữ liệu" if display == "—" else f"Trung bình {m} {TF_NOUN[tf]}"
+        cells.append(f'<span title="{html.escape(tip, quote=True)}" style="white-space:nowrap">'
+                     f'<b style="color:{color}">MA{m}</b> '
+                     f'<b style="color:{fg};font-variant-numeric:tabular-nums">{display}</b></span>')
+    return ('<div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 20px;'
+            'font-size:14px;line-height:1.3;margin:0 0 4px">' + ''.join(cells) +
+            f'<small style="color:{muted}">· {TF_LABEL[tf]}</small></div>')
 
 
 def _plot(fig, key: str):
@@ -1036,6 +1059,11 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
         view = {"sections": []}
     else:
         st.subheader(_bulletin_heading(view["title"]))
+    # MIN_VNINDEX_MA_VALUES_V1954: show the same MA values even when overlays are hidden.
+    # Compute before cropping; changing chart range cannot change these values.
+    P_full = prep_chart(d_all, tf, len(d_all))
+    st.markdown(_ma_summary_html(P_full["g"].iloc[-1], P_full["mas"], tf, TH.palette()),
+                unsafe_allow_html=True)
     # Dates still drive freshness checks; hide the read-only metadata row.
     index_day = pd.Timestamp(d_all["Ngày"].iloc[-1]).normalize()
     stock_day = None
@@ -1088,7 +1116,6 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
     chart_col, flow_col = st.columns([2, 1], gap="small")
     with chart_col:
         # Indicators use full EOD history; presets only crop the rendered bars.
-        P_full = prep_chart(d_all, tf, len(d_all))
         P = chart_range_view(P_full, d_all["Ngày"], chart_range)
         fig = build_chart(P, show_st, show_hull, show_ma=show_ma)
         fig.update_layout(height=485)  # true final height for label collision spacing
