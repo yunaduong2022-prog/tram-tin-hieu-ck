@@ -3,7 +3,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from vnindex_auto import technical_view, resample_period, INDEX_CODES, C, V, L, _pivots
-from cafef_market_daily import load_summary
+from cafef_market_daily import load_summary, hose_liquidity_compare
+from ssi_market_breadth import load_breadth
 import html
 import math
 from decimal import Decimal, ROUND_HALF_UP
@@ -180,11 +181,13 @@ def institutional_html(data):
         x=data.get(key)
         if not x: continue
         lines.append(f'<div class="mi-title" style="margin-top:12px">{title}</div><div class="mi-line"><span>Mua/bán ròng</span><b class="{tone(x["net"])}">{money_fmt(x["net"],2,True)} tỷ</b></div><small>Mua {money_fmt(x["buy"])} · Bán {money_fmt(x["sell"])} tỷ</small>')
-        if key=='foreign' and x.get('detail_reconciled') is True:
+        if key=='foreign' and x.get('detail_valid') is True and (x.get('top_buy') or x.get('top_sell')):
+            if not x.get('detail_reconciled'):
+                lines.append(f'<div><small>Xếp hạng trong {int(x["detail_count"])} mã CafeF; chưa đủ toàn HOSE.</small></div>')
             for label,k in [('Mua ròng','top_buy'),('Bán ròng','top_sell')]:
                 rows=x.get(k,[])
                 if rows:
-                    chips=' · '.join(f'<span class="{tone(r["net"])}">{esc(r["symbol"])} {money_fmt(r["net"],2,True)}</span>' for r in rows)
+                    chips=' · '.join(f'<span class="{tone(r["net"])}">{esc(r["symbol"])} {money_fmt(r["net"],2,True)} tỷ</span>' for r in rows)
                     lines.append(f'<div><small>{label}:</small> {chips}</div>')
         elif key=='foreign':
             lines.append('<div><small>Không xếp hạng theo mã: danh sách chi tiết chưa đối chiếu đủ tổng mua/bán.</small></div>')
@@ -201,10 +204,10 @@ def quality_html(b):
     if not cells: return ''
     br=b.get('breadth'); liq=b.get('liquidity'); v=b.get('view')
     breadth=('Nghiêng tăng' if br['up']>br['down'] else 'Nghiêng giảm' if br['up']<br['down'] else 'Cân bằng') if br else 'Chưa đủ dữ liệu'
-    comp=liq.get('compare') if liq else None
+    comp=b.get('hose_compare') if b.get('hose_compare') is not None else liq.get('compare') if liq else None
     volume=('Trên TB20' if comp>0 else 'Dưới TB20' if comp<0 else 'Ngang TB20') if comp is not None else 'Chưa đủ dữ liệu'
     trend=('Đang trong xu hướng giảm' if v['state']=='giảm' else 'Đang trong xu hướng tăng' if v['state']=='tăng' else 'Chưa rõ xu hướng') if v else 'Chưa đủ dữ liệu'
-    return '<div class="mi-title" style="margin-top:12px">XU HƯỚNG ĐA KHUNG</div>'+''.join(cells)+ '<div><small>Nến tuần/tháng/quý cuối có thể đang hình thành.</small></div><div class="mi-title" style="margin-top:10px">CHẤT LƯỢNG PHIÊN</div>'+f'<div class="mi-line"><small>Độ rộng rổ app</small><span>{breadth}</span></div><div class="mi-line"><small>GTGD rổ cố định</small><span>{volume}</span></div><div class="mi-line"><small>Xu hướng ngày</small><span>{trend}</span></div>'
+    return '<div class="mi-title" style="margin-top:12px">XU HƯỚNG ĐA KHUNG</div>'+''.join(cells)+ '<div><small>Nến tuần/tháng/quý cuối có thể đang hình thành.</small></div><div class="mi-title" style="margin-top:10px">CHẤT LƯỢNG PHIÊN</div>'+f'<div class="mi-line"><small>Độ rộng {esc(b.get("breadth_label", "rổ app"))}</small><span>{breadth}</span></div><div class="mi-line"><small>GTGD {"HOSE · CafeF" if b.get("hose_compare") is not None else "rổ cố định"}</small><span>{volume}</span></div><div class="mi-line"><small>Xu hướng ngày</small><span>{trend}</span></div>'
 
 
 def brief_html(b, data_dir, palette):
@@ -213,14 +216,24 @@ def brief_html(b, data_dir, palette):
     br=b['breadth']; liq=b['liquidity']; v=b['view']; pct=b['pct']
     flow=load_summary(data_dir,b['day'].date().isoformat())
     foreign=flow.get('foreign')
+    official=load_breadth(data_dir,b['day'].date().isoformat())
+    breadth_label='rổ app'
+    if official:
+        br=official
+        breadth_label='HOSE · SSI' if br['scope']=='SSI_DAILY_INDEX' else 'bảng giá SSI · mã có khớp lệnh'
+    b=dict(b,breadth=br,breadth_label=breadth_label)
+    full_comp=hose_liquidity_compare(data_dir,b['day'].date().isoformat())
+    b['hose_compare']=full_comp
     state_tone='neg' if v and v['state']=='giảm' else 'pos' if v and v['state']=='tăng' else 'warn'
     direction='tăng' if pct is not None and pct>0 else 'giảm' if pct is not None and pct<0 else 'không đổi'
     summary=f'VNINDEX {direction} {fmt(abs(pct))}%' if pct is not None else 'Chưa đủ dữ liệu so sánh phiên trước'
     if b['streak']: summary+=f' sau {b["streak"]} phiên giảm liên tiếp'
     summary+=f'. Xu hướng chính: {b["state"].lower()}.'
     if br:
-        summary+=' Độ rộng rổ '+('nghiêng về sắc xanh.' if br['up']>br['down'] else 'nghiêng về sắc đỏ.' if br['up']<br['down'] else 'cân bằng.')
-    if liq and liq['compare'] is not None:
+        summary+=' Độ rộng '+breadth_label+' '+('nghiêng về sắc xanh.' if br['up']>br['down'] else 'nghiêng về sắc đỏ.' if br['up']<br['down'] else 'cân bằng.')
+    if full_comp is not None:
+        summary+=f' GTGD HOSE (CafeF) {fmt(full_comp,2,True)}% so với TB20.'
+    elif liq and liq['compare'] is not None:
         summary+=f' GTGD rổ cố định {fmt(liq["compare"],2,True)}% so với TB20.'
     index_card=f'<div class="mi-kpi"><small>VNINDEX</small><div class="mi-value">{fmt(b["close"])}</div><b class="{tone(pct)}">{fmt(b["change"],2,True)} điểm ({fmt(pct,2,True)}%)</b><br><small>YTD: {fmt(b["ytd"],2,True)}%</small></div>'
     comp=liq['compare'] if liq else None
@@ -228,18 +241,26 @@ def brief_html(b, data_dir, palette):
     if comp is not None: liq_card+=f'<b class="{tone(comp)}">{fmt(comp,2,True)}% so với TB20</b><br><small>{liq["cohort"]} mã cố định · GTGD phiên: {liq["count"]} mã</small>'
     if foreign:
         liq_card=f'<div class="mi-kpi"><small>GTGD HOSE · CafeF</small><div class="mi-value">{money_fmt(foreign["trade_value"],0)} tỷ</div><small>KL: {fmt(foreign["trade_volume"]/1e6,2)} triệu CP</small>'
+        if official and official['scope']=='SSI_DAILY_INDEX' and 'matched_value' in official and 'deal_value' in official:
+            liq_card+=f'<br><small>SSI: Khớp lệnh {money_fmt(official["matched_value"],0)} tỷ · Thỏa thuận {money_fmt(official["deal_value"],0)} tỷ</small>'
+        if full_comp is not None:
+            liq_card+=f'<br><b class="{tone(full_comp)}">{fmt(full_comp,2,True)}% so với TB20 HOSE (CafeF)</b>'
         if liq:
             liq_card+=f'<br><small>GTGD ước tính rổ app: {fmt(liq["value"],0)} tỷ</small>'
             if comp is not None: liq_card+=f'<br><b class="{tone(comp)}">{fmt(comp,2,True)}% so với TB20</b> <small>(rổ {liq["cohort"]} mã cố định, không phải toàn HOSE)</small>'
         liq_card+='</div>'
     else:
         liq_card+=f'<br><small>KL chỉ số: {fmt(b["volume"]/1e6,1)} triệu CP</small></div>' 
-    breadth_card='<div class="mi-kpi"><small>Tăng / Giảm / Đứng giá</small>'
+    breadth_card=f'<div class="mi-kpi"><small>Tăng / Giảm / Đứng giá · {esc(breadth_label)}</small>'
     if br:
         total=br['up']+br['down']+br['flat']
         breadth_card+=f'<div class="mi-value"><span class="pos">{br["up"]}</span> / <span class="neg">{br["down"]}</span> / <span class="warn">{br["flat"]}</span></div>'
         if total: breadth_card+='<div class="mi-bar">'+''.join(f'<span style="width:{br[k]/total*100:.5f}%;background:var(--{color})"></span>' for k,color in [('up','pos'),('down','neg'),('flat','warn')])+'</div>'
-        breadth_card+=f'<small>{br["total"]} mã có giá · {br["missing"]} thiếu giá đối chiếu. Không phải toàn HOSE.</small>'
+        if official:
+            breadth_card+=f'<small>{total} mã · {br["ceiling"]} trần · {br["floor"]} sàn (đã gồm trong tăng/giảm).</small>'
+            if br['scope']=='SSI_BOARD_MATCHED': breadth_card+='<br><small>Thống kê từ bảng giá; chưa đối chiếu tổng hợp chính thức.</small>'
+        else:
+            breadth_card+=f'<small>{br["total"]} mã có giá · {br["missing"]} thiếu giá đối chiếu. Chưa có độ rộng toàn HOSE.</small>'
     else: breadth_card+='<div class="mi-value">—</div><small>Chưa có dữ liệu cùng ngày.</small>'
     breadth_card+='</div>'
     levels=''
@@ -258,6 +279,8 @@ def brief_html(b, data_dir, palette):
     opinion='Chờ xác nhận cải thiện xu hướng và thanh khoản; ưu tiên kiểm soát rủi ro.' if v and v['state']=='giảm' else 'Quan sát xác nhận xu hướng và thanh khoản; tránh mua đuổi.'
     if foreign:
         opinion+=f'<br>Khối ngoại HOSE mua/bán ròng <b class="{tone(foreign["net"])}">{money_fmt(foreign["net"],2,True)} tỷ</b>. Đây là số liệu giao dịch, không phải tín hiệu đảo chiều độc lập.'
+    if flow.get('proprietary'):
+        x=flow['proprietary']; opinion+=f'<br>Tự doanh mua/bán ròng <b class="{tone(x["net"])}">{money_fmt(x["net"],2,True)} tỷ</b>.'
     if v:
         target=max(v['resist'],v['ma'][0] or v['resist'])
         deeper=next((price for label,price,_ in b['levels'] if label=='Hỗ trợ sâu'),None)

@@ -56,7 +56,7 @@ def parse_foreign(payload, day):
     complete=detail_valid and sb==buy and ss==sell
     out={'source':'CafeF GDNuocNgoai','buy':buy,'sell':sell,'net':buy-sell,'trade_value':trade,'trade_volume':volume,
          'detail_count':len(valid),'detail_buy':sb,'detail_sell':ss,'detail_valid':detail_valid,'detail_reconciled':complete}
-    if complete:
+    if detail_valid and valid:
         out['top_buy']=[{'symbol':x['symbol'],'net':x['net']} for x in sorted(valid,key=lambda x:(-x['net'],x['symbol'])) if x['net']>0][:3]
         out['top_sell']=[{'symbol':x['symbol'],'net':x['net']} for x in sorted(valid,key=lambda x:(x['net'],x['symbol'])) if x['net']<0][:3]
     return out
@@ -118,6 +118,34 @@ def load_summary(data_dir,day):
             except (TypeError,ValueError,KeyError): continue
         return result
     except (OSError,ValueError,TypeError,AttributeError): return {}
+
+
+def hose_liquidity_compare(data_dir, day):
+    """Compare exact 20 prior VNINDEX sessions on a single CafeF source; no missing-date fill."""
+    root=Path(data_dir); dates=set()
+    if len(list((root/'cafef_market_daily').glob('*.json')))<21: return None
+    try:
+        for name in ('index_prices.csv','eod_prices.csv'):
+            path=root/name
+            if not path.is_file(): continue
+            with path.open(encoding='utf-8-sig',newline='') as f:
+                for r in csv.DictReader(f):
+                    if r.get('Mã','').strip().upper() not in INDEX_CODES: continue
+                    for fmt in ('%d/%m/%Y','%Y-%m-%d'):
+                        try:
+                            d=dt.datetime.strptime(r['Ngày'],fmt).date().isoformat()
+                            if d<=day and float(r['Giá đóng cửa'])>0: dates.add(d)
+                            break
+                        except (ValueError,TypeError,KeyError): continue
+        sessions=sorted(dates)[-21:]
+        if len(sessions)!=21 or sessions[-1]!=day: return None
+        vals=[]
+        for date in sessions:
+            x=load_summary(root,date).get('foreign')
+            if not x or x.get('source')!='CafeF GDNuocNgoai': return None
+            vals.append(x['trade_value'])
+        return (vals[-1]/(sum(vals[:-1])/20)-1)*100
+    except (OSError,ValueError,TypeError,KeyError): return None
 
 
 def collect(repo,day):

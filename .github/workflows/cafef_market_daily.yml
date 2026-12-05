@@ -1,4 +1,4 @@
-name: CafeF market EOD summary
+name: CafeF and SSI market EOD summary
 on:
   workflow_dispatch:
   schedule:
@@ -15,20 +15,31 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Collect exact-session summary
+      - name: Collect CafeF exact-session summary
+        continue-on-error: true
         run: python cafef_market_daily.py --repo .
+      - name: Collect SSI exact-session breadth
+        continue-on-error: true
+        env:
+          SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
+          SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
+          SSI_CONSUMER_ID: ${{ secrets.SSI_CONSUMER_ID }}
+          SSI_CONSUMER_SECRET: ${{ secrets.SSI_CONSUMER_SECRET }}
+        run: python ssi_market_breadth.py --repo .
       - name: Save verified summaries only
         run: |
           git config user.name 'cafef-eod-bot'
           git config user.email 'cafef-eod-bot@users.noreply.github.com'
-          git add data/cafef_market_daily/*.json
+          for dir in data/cafef_market_daily data/ssi_breadth_daily; do
+            if [ -d "$dir" ]; then git add -- "$dir"; fi
+          done
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'Update CafeF market EOD summary'
+          git commit -m 'Update CafeF and SSI market EOD summary'
           git pull --rebase origin main
           git push origin HEAD:main

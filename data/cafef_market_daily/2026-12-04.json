@@ -13,7 +13,35 @@
     "detail_buy": 904984959000,
     "detail_sell": 767669834000,
     "detail_valid": true,
-    "detail_reconciled": false
+    "detail_reconciled": false,
+    "top_buy": [
+      {
+        "symbol": "FPT",
+        "net": 169246890000
+      },
+      {
+        "symbol": "MBB",
+        "net": 77562495000
+      },
+      {
+        "symbol": "FRT",
+        "net": 36071290000
+      }
+    ],
+    "top_sell": [
+      {
+        "symbol": "HDB",
+        "net": -158526390000
+      },
+      {
+        "symbol": "MSB",
+        "net": -31089925000
+      },
+      {
+        "symbol": "MCH",
+        "net": -27171270000
+      }
+    ]
   },
   "proprietary": {
     "source": "CafeF GDTuDoanh / VNINDEX",
