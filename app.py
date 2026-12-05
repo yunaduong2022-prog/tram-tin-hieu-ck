@@ -466,6 +466,10 @@ def _min_price_text_color(state):
     return "#2DD4A7" if TH.is_dark() and state.state == "up" else state.color
 
 PC.bind_daily(df, latest_date)
+# V1.9.3: explain inferred colors without calling them exchange-confirmed.
+from price_limit_fallback import candidates as _limit_candidates
+if _limit_candidates(PC.PATH.parent, latest_date):
+    st.caption("Màu tím/xanh lơ: trần/sàn chính thức hoặc ước tính từ EOD nếu thiếu giới hạn cùng ngày. Dấu *: ước tính, chưa xác minh giá tham chiếu chính thức.")
 
 # MIN_GLOBAL_EOD_GUARD_V1
 import market_eod_guard as MEG
@@ -3023,7 +3027,7 @@ def _ohlc_header(code: str, tf: str, g: pd.DataFrame) -> str:
     chg = ""
     if x.pct is not None:
         chg = f' {x.delta:+,.2f} ({f"{x.pct:+.2f}".replace(".", ",")}%)'
-    ohlc = f'<span style="color:{col};font-size:12px">  O{o:,.2f} H{h:,.2f} L{l_:,.2f} C{c:,.2f}{chg}</span>'
+    ohlc = f'<span style="color:{col};font-size:12px">  O{o:,.2f} H{h:,.2f} L{l_:,.2f} C{c:,.2f}{chg}{" *" if x.estimated else ""}</span>'
     return head + ohlc
 
 

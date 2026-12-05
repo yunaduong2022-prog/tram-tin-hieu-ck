@@ -44,14 +44,21 @@ def normalize(frame,day,source,prices):
         raise RuntimeError(f'LIMIT_COVERAGE_TOO_LOW rows={len(out)} matched={matched} eod={len(prices)}')
     return out,matched
 
-def save(root,day,source,rows,matched,prices):
+def save(root,day,source,rows,matched,prices,partial=False):
     dest=root/'data/price_limits_daily.csv'; old={}
     if dest.exists():
         with dest.open(encoding='utf-8-sig',newline='') as f:
             for r in csv.DictReader(f):
                 v=valid_row(r)
-                if v and v[0]!=day: old[(v[0],v[1])]=(*v,r.get('source',''))
-    old.update(rows); days=sorted({k[0] for k in old})[-10:]
+                if v and (partial or v[0]!=day): old[(v[0],v[1])]=(*v,r.get('source',''))
+    if partial:
+        # A partial response must not overwrite conflicting same-date verified limits.
+        for k,v in rows.items():
+            if k in old and old[k][:6]!=v[:6]:
+                print('SSI_PARTIAL_CONFLICT | '+str(k),flush=True);continue
+            old[k]=v
+    else:old.update(rows)
+    days=sorted({k[0] for k in old})[-10:]
     tmp=dest.with_suffix('.tmp')
     with tmp.open('w',encoding='utf-8',newline='') as f:
         w=csv.writer(f,lineterminator='\n');w.writerow(FIELDS);w.writerows(old[k] for k in sorted(old) if k[0] in days)
@@ -170,10 +177,19 @@ def collect_fastconnect(day,prices):
 def sync(root=ROOT,day=None):
     root=Path(root);day=day or eod_day(root);prices=latest_prices(root,day)
     if not prices: raise RuntimeError('EOD_SESSION_NOT_FOUND')
-    errors=[]
+    errors=[]; partial={}; conflicts=set()
     for source,fetch in [('SSI_IBOARD_PUBLIC',collect_public),('SSI_FASTCONNECT_DIRECT',collect_fastconnect)]:
         try:
-            frame=fetch(day,prices);rows,matched=normalize(frame,day,source,prices)
+            frame=fetch(day,prices)
+            # Fetchers already require exact date and raw matched close == EOD.
+            # Keep individually validated records even when universe coverage is low.
+            for raw in frame.to_dict('records'):
+                v=valid_row(raw)
+                if not v or v[0]!=day or v[1] not in prices or not v[5]<=prices[v[1]]<=v[4]:continue
+                k=v[:2];row=(*v,source)
+                if k in partial and partial[k][:6]!=row[:6]:conflicts.add(k)
+                partial[k]=row
+            rows,matched=normalize(frame,day,source,prices)
             # only rows with a matched unadjusted EOD close enter storage
             if day=='2026-11-27' and prices.get('BSR')==24.1:
                 b=rows.get((day,'BSR'))
@@ -183,6 +199,12 @@ def sync(root=ROOT,day=None):
             msg=type(e).__name__
             if type(e) is RuntimeError and str(e).startswith(('SSI_','LIMIT_COVERAGE_TOO_LOW','BSR_CEILING_NOT_VERIFIED')): msg+=':'+str(e)
             errors.append(source+':'+msg);print('PRICE_LIMITS_SOURCE_FAILED | '+errors[-1],flush=True)
+    partial={k:v for k,v in partial.items() if k not in conflicts}
+    if day=='2026-11-27' and prices.get('BSR')==24.1 and (day,'BSR') in partial and partial[(day,'BSR')][4]!=24.1:
+        partial.pop((day,'BSR'))
+    if partial:
+        save(root,day,'SSI_VERIFIED_PARTIAL',partial,len(partial),prices,partial=True)
+        print('PRICE_LIMITS_PARTIAL_ONLY | not full market coverage',flush=True);return True
     raise RuntimeError('SSI_LIMITS_UNAVAILABLE | '+'; '.join(errors))
 
 if __name__=='__main__':

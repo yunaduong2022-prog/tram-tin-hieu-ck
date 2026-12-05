@@ -1,5 +1,5 @@
 """Display-only Vietnamese equity colors. Prices are in thousands of VND.
-Daily official limits are date-keyed; no inference from a rounded return.
+Daily official limits are date-keyed. Latest-session ordinary-band candidates are explicitly unverified.
 """
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -98,15 +98,16 @@ class Display:
     delta:float|None
     pct:float|None
     verified:bool=False
+    estimated:bool=False
     @property
     def color(self): return COLORS[self.state]
     @property
-    def label(self): return LABELS[self.state]
+    def label(self): return LABELS[self.state] + (" (ước tính)" if self.estimated else "")
     @property
     def arrow(self): return '▲' if self.state in ('ceiling','up') else '▼' if self.state in ('floor','down') else '■' if self.state=='flat' else ''
     @property
     def change_text(self):
-        return f'{self.arrow} {self.delta:+.2f} ({self.pct:+.2f}%)' if self.delta is not None and self.pct is not None else ''
+        return f'{self.arrow} {self.delta:+.2f} ({self.pct:+.2f}%)' + (' *' if self.estimated else '') if self.delta is not None and self.pct is not None else ''
     @property
     def pct_text(self): return f'{self.pct:+.2f}%' if self.pct is not None else '—'
 
@@ -131,6 +132,23 @@ def display(code,price,chg=None,*,day=None,prev=None,session=True):
             if lo-1e-7<=p<=hi+1e-7 and abs(float(_decimal(p)/tick(p,ex))-round(float(_decimal(p)/tick(p,ex))))<1e-6:
                 state='ceiling' if abs(p-hi)<1e-7 else 'floor' if abs(p-lo)<1e-7 else _direction(p-ref)
                 return Display(state,p-ref,(p/ref-1)*100,True)
+        # Direct board is official only with same-session raw matched close and volume.
+        if not q:
+            from price_limit_fallback import candidates, exact_board
+            exact=exact_board(PATH.parent,d).get(s,{})
+            if exact.get('security_type')=='stock':
+                vals=[number(exact.get(k)) for k in ('matched_price','reference_price','ceiling_price','floor_price','matched_volume')]
+                close,ref,hi,lo,volume=vals
+                if None not in vals and volume>0 and abs(close/1000-p)<1e-7:
+                    v=valid_row(dict(trading_date=d,symbol=s,exchange=exact.get('exchange'),reference_price=ref/1000,ceiling_price=hi/1000,floor_price=lo/1000))
+                    if v and lo<=close<=hi:
+                        _,_,_,ref,hi,lo=v
+                        state='ceiling' if abs(p-hi)<1e-7 else 'floor' if abs(p-lo)<1e-7 else _direction(p-ref)
+                        return Display(state,p-ref,(p/ref-1)*100,True)
+            candidate=candidates(PATH.parent,d).get(s)
+            if candidate and abs(candidate['price']-p)<1e-7:
+                ref=candidate['reference']
+                return Display(candidate['state'],p-ref,candidate['pct'],False,True)
     if before is not None and before>0:
         return Display(_direction(p-before),p-before,(p/before-1)*100)
     if c is not None and c>-100:

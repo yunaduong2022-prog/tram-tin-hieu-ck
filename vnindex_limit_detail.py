@@ -1,4 +1,4 @@
-"""Exact-session HOSE ceiling/floor closes. Never infer limits from return percentages."""
+"""Verified HOSE limits plus separately labeled latest EOD ordinary-band candidates."""
 import csv
 from pathlib import Path
 from html import escape
@@ -16,7 +16,7 @@ def _eod(path, stamp, day):
                 s=code_of(r.get('Mã'));p=number(r.get('Giá đóng cửa'));v=number(r.get('Khối lượng khớp lệnh'))
                 if not s or p is None or v is None or p<=0 or v<=0:continue
                 if s in out:bad.add(s)
-                out[s]=p
+                out[s]=(p,v)
     except (OSError,ValueError,TypeError):return {}
     return {s:p for s,p in out.items() if s not in bad}
 
@@ -24,18 +24,18 @@ def collect(data_dir, day):
     root=Path(data_dir); day=day_key(day)
     if not day:return {},0
     exact=load_exact(root,day); rows={}; bad=set(); checked=set()
-    def accept(s,p,ref,hi,lo,source):
+    def accept(s,p,ref,hi,lo,source,volume):
         if None in (p,ref,hi,lo) or not 0<lo<=ref<=hi or not lo<=p<=hi or lo==hi:return
         if not valid_row(dict(trading_date=day,symbol=s,exchange='HOSE',reference_price=ref,ceiling_price=hi,floor_price=lo)):return
         if abs(p/float(tick(p,'HOSE'))-round(p/float(tick(p,'HOSE'))))>1e-6:return
         checked.add(s)
         state='ceiling' if p>ref and abs(p-hi)<1e-7 else 'floor' if p<ref and abs(p-lo)<1e-7 else ''
-        if state:rows[s]=dict(symbol=s,price=p,pct=100*(p/ref-1),state=state,source=source)
+        if state:rows[s]=dict(symbol=s,price=p,pct=100*(p/ref-1),state=state,source=source,reference=ref,volume=volume)
     for s,r in exact.items():
         if r['exchange']!='HOSE' or r['security_type']!='stock':continue
         p,ref,hi,lo,v=(number(r.get(k)) for k in ('matched_price','reference_price','ceiling_price','floor_price','matched_volume'))
         if v is None or v<=0 or None in (p,ref,hi,lo):continue
-        accept(s,p/1000,ref/1000,hi/1000,lo/1000,'SSI bảng giá')
+        accept(s,p/1000,ref/1000,hi/1000,lo/1000,'SSI bảng giá',v)
     # The limit collector stores only quotes whose raw SSI close matched same-day EOD.
     # Never use a different date or overwrite direct board observations.
     eligible={}
@@ -62,22 +62,32 @@ def collect(data_dir, day):
         except OSError:prices={}
         for s,(ref,hi,lo) in eligible.items():
             if s in bad or s in failed:continue
-            accept(s,prices.get(s),ref,hi,lo,'SSI giới hạn giá + EOD')
+            p,v=prices.get(s,(None,None))
+            accept(s,p,ref,hi,lo,'SSI giới hạn giá + EOD',v)
     return rows,len(checked)
 
 def render_limits(data_dir, day, breadth=None):
     from vnindex_brief import fmt
+    from price_limit_fallback import candidates
     day=day_key(day); rows,checked=collect(data_dir,day)
-    # Totals from a partial board must not be described as exchange-wide totals.
+    estimates={s:r for s,r in candidates(data_dir,day).items() if r['exchange']=='HOSE' and s not in rows}
     official=bool(breadth and breadth.get('scope') in ('SSI_DAILY_INDEX','HOSE_PUBLISHED_ARCHIVE'))
     title=f'<div class="mi-title" style="margin-top:12px">MÃ TRẦN / SÀN HOSE · {day[8:10]}/{day[5:7]}/{day[:4]}</div>'
     cols=[]
+    def cells(items,state,estimated=False):
+        return ''.join(f'<div style="padding:4px 0;border-bottom:1px solid var(--line)"><div class="mi-line" style="color:{COLORS[state]}"><b>{escape(r["symbol"])}{" *" if estimated else ""}</b><span>{fmt(r["price"],2)} ({fmt(r["pct"],2,True)}%)</span></div><small>TC {fmt(r.get("reference"),2)} · KL {fmt(r.get("volume"),0)} CP</small></div>' for r in items)
     for state,label in [('ceiling','Tăng trần'),('floor','Giảm sàn')]:
         found=sorted((r for r in rows.values() if r['state']==state),key=lambda r:r['symbol'])
+        guessed=sorted((r for r in estimates.values() if r['state']==state),key=lambda r:r['symbol'])
         total=breadth.get(state) if official else None
         count=f'{len(found)}/{total} mã' if total is not None else f'{len(found)} mã xác minh'
         if total is not None and len(found)>total:count=f'{len(found)} mã · không khớp tổng {total}'
-        cells=''.join(f'<div class="mi-line" style="color:{COLORS[state]}"><b>{escape(r["symbol"])}</b><span>{fmt(r["price"],2)} <small style="color:inherit">({fmt(r["pct"],2,True)}%)</small></span></div>' for r in found)
-        if not cells:cells='<small>Chưa có danh sách xác minh.</small>' if total!=0 else '<small>Không có mã theo số chốt toàn sàn.</small>'
-        cols.append(f'<div><b style="color:{COLORS[state]}">{label} · {count}</b>{cells}</div>')
-    return title+'<div class="mi-flows">'+''.join(cols)+'</div>'+f'<small>Giá đóng cửa: nghìn đồng/CP · {checked} mã kiểm tra được cùng phiên. '+('Mẫu chưa đầy đủ; tổng số theo nguồn độ rộng toàn HOSE. ' if official and any(sum(r['state']==k for r in rows.values())!=breadth.get(k) for k in ('ceiling','floor')) else '')+'Nguồn: SSI cùng ngày / EOD đã đối chiếu; không suy ra từ % tăng giảm. Chỉ xét phiên EOD gần nhất.</small>'
+        body=cells(found,state) or ('<div><small>Chưa có danh sách xác minh.</small></div>' if total!=0 else '<div><small>Không có mã theo số chốt toàn sàn.</small></div>')
+        if guessed:body+=f'<div style="margin-top:6px"><b>Ứng viên EOD: {len(guessed)} mã *</b></div>'+cells(guessed,state,True)
+        if total is not None and len(found)+len(guessed)>total:body+='<div><small>Ứng viên không khớp số chốt; cần đối chiếu.</small></div>'
+        cols.append(f'<div><b style="color:{COLORS[state]}">{label} · {count}</b>{body}</div>')
+    note=f'Giá/TC: nghìn đồng/CP · {checked} mã kiểm tra được cùng phiên. '
+    if official and any(sum(r['state']==k for r in rows.values())!=breadth.get(k) for k in ('ceiling','floor')):note+='Mẫu chưa đầy đủ; tổng số theo nguồn độ rộng toàn HOSE. '
+    note+='Xác minh: SSI cùng ngày / EOD đã đối chiếu. '
+    if estimates:note+='* Ước tính từ EOD, biên độ thường và phân sàn gần nhất; TC là giá đóng cửa phiên trước, chưa xác nhận điều chỉnh quyền hay biên độ đặc biệt. Không cộng ứng viên vào số đã xác minh. '
+    return title+'<div class="mi-flows">'+''.join(cols)+'</div><small>'+note+'Chỉ xét phiên EOD gần nhất.</small>'
