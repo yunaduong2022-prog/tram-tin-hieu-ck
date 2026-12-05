@@ -1,0 +1,5 @@
+symbol,exchange,security_type,effective_from,effective_to,reviewed_through,source_url,confirmation_url
+KLB,UPCOM,stock,2017-06-29,2026-01-06,2026-01-06,https://baochinhphu.vn/kienlongbank-giao-dich-300-trieu-co-phieu-tren-san-upcom-102222683.htm,https://vnba.org.vn/vi/co-phieu-kienlongbank--klb--chinh-thuc-niem-yet-tren-hose-20598.htm
+KLB,HOSE,stock,2026-01-15,,2026-12-05,https://ssc.gov.vn/webcenter/portal/ubck/pages_r/l/chitit?dDocName=APPSSCGOVVN1620163090,https://cafef.vn/du-lieu/DuLieu.aspx?cat_id=1009&san=upcom&symbol=KLB
+CRV,HOSE,stock,2025-10-10,,2026-12-05,https://www.crvgroup.vn/thong-tin-crv/hon-672-trieu-co-phieu-crv-chinh-thuc-niem-yet-tren-san-hose/,https://cafef.vn/du-lieu/crv/cong-ty-con.chn
+PLP,HOSE,stock,2017-08-21,,2026-12-05,https://cafef.vn/du-lieu/plp-1185526/plp-2182017-ngay-giao-dich-dau-tien-15000000-cp.chn,https://cafef.vn/du-lieu/plp/thong-tin-chung.chn

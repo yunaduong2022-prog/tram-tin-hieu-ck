@@ -38,7 +38,7 @@ def parse_info(payload):
     result = {}; conflicts = set()
     for raw in api_rows(payload):
         r = lower(raw); s = code_of(r.get('symbol',r.get('stocksymbol','')))
-        ex = exchange(r.get('exchange',r.get('board',r.get('market',''))))
+        ex = exchange(r.get('exchange',r.get('exchangecode',r.get('board',r.get('market','')))))
         kind = kind_of(r.get('type',r.get('securitytype',r.get('stocktype'))))
         if not s or not ex: continue
         value = (ex,kind)
@@ -99,9 +99,14 @@ def evidence(data_dir,day):
     target=dt.date.fromisoformat(day); out={}; conflict=set()
     def add(s,r):
         old=out.get(s)
-        if old and old['evidence_date']==r['evidence_date'] and old['exchange']!=r['exchange']:
+        if old and old['evidence_date']==r['evidence_date'] and (old['exchange']!=r['exchange'] or (old['security_type']!='unknown' and r['security_type']!='unknown' and old['security_type']!=r['security_type'])):
             conflict.add((s,r['evidence_date']))
-        if not old or r['evidence_date']>=old['evidence_date']: out[s]=r
+        if not old or r['evidence_date']>=old['evidence_date']:
+            if old and old['exchange']==r['exchange'] and r['security_type']=='unknown' and old['security_type']!='unknown':
+                r=dict(r,security_type=old['security_type'])
+            out[s]=r
+    from security_listing import observations
+    for s,r in observations(data_dir,day): add(s,r)
     try:
         with (Path(data_dir)/'price_limits_daily.csv').open(encoding='utf-8-sig',newline='') as f:
             for raw in csv.DictReader(f):
@@ -167,7 +172,7 @@ def audit(repo,day):
         r=known.get(s,{})
         vol=current.get(s,float('nan'))
         state='STALE_EOD' if last!=day else 'NO_MATCH_OR_VOLUME_UNKNOWN' if not math.isfinite(vol) or vol<=0 else 'FRESH_EOD'
-        out.append({'symbol':s,'exchange':r.get('exchange','UNKNOWN'),'security_type':r.get('security_type','unknown'),
+        out.append({'as_of':day,'symbol':s,'exchange':r.get('exchange','UNKNOWN'),'security_type':r.get('security_type','unknown'),
                     'listing_status':'unknown','trading_status':'unknown','data_status':state,'listing_date':'','delisting_date':'',
                     'last_price_date':last,'evidence_date':r.get('evidence_date',''),'source':r.get('source','')})
     return out
@@ -180,6 +185,34 @@ def write_audit(rows,path):
         w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
 
 
+def collect_fastconnect_catalog():
+    """Documented SSI Securities endpoint, only if keys configured. No secrets logged.
+    Unknown security type stays unknown; Securities is not a corporate-action feed.
+    """
+    import os
+    key=os.environ.get('SSI_API_KEY') or os.environ.get('SSI_CONSUMER_ID')
+    secret=os.environ.get('SSI_API_SECRET') or os.environ.get('SSI_CONSUMER_SECRET')
+    if not key or not secret:return {}
+    base='https://fc-data.ssi.com.vn/api/v2/Market/'
+    auth=request_json(base+'AccessToken',body={'consumerID':key,'consumerSecret':secret})
+    token=(auth.get('data') or {}).get('accessToken')
+    if not token:raise ValueError('catalog auth failed')
+    raw=[]
+    for ex in BOARDS:
+        for page in range(1,11):
+            obj=request_json(base+'Securities',{'market':ex,'pageIndex':page,'pageSize':1000},token=token)
+            rows=api_rows(obj)
+            for r in rows:
+                x=lower(r)
+                if exchange(x.get('market',x.get('exchange')))!=ex:raise ValueError('wrong catalog board')
+            raw.extend(rows)
+            total=number(obj.get('totalRecord'))
+            if total is not None and page*1000>=total:break
+            if total is None and len(rows)<1000:break
+        else:raise ValueError('catalog pagination incomplete')
+    return parse_info({'status':'Success','data':raw})
+
+
 def collect(repo,day):
     now=dt.datetime.now(VN); target=dt.date.fromisoformat(day)
     if target>now.date() or (target==now.date() and now.hour<17): raise ValueError('not final session')
@@ -188,7 +221,16 @@ def collect(repo,day):
     if 0<=(now.date()-target).days<=3:
         try:
             info=parse_info(request_json(BASE+'stock-info'));print('SSI STOCK INFO:',len(info))
+            from security_listing import save_catalog
+            try: print('SSI CATALOG SAVED:',save_catalog(Path(repo)/'data',now.date().isoformat(),info))
+            except Exception as exc: print('SSI CATALOG NOT SAVED:',type(exc).__name__,str(exc)[:100])
         except Exception as exc: print('SSI STOCK INFO UNAVAILABLE:',type(exc).__name__)
+    if 0<=(now.date()-target).days<=3:
+        try:
+            from security_listing import save_catalog
+            extra=collect_fastconnect_catalog()
+            if extra:print('SSI FASTCONNECT CATALOG SAVED:',save_catalog(Path(repo)/'data',now.date().isoformat(),extra,source='SSI_FASTCONNECT_SECURITIES_OBSERVED'))
+        except Exception as exc:print('SSI FASTCONNECT CATALOG UNAVAILABLE:',type(exc).__name__)
     merged={}; conflicts=set(); diagnostics={}
     for board in BOARDS:
         try:

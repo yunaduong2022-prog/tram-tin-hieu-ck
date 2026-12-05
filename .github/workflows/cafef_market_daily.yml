@@ -36,8 +36,13 @@ jobs:
       - name: Collect published HOSE breadth archive
         continue-on-error: true
         run: python hose_breadth_daily.py --repo .
-      - name: Collect exact-session security observations
+      - name: Collect exact-session security observations and dated catalogs
         continue-on-error: true
+        env:
+          SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
+          SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
+          SSI_CONSUMER_ID: ${{ secrets.SSI_CONSUMER_ID }}
+          SSI_CONSUMER_SECRET: ${{ secrets.SSI_CONSUMER_SECRET }}
         run: python security_master.py --repo . --collect
       - name: Collect official same-session price limits (partial accepted)
         continue-on-error: true
@@ -48,6 +53,9 @@ jobs:
           SSI_CONSUMER_ID: ${{ secrets.SSI_CONSUMER_ID }}
           SSI_CONSUMER_SECRET: ${{ secrets.SSI_CONSUMER_SECRET }}
         run: python sync_price_limits.py
+      - name: Audit exchange coverage for the current EOD session
+        continue-on-error: true
+        run: python security_master.py --repo . --audit-out data/security_master_audit.csv
       - name: Install PDF reader for HOSE report
         continue-on-error: true
         run: python -m pip install "PyMuPDF>=1.26,<2"
@@ -58,9 +66,10 @@ jobs:
         run: |
           git config user.name 'cafef-eod-bot'
           git config user.email 'cafef-eod-bot@users.noreply.github.com'
-          for dir in data/cafef_market_daily data/ssi_breadth_daily data/hose_proprietary_daily data/security_master_daily data/hose_breadth_daily; do
+          for dir in data/cafef_market_daily data/ssi_breadth_daily data/hose_proprietary_daily data/security_master_daily data/security_catalog_daily data/security_catalog_fastconnect_daily data/hose_breadth_daily; do
             if [ -d "$dir" ]; then git add -- "$dir"; fi
           done
+          if [ -f data/security_master_audit.csv ]; then git add -- data/security_master_audit.csv; fi
           if [ -f data/price_limits_daily.csv ]; then git add -- data/price_limits_daily.csv; fi
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'Update CafeF and SSI market EOD summary'
