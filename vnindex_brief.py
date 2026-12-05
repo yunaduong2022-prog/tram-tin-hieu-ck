@@ -254,7 +254,7 @@ def _quick_levels_html(b):
     tf = {'D':'Phiên','W':'Tuần','M':'Tháng','Q':'Quý'}.get(b.get('tf'), '—')
     levels = {label: price for label, price, _ in b.get('levels', [])}
     rows = []
-    for label, short, color in (('Kháng cự','KC','neg'), ('Hỗ trợ','HT','pos'), ('Hỗ trợ sâu','HT sâu','pos')):
+    for label, short, color in (('Kháng cự','KC','neg'), ('Hỗ trợ','HT gần','pos'), ('Hỗ trợ sâu','HT xa','pos')):
         value = fmt(levels.get(label), 0)
         rows.append(f'<div class="mi-quick-row"><span class="{color}">{short}</span><b class="{color if value != "—" else "muted"}">{value}</b></div>')
     return f'<div class="mi-quick-levels"><small>Mốc · {esc(tf)}</small>{"".join(rows)}</div>'
