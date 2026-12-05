@@ -5,6 +5,7 @@ import pandas as pd
 from vnindex_auto import technical_view, resample_period, INDEX_CODES, C, V, L, _pivots
 from cafef_market_daily import load_summary, hose_liquidity_compare
 from ssi_market_breadth import load_breadth
+from hose_report_daily import load_report
 import html
 import math
 from decimal import Decimal, ROUND_HALF_UP
@@ -177,20 +178,25 @@ def money_fmt(v, digits=2, signed=False):
 
 def institutional_html(data):
     lines=[]
-    for key,title in [('foreign','KHỐI NGOẠI · HOSE'),('proprietary','TỰ DOANH · VNINDEX')]:
+    for key,title in [('foreign','KHỐI NGOẠI · HOSE'),('proprietary','TỰ DOANH · HOSE')]:
         x=data.get(key)
         if not x: continue
         lines.append(f'<div class="mi-title" style="margin-top:12px">{title}</div><div class="mi-line"><span>Mua/bán ròng</span><b class="{tone(x["net"])}">{money_fmt(x["net"],2,True)} tỷ</b></div><small>Mua {money_fmt(x["buy"])} · Bán {money_fmt(x["sell"])} tỷ</small>')
-        if key=='foreign' and x.get('detail_valid') is True and (x.get('top_buy') or x.get('top_sell')):
-            if not x.get('detail_reconciled'):
+        if x.get('detail_valid') is True and (x.get('top_buy') or x.get('top_sell')):
+            if key=='foreign' and not x.get('detail_reconciled'):
                 lines.append(f'<div><small>Xếp hạng trong {int(x["detail_count"])} mã CafeF; chưa đủ toàn HOSE.</small></div>')
-            for label,k in [('Mua ròng','top_buy'),('Bán ròng','top_sell')]:
+            elif key=='proprietary':
+                lines.append(f'<div><small>{int(x["detail_count"])} mã trong báo cáo HOSE · gồm khớp lệnh và thỏa thuận.</small></div>')
+            cols=[]
+            for label,k,color in [('Mua ròng','top_buy','pos'),('Bán ròng','top_sell','neg')]:
                 rows=x.get(k,[])
-                if rows:
-                    chips=' · '.join(f'<span class="{tone(r["net"])}">{esc(r["symbol"])} {money_fmt(r["net"],2,True)} tỷ</span>' for r in rows)
-                    lines.append(f'<div><small>{label}:</small> {chips}</div>')
+                cells=''.join(f'<div class="mi-line"><b>{esc(r["symbol"])}</b><span class="{color}">{money_fmt(r["net"],2,True)}</span></div>' for r in rows[:3])
+                cols.append(f'<div><b class="{color}">{label}</b>{cells or "<small>Không có mã đủ điều kiện.</small>"}</div>')
+            lines.append('<div class="mi-flows">'+''.join(cols)+'</div><small>Đơn vị: tỷ đồng.</small>')
         elif key=='foreign':
-            lines.append('<div><small>Không xếp hạng theo mã: danh sách chi tiết chưa đối chiếu đủ tổng mua/bán.</small></div>')
+            lines.append('<div><small>Chưa có danh sách mã hợp lệ cùng phiên.</small></div>')
+        if key=='proprietary' and x.get('detail_reconciled') and 'matched_buy' in x:
+            lines.append(f'<div><small>Khớp lệnh ròng {money_fmt(x["matched_buy"]-x["matched_sell"],2,True)} tỷ · Thỏa thuận ròng {money_fmt(x["deal_buy"]-x["deal_sell"],2,True)} tỷ</small></div>')
         lines.append(f'<div><small>Nguồn: {esc(x["source"])}</small></div>')
     return ''.join(lines)
 
@@ -212,9 +218,12 @@ def quality_html(b):
 
 def brief_html(b, data_dir, palette):
     p=palette
-    css=f"""<style>.mi12{{--fg:{p['txt']};--muted:{p['muted']};--line:{p['line']};--card:{p['card']};--bg:{p['bg']};--pos:{p['green']};--neg:{p['red']};--warn:{p['amber']};color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg);font-size:14px;line-height:1.45}}.mi12 *{{box-sizing:border-box}}.mi12 .pos{{color:var(--pos)}}.mi12 .neg{{color:var(--neg)}}.mi12 .warn{{color:var(--warn)}}.mi12 .muted,.mi12 small{{color:var(--muted)}}.mi12 .mi-line{{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}}.mi12 .mi-state{{border:1px solid currentColor;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700}}.mi12 .mi-grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 14px}}.mi12 .mi-kpi{{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 12px;min-width:0}}.mi12 .mi-value{{font-size:clamp(19px,2.1vw,29px);font-weight:750;line-height:1.3;font-variant-numeric:tabular-nums}}.mi12 .mi-cols{{display:grid;grid-template-columns:1fr 1fr;gap:22px}}.mi12 .mi-level,.mi12 .mi-sector{{padding:5px 0;border-bottom:1px solid var(--line)}}.mi12 .mi-chip{{display:inline-block;font-size:12px;padding:1px 5px;margin:2px 2px 0 0;background:var(--card);border:1px solid var(--line);border-radius:4px}}.mi12 .mi-bar{{display:flex;height:6px;border-radius:4px;overflow:hidden;margin:6px 0}}.mi12 .mi-opinion{{padding:9px 12px;border-left:3px solid var(--warn);background:var(--card);margin-top:12px;border-radius:0 6px 6px 0}}.mi12 .mi-title{{font-size:13px;font-weight:750;letter-spacing:.02em;margin:0 0 5px}}@media(max-width:760px){{.mi12 .mi-grid,.mi12 .mi-cols{{grid-template-columns:1fr;gap:8px}}}}</style>"""
+    css=f"""<style>.mi12{{--fg:{p['txt']};--muted:{p['muted']};--line:{p['line']};--card:{p['card']};--bg:{p['bg']};--pos:{p['green']};--neg:{p['red']};--warn:{p['amber']};color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg);font-size:14px;line-height:1.45}}.mi12 *{{box-sizing:border-box}}.mi12 .pos{{color:var(--pos)}}.mi12 .neg{{color:var(--neg)}}.mi12 .warn{{color:var(--warn)}}.mi12 .muted,.mi12 small{{color:var(--muted)}}.mi12 .mi-line{{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}}.mi12 .mi-state{{border:1px solid currentColor;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700}}.mi12 .mi-grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 14px}}.mi12 .mi-kpi{{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 12px;min-width:0}}.mi12 .mi-value{{font-size:clamp(19px,2.1vw,29px);font-weight:750;line-height:1.3;font-variant-numeric:tabular-nums}}.mi12 .mi-cols{{display:grid;grid-template-columns:1fr 1fr;gap:22px}}.mi12 .mi-level,.mi12 .mi-sector{{padding:5px 0;border-bottom:1px solid var(--line)}}.mi12 .mi-chip{{display:inline-block;font-size:12px;padding:1px 5px;margin:2px 2px 0 0;background:var(--card);border:1px solid var(--line);border-radius:4px}}.mi12 .mi-bar{{display:flex;height:6px;border-radius:4px;overflow:hidden;margin:6px 0}}.mi12 .mi-flows{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:6px 0;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:12px}}.mi12 .mi-flows .mi-line{{gap:3px;padding:2px 0}}.mi12 .mi-opinion{{padding:9px 12px;border-left:3px solid var(--warn);background:var(--card);margin-top:12px;border-radius:0 6px 6px 0}}.mi12 .mi-title{{font-size:13px;font-weight:750;letter-spacing:.02em;margin:0 0 5px}}@media(max-width:760px){{.mi12 .mi-grid,.mi12 .mi-cols{{grid-template-columns:1fr;gap:8px}}}}</style>"""
     br=b['breadth']; liq=b['liquidity']; v=b['view']; pct=b['pct']
     flow=load_summary(data_dir,b['day'].date().isoformat())
+    report=load_report(data_dir,b['day'].date().isoformat())
+    if report:
+        flow=dict(flow,proprietary=report)
     foreign=flow.get('foreign')
     official=load_breadth(data_dir,b['day'].date().isoformat())
     breadth_label='rổ app'
@@ -281,10 +290,16 @@ def brief_html(b, data_dir, palette):
         opinion+=f'<br>Khối ngoại HOSE mua/bán ròng <b class="{tone(foreign["net"])}">{money_fmt(foreign["net"],2,True)} tỷ</b>. Đây là số liệu giao dịch, không phải tín hiệu đảo chiều độc lập.'
     if flow.get('proprietary'):
         x=flow['proprietary']; opinion+=f'<br>Tự doanh mua/bán ròng <b class="{tone(x["net"])}">{money_fmt(x["net"],2,True)} tỷ</b>.'
+    if foreign and flow.get('proprietary'):
+        pnet=flow['proprietary']['net']; fnet=foreign['net']
+        if pnet>0 and fnet>0: opinion+='<br>Hai nhóm cùng mua ròng, nhưng cần đối chiếu với xu hướng và thanh khoản.'
+        elif pnet<0 and fnet<0: opinion+='<br>Hai nhóm cùng bán ròng; theo dõi áp lực cung.'
+        elif pnet*fnet<0: opinion+='<br>Giao dịch ròng của hai nhóm trái chiều.'
     if v:
         target=max(v['resist'],v['ma'][0] or v['resist'])
         deeper=next((price for label,price,_ in b['levels'] if label=='Hỗ trợ sâu'),None)
         opinion+=f'<br><span class="pos">Tích cực:</span> Đóng cửa vượt {fmt(target,0)}, thanh khoản và độ rộng cải thiện.'
+        opinion+=f'<br><span class="warn">Trung tính:</span> Chỉ số còn trong vùng {fmt(v["support"],0)}–{fmt(target,0)}; chưa xác nhận phá vỡ.'
         opinion+=f'<br><span class="neg">Tiêu cực:</span> Đóng cửa dưới {fmt(v["support"],0)}'+(f', lưu ý vùng {fmt(deeper,0)}.' if deeper else ', rủi ro tiếp diễn xu hướng giảm.')
     body=f'<div class="mi12"><div class="mi-line"><div class="mi-title">NHẬN ĐỊNH THỊ TRƯỜNG · {b["day"]:%d/%m/%Y}</div><span class="mi-state {state_tone}">{esc(b["state"].upper())}</span></div><div style="margin:6px 0"><b>{esc(summary)}</b></div><div class="mi-grid">{index_card}{liq_card}{breadth_card}</div><div class="mi-cols"><div><div class="mi-title">KỊCH BẢN VÀ CÁC MỐC</div>{levels}<div style="margin-top:8px"><small>{esc(review_text(b))}</small></div>{quality_html(b)}{institutional_html(flow)}</div><div><div class="mi-title">SỨC MẠNH NHÓM NGÀNH</div>{sectors}</div></div><div class="mi-opinion"><div class="mi-title {state_tone}">GÓC NHÌN MIN TRADING</div>{opinion}</div><small>Khung ngày · Ngưỡng xu hướng chưa kiểm định dự báo. Xếp hạng theo giá, không phải dòng tiền mua ròng.</small></div>'
     return css+body
