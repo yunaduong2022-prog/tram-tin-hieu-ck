@@ -6,6 +6,7 @@ from vnindex_auto import technical_view, resample_period, INDEX_CODES, C, V, L, 
 from cafef_market_daily import load_summary, hose_liquidity_compare
 from ssi_market_breadth import load_breadth
 from hose_report_daily import load_report
+from security_master import sample_breadth, board_sample
 import html
 import math
 from decimal import Decimal, ROUND_HALF_UP
@@ -76,6 +77,7 @@ def snapshot(index, raw, groups):
         return result
     up, down = int((ret>1e-8).sum()), int((ret< -1e-8).sum())
     result['breadth'] = dict(up=up,down=down,flat=len(ret)-up-down,missing=len(today)-len(ret),total=len(today))
+    result['breadth_observations'] = [(str(k),float(ret.get(k,float('nan'))),float(vol.iloc[-1].get(k,float('nan')))) for k in today.index]
     val = c*vol/1e6
     current = val.iloc[-1].dropna()
     # Same 21-session cohort prevents missing stocks from distorting comparison.
@@ -209,7 +211,7 @@ def quality_html(b):
         cells.append(f'<span class="mi-chip"><small>{labels[tf]}</small> <b class="{color}">{esc(state)}</b></span>')
     if not cells: return ''
     br=b.get('breadth'); liq=b.get('liquidity'); v=b.get('view')
-    breadth=('Nghiêng tăng' if br['up']>br['down'] else 'Nghiêng giảm' if br['up']<br['down'] else 'Cân bằng') if br else 'Chưa đủ dữ liệu'
+    breadth=('Chưa xác nhận toàn HOSE' if br and br.get('scope') in ('HOSE_EOD_SAMPLE','HOSE_BOARD_SAMPLE') else ('Nghiêng tăng' if br['up']>br['down'] else 'Nghiêng giảm' if br['up']<br['down'] else 'Cân bằng') if br else 'Chưa đủ dữ liệu')
     comp=b.get('hose_compare') if b.get('hose_compare') is not None else liq.get('compare') if liq else None
     volume=('Trên TB20' if comp>0 else 'Dưới TB20' if comp<0 else 'Ngang TB20') if comp is not None else 'Chưa đủ dữ liệu'
     trend=('Đang trong xu hướng giảm' if v['state']=='giảm' else 'Đang trong xu hướng tăng' if v['state']=='tăng' else 'Chưa rõ xu hướng') if v else 'Chưa đủ dữ liệu'
@@ -227,6 +229,15 @@ def brief_html(b, data_dir, palette):
     foreign=flow.get('foreign')
     official=load_breadth(data_dir,b['day'].date().isoformat())
     breadth_label='rổ app'
+    sample=None
+    if not official:
+        sample=sample_breadth(data_dir,b['day'].date().isoformat(),b.get('breadth_observations',[]))
+        br=sample if sample['total'] else None
+        breadth_label='mẫu HOSE (phân sàn gần nhất)'
+    if not official:
+        direct=board_sample(data_dir,b['day'].date().isoformat())
+        if direct['total'] and (sample is None or direct['total']>=sample['total']):
+            sample=direct; br=sample; breadth_label='mẫu HOSE · SSI theo tham chiếu'
     if official:
         br=official
         breadth_label='HOSE · SSI' if br['scope']=='SSI_DAILY_INDEX' else 'bảng giá SSI · mã có khớp lệnh'
@@ -238,7 +249,7 @@ def brief_html(b, data_dir, palette):
     summary=f'VNINDEX {direction} {fmt(abs(pct))}%' if pct is not None else 'Chưa đủ dữ liệu so sánh phiên trước'
     if b['streak']: summary+=f' sau {b["streak"]} phiên giảm liên tiếp'
     summary+=f'. Xu hướng chính: {b["state"].lower()}.'
-    if br:
+    if br and sample is None:
         summary+=' Độ rộng '+breadth_label+' '+('nghiêng về sắc xanh.' if br['up']>br['down'] else 'nghiêng về sắc đỏ.' if br['up']<br['down'] else 'cân bằng.')
     if full_comp is not None:
         summary+=f' GTGD HOSE (CafeF) {fmt(full_comp,2,True)}% so với TB20.'
@@ -268,9 +279,13 @@ def brief_html(b, data_dir, palette):
         if official:
             breadth_card+=f'<small>{total} mã · {br["ceiling"]} trần · {br["floor"]} sàn (đã gồm trong tăng/giảm).</small>'
             if br['scope']=='SSI_BOARD_MATCHED': breadth_card+='<br><small>Thống kê từ bảng giá; chưa đối chiếu tổng hợp chính thức.</small>'
+        elif sample is not None and sample['scope']=='HOSE_BOARD_SAMPLE':
+            breadth_card+=f'<small>{total}/{sample["eligible"]} cổ phiếu HOSE nhận diện có khớp lệnh · {sample["ceiling"]} trần · {sample["floor"]} sàn. Theo giá tham chiếu SSI; chưa xác nhận toàn HOSE.</small>'
+        elif sample is not None:
+            breadth_card+=f'<small>{total}/{sample["all_observed"]} mã có giá · loại {sample.get("other_exchange",0)} mã ngoài HOSE, {sample.get("unknown",0)} chưa rõ sàn. So giá đóng cửa hai phiên, không phải toàn HOSE.</small><br><small>{sample.get("older",0)} mã dùng phân sàn trước phiên; {sample.get("type_unknown",0)} chưa xác minh loại chứng khoán.</small>'
         else:
             breadth_card+=f'<small>{br["total"]} mã có giá · {br["missing"]} thiếu giá đối chiếu. Chưa có độ rộng toàn HOSE.</small>'
-    else: breadth_card+='<div class="mi-value">—</div><small>Chưa có dữ liệu cùng ngày.</small>'
+    else: breadth_card+='<div class="mi-value">—</div><small>Chưa có độ rộng HOSE đủ căn cứ. Không dùng rổ đa sàn thay thế.</small>'
     breadth_card+='</div>'
     levels=''
     for label,price,origin in sorted(b['levels'],key=lambda x:x[1],reverse=True):
