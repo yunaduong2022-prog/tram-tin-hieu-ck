@@ -53,6 +53,7 @@ import macro_vn_dashboard as MVN  # Macro Vietnam phase 1
 import my_watchlist as MW
 import my_portfolio as MP
 import vip_picks as VP
+import fa_filter as FAF  # MIN_FA_FILTER_V1
 import backtest_view as BV            # Bộ lọc & Backtest > Backtest chiến lược + số liệu backtest cho thẻ setup
 import xep_hang_nganh as XH
 import nhom_nganh_homnay as NNH          # Thị trường > Nhóm ngành: xếp hạng sức mạnh nhóm ngành hôm nay
@@ -864,7 +865,7 @@ _CAP_BANDS = (
     ("Small Cap", 100, 1000),
     ("Micro Cap", 0, 100),
 )
-_FP_DEFAULTS.update(fp_cap_mode=_CAP_ALL, fp_cap_groups=[], fp_cap_min=1000.0, fp_cap_max=0.0)
+_FP_DEFAULTS.update(fp_cap_mode=_CAP_ALL, fp_cap_groups=[], fp_cap_min=1000.0, fp_cap_max=0.0, fp_fa_min=0)
 
 
 def _cap_valid(values):
@@ -997,6 +998,10 @@ def filter_panel():
                     if tf == t and st.checkbox(f"Giá > {label}", key=key):
                         price_ma.append(label)
         st.caption("Chọn nhiều = thỏa tất cả (AND). Thiếu MA tương ứng sẽ bị loại. MA tuần/tháng gồm nến kỳ đang chạy.")
+        min_fa = st.slider("Điểm cơ bản FA tối thiểu (0–100)", 0, 100, step=5, key="fp_fa_min",
+                           help="0 = không lọc. Dùng FA hiện có của VIP; điểm tham khảo /100 được ghi rõ, điểm /85 không dùng để lọc.")
+        if min_fa:
+            st.caption(f"FA ≥ {min_fa}/100 · loại mã chưa có điểm FA /100.")
         e2, e3, e4 = st.columns(3)
         min_roe = e2.number_input("ROE tối thiểu (%)", min_value=0.0, step=1.0, format="%.1f", key="fp_roe",
                                   help="0 = không lọc. Mã chưa có dữ liệu ROE sẽ bị loại khi bật ô này.")
@@ -1021,7 +1026,7 @@ def filter_panel():
             flow = st.multiselect("Dòng tiền sớm & nén biến động", list(FLOW_OPTS), placeholder="Tất cả", key="fp_flow",
                                   help="Chọn nhiều mục = phải thoả tất cả")
     return dict(alerts=alerts, zones=zones, min_score=min_score, min_rs=min_rs, min_vol=min_vol, min_gtgd=min_gtgd, align=align,
-                min_cap=0.0, cap_mode=cap_mode, cap_groups=cap_groups, cap_min=cap_min, cap_max=cap_max, min_roe=min_roe, max_pb=max_pb, min_rr=min_rr, ma_trend=ma_trend, pos52=pos52, groups=groups, wy=wy, flow=flow, search=search, above200="MA200(D)" in price_ma, price_ma=price_ma)
+                min_cap=0.0, cap_mode=cap_mode, cap_groups=cap_groups, cap_min=cap_min, cap_max=cap_max, min_fa=min_fa, min_roe=min_roe, max_pb=max_pb, min_rr=min_rr, ma_trend=ma_trend, pos52=pos52, groups=groups, wy=wy, flow=flow, search=search, above200="MA200(D)" in price_ma, price_ma=price_ma)
 
 
 def _meta_series(codes: pd.Series, col: str) -> pd.Series:
@@ -1054,6 +1059,11 @@ def fund_filter_note(d: pd.DataFrame, p: dict) -> str:
         n_cap = int(_cap_valid(cap).isna().sum())
         if n_cap:
             parts.append(f"vốn hóa: {n_cap}/{len(codes)}")
+    if p.get("min_fa", 0) > 0:
+        fa = d.drop_duplicates("Mã").get(FAF.SCORE, pd.Series(np.nan, index=codes.index))
+        n_fa = int((~pd.to_numeric(fa, errors="coerce").between(0, 100)).sum())
+        if n_fa:
+            parts.append(f"FA /100: {n_fa}/{len(codes)}")
     for key, col, label in (("min_roe", "ROE", "ROE"), ("max_pb", "P/B", "P/B")):
         if p.get(key, 0) > 0:
             n_ = int(_meta_series(codes, col).isna().sum())
@@ -1079,6 +1089,7 @@ def apply_filters(d: pd.DataFrame, p: dict) -> pd.DataFrame:
     if p.get("min_gtgd", 0) > 0 and "GTGD20" in f.columns:
         f = f[f["GTGD20"].fillna(0) >= p["min_gtgd"]]
     f = _filter_cap(f, p)
+    f = FAF.filter_scores(f, p.get("min_fa", 0))
     if p.get("min_roe", 0) > 0:
         f = f[_meta_series(f["Mã"], "ROE").fillna(-1e9) >= p["min_roe"]]
     if p.get("max_pb", 0) > 0:
@@ -1441,7 +1452,7 @@ def mtf_block(res: dict, code: str = "", parts: bool = False):
 
 # ------------------------------------------------------------------ KẾT QUẢ LỌC: thống kê · tìm kiếm · lọc thời hạn · sắp xếp · bảng
 KQ_TERMS = {"Tất cả": None, "Ngắn hạn": "Trend_NganHan", "Trung hạn": "Trend_TrungHan", "Dài hạn": "Trend_DaiHan"}
-KQ_SORTS = ["Mã A → Z", "Mã Z → A", "Score cao → thấp", "Gần hỗ trợ nhất", "Gần kháng cự nhất", "Gần MA50(M) nhất", "Cách MA50(M) cao → thấp", "Vốn hóa lớn → nhỏ", "Vốn hóa nhỏ → lớn"]
+KQ_SORTS = ["Mã A → Z", "Mã Z → A", "Score cao → thấp", "Gần hỗ trợ nhất", "Gần kháng cự nhất", "Gần MA50(M) nhất", "Cách MA50(M) cao → thấp", "Vốn hóa lớn → nhỏ", "Vốn hóa nhỏ → lớn", "FA cao → thấp", "FA thấp → cao"]
 KQ_PER_PAGE = {"Thẻ": 12, "Bảng": 50}
 
 
@@ -1460,6 +1471,8 @@ def kq_apply(a: pd.DataFrame, query: str, term: str, sort_by: str, _frames=None,
         b = b.sort_values("Mã", key=lambda x: x.astype(str).str.upper(), ascending=False)
     elif sort_by == "Score cao → thấp" and "Score" in b.columns:
         b = b.sort_values("Score", ascending=False, kind="stable")
+    elif sort_by in ("FA cao → thấp", "FA thấp → cao") and FAF.SCORE in b.columns:
+        b = b.sort_values(FAF.SCORE, ascending=(sort_by == "FA thấp → cao"), na_position="last", kind="stable")
     elif sort_by in ("Vốn hóa lớn → nhỏ", "Vốn hóa nhỏ → lớn") and _CAP_COL in b.columns:
         b = b.sort_values(_CAP_COL, ascending=(sort_by == "Vốn hóa nhỏ → lớn"), na_position="last", kind="stable")
     elif sort_by in ("Gần MA50(M) nhất", "Cách MA50(M) cao → thấp") and _PRICE_MA_DISTANCE in b.columns:
@@ -1502,7 +1515,7 @@ def kq_stat_card(label: str, value, sub: str, up: bool = False) -> str:
 
 def kq_table(b: pd.DataFrame):
     """Bảng dữ liệu thật từ kết quả lọc; cột nào dự án không có thì bỏ qua, ô thiếu hiện —."""
-    names = {"Mã": "Mã CK", "Giá": "Giá", "Chg_%": "Thay đổi (%)", _CAP_COL: _CAP_COL, _CAP_GROUP_COL: _CAP_GROUP_COL, "RS vs VNI": "RS",
+    names = {"Mã": "Mã CK", "Giá": "Giá", "Chg_%": "Thay đổi (%)", _CAP_COL: _CAP_COL, _CAP_GROUP_COL: _CAP_GROUP_COL, **{c: c for c in FAF.COLS}, "RS vs VNI": "RS",
              "MA10": "MA10(D)", "MA100": "MA100(D)",
              **{label: label for label, _, _, _ in _PRICE_MA_RULES}, _PRICE_MA_DISTANCE: _PRICE_MA_DISTANCE,
              "Trend_NganHan": "Ngắn hạn", "Trend_TrungHan": "Trung hạn", "Trend_DaiHan": "Dài hạn"}
@@ -1512,6 +1525,8 @@ def kq_table(b: pd.DataFrame):
         t[c] = t[c].map({"TĂNG": "Tăng", "GIẢM": "Giảm", "LẪN LỘN": "Lẫn lộn"}).fillna("Chưa đủ dữ liệu")
     fmt = {c: "{:,.2f}" for c in ("Giá", "MA10(D)", "MA100(D)", *(r[0] for r in _PRICE_MA_RULES)) if c in t.columns}
     if _CAP_COL in t.columns: fmt[_CAP_COL] = "{:,.0f}"
+    for c in (FAF.SCORE, FAF.PARTIAL):
+        if c in t.columns: fmt[c] = "{:.2f}"
     if _PRICE_MA_DISTANCE in t.columns: fmt[_PRICE_MA_DISTANCE] = "{:+.2f}%"
     if "Thay đổi (%)" in t.columns: fmt["Thay đổi (%)"] = "{:+.2f}%"
     if "RS" in t.columns: fmt["RS"] = "{:.2f}"
@@ -1565,6 +1580,8 @@ def page_filter():
                "Các mã đáp ứng điều kiện sẽ hiển thị thành từng thẻ ở phần Kết quả lọc bên dưới.")
     _p = filter_panel()
     _ma_data = _cap_values(_price_ma_values(res_df, frames))
+    _ma_data = FAF.enrich(_ma_data, frames["D"], _wb_meta_maps(WY_KEY)[1], latest_date, WY_KEY, st, VP)
+    st.caption("FA: xếp loại lọc riêng theo ngưỡng 80/65/50/30; điểm tham khảo /100 được dùng và ghi rõ. Điểm tài chính /85 hiển thị riêng, không lọc hoặc sắp xếp chung.")
     _note = fund_filter_note(_ma_data, _p)
     if _note:
         st.caption(_note)
@@ -1697,6 +1714,14 @@ def page_filter():
                         _filter_card_body(code, industry, vn30_badge, cap_text, pb_text, roe_text, chips_html, strat_html, div_html, mtf_html) + '</div>')
                 with st.container(border=True):
                     st.markdown(_opportunity_card_html(html), unsafe_allow_html=True)
+                    _fa = r.get(FAF.SCORE)
+                    _fa85 = r.get(FAF.PARTIAL)
+                    if pd.notna(_fa):
+                        st.caption(f"FA: {float(_fa):.2f}/100 · {r.get(FAF.GRADE)} · {r.get(FAF.STATUS)}")
+                    elif pd.notna(_fa85):
+                        st.caption(f"FA tài chính: {float(_fa85):.2f}/85 · {r.get(FAF.STATUS)}")
+                    else:
+                        st.caption(f"FA: {r.get(FAF.STATUS, 'Chưa đánh giá')}")
                     _opportunity_score_panel(code, f"opp_filter_{code}")
                     if st.button("📊 Xem biểu đồ", key=f"chart_{code}", use_container_width=True):
                         st.session_state["selected_code"] = code
