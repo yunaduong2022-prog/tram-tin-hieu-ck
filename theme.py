@@ -33,8 +33,17 @@ LIGHT = {
 PALETTE = DARK
 
 
+# MIN_GLOBAL_UI_281: native theme source
 def mode() -> str:
-    return st.session_state.get("min_theme_mode", "dark") if st.session_state.get("min_theme_mode", "dark") in ("dark", "light") else "dark"
+    """Native Streamlit theme is authoritative; CSS is not a theme selector."""
+    try:
+        reported = st.context.theme.type
+    except (AttributeError, KeyError, TypeError):
+        reported = None
+    if reported in ("dark", "light"):
+        st.session_state["_min_native_theme_last"] = reported
+        return reported
+    return st.session_state.get("_min_native_theme_last", "dark") if st.session_state.get("_min_native_theme_last") in ("dark", "light") else "dark"
 
 
 def is_dark() -> bool:
@@ -46,16 +55,9 @@ def palette() -> dict:
 
 
 def toggle(container=None):
-    """Chọn Sáng/Tối; không tự ghi cookie để giữ mặc định tối khi mở phiên mới."""
+    """Switch via Streamlit's native menu; this button reruns to sync custom UI."""
     target = container if container is not None else st
-    choice = target.segmented_control(
-        "Giao diện", ["dark", "light"],
-        key="min_theme_mode", default="dark",
-        format_func=lambda item: "🌙 Tối" if item == "dark" else "☀️ Sáng",
-        label_visibility="collapsed",
-    )
-    if choice is None:
-        st.session_state["min_theme_mode"] = "dark"
+    target.button("↻ Đồng bộ Sáng/Tối", key="min281_theme_sync", help="Đổi giao diện trong menu ⋮ góc trên bên phải (Light/Sáng hoặc Dark/Tối). Nếu biểu đồ hay giao diện tùy chỉnh chưa đổi, nhấn nút này để đồng bộ.", use_container_width=True)
 
 
 def plotly_template() -> str:
@@ -150,7 +152,7 @@ FINANCE_LIGHT_CSS = '''
 .stApp [data-testid="stTabs"] button[aria-selected="false"]{color:#4E685A!important}
 .stApp [data-testid="stMetric"]{background:#F7FAF7;border:1px solid #D5E1D9;border-radius:12px;padding:10px 13px}
 .stApp [data-testid="stDataFrame"]{border:1px solid #90B0A0!important;border-radius:11px;overflow:hidden}
-/* Native dataframes keep Streamlit's dark canvas: intentional terminal inset. */
+/* Native dataframes use the selected Streamlit theme. */
 .stApp [data-testid="stExpander"]{background:#F4F8F4!important;border-color:#CCDBD0!important}
 .stApp [data-testid="stAlert"]{background:#E7F0E9!important;border:1px solid #C6D9CB!important}
 /* Brand title shown above the sector terminal uses static light text by default. */
@@ -171,7 +173,7 @@ _GLOBAL_UI_280_LIGHT = ':root{--min280-field:#F5F9F6;--min280-border:#B6C9BF;--m
 _GLOBAL_UI_280_DARK = ':root{--min280-field:#252E3E;--min280-border:#303B4D;--min280-border-strong:#8494A8;--min280-text:#E6EDF5;--min280-muted:#A7B5C9;--min280-selected:#08785E;}'
 
 def inject():
-    """CSS theo phiên Streamlit; config.toml vẫn để dark làm mặc định."""
+    """CSS theo phiên Streamlit; config.toml cung cấp theme Sáng/Tối gốc."""
     p = palette()
     vars_ = ";".join(f"--{k}:{v}" for k, v in p.items())
     scheme = "dark" if is_dark() else "light"
@@ -208,5 +210,6 @@ def inject():
         css += '\n/* MIN_DARK_FINANCE_CHIP_V6: dark-only selected tags. */\n:root[color-scheme="dark"] [data-baseweb="tag"],\n.stApp [data-baseweb="tag"],\n.stApp [data-baseweb="select"] [data-baseweb="tag"],\n.stApp [data-testid="stMultiSelect"] [data-testid="stMultiSelectTag"],\n.stApp [data-testid="stMultiselect"] [data-testid="stMultiSelectTag"],\n.stApp .stMultiSelect [data-baseweb="tag"],\n.stApp [data-testid="stMultiSelect"] span[data-baseweb="tag"] {\n background: #3B556B !important; background-color: #3B556B !important;\n color: #EAF2F7 !important; border: 1px solid #4E6A82 !important;\n}\n.stApp [data-baseweb="tag"]:hover,\n.stApp [data-testid="stMultiSelectTag"]:hover {background:#466279!important;}\n.stApp [data-baseweb="tag"] span,\n.stApp [data-baseweb="tag"] svg,\n.stApp [data-testid="stMultiSelectTag"] span,\n.stApp [data-testid="stMultiSelectTag"] svg {color:#EAF2F7!important;}\n.stApp [data-baseweb="tag"] [role="button"]:hover {background:rgba(255,255,255,.08)!important;}\n'
     else:
         css += FINANCE_LIGHT_CSS
-    css += (_GLOBAL_UI_280_DARK if is_dark() else _GLOBAL_UI_280_LIGHT) + _GLOBAL_UI_280_COMMON + _GLOBAL_UI_280_WIDGETS
+    css += (_GLOBAL_UI_280_DARK if is_dark() else _GLOBAL_UI_280_LIGHT) + _GLOBAL_UI_280_COMMON
+    css += '\n/* MIN_GLOBAL_UI_281: native controls own their fill and checked states. */\n.stApp:not(:has(.st-key-min-screener27)) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:3rem!important;}\nhtml body .stApp [data-testid="stCaptionContainer"],html body .stApp [data-testid="stCaptionContainer"] p{color:var(--muted)!important;opacity:1!important;}\nhtml body .stApp [data-testid="stCaptionContainer"] p{font-size:13px;line-height:1.45;}\nhtml body .stApp [data-testid="stSelectbox"] [data-baseweb="select"] > div{border-color:var(--line)!important;}\nhtml body .stApp [data-testid="stPopover"] > button,html body .stApp [data-testid="stDownloadButton"] button{color:var(--txt)!important;background:var(--card2)!important;border:1px solid var(--line)!important;}\nhtml body .stApp [data-testid="stPopover"] > button :is(p,span,svg),html body .stApp [data-testid="stDownloadButton"] button :is(p,span,svg){color:inherit!important;}\nhtml body .stApp [data-testid="stPopover"] > button:hover,html body .stApp [data-testid="stDownloadButton"] button:hover{border-color:var(--accent)!important;}\n'
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)

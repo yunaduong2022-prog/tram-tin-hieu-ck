@@ -9,6 +9,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+import theme as _min_chart_theme  # MIN_CHART_UI_281: template only
 from stock_proprietary_tab import _eod_for_code, _merge_price
 
 DATA=Path('data/foreign_stock_flow.csv')
@@ -46,7 +47,7 @@ def _bar_chart(frame):
     fig=go.Figure(go.Bar(x=d.date,y=net,name='Khối ngoại ròng (tỷ)',
         marker_color=['#26B788' if x>=0 else '#E15B6A' for x in net]))
     fig.add_hline(y=0,line_color='rgba(180,190,190,.4)',line_width=1)
-    fig.update_layout(template='plotly_dark',height=330,paper_bgcolor='rgba(0,0,0,0)',
+    fig.update_layout(template=_min_chart_theme.plotly_template(),height=330,paper_bgcolor='rgba(0,0,0,0)',
         plot_bgcolor='rgba(0,0,0,0)',margin=dict(l=5,r=5,t=15,b=5),
         xaxis_title=None,yaxis_title='Tỷ đồng',showlegend=False,hovermode='x unified')
     return fig
@@ -62,7 +63,7 @@ def _compare_chart(frame):
         marker_color=['#26B788' if v>=0 else '#E15B6A' for v in net]))
     fig.add_trace(go.Scatter(x=prices.date,y=prices.price,mode='lines+markers',
         name='Giá EOD (nghìn)',yaxis='y2',line=dict(color='#F5BF63')))
-    fig.update_layout(template='plotly_dark',height=315,paper_bgcolor='rgba(0,0,0,0)',
+    fig.update_layout(template=_min_chart_theme.plotly_template(),height=315,paper_bgcolor='rgba(0,0,0,0)',
         plot_bgcolor='rgba(0,0,0,0)',margin=dict(l=5,r=5,t=15,b=6),
         yaxis=dict(title='Tỷ đồng'),yaxis2=dict(title='Giá (nghìn)',overlaying='y',side='right'),
         legend=dict(orientation='h',y=1.12),hovermode='x unified')

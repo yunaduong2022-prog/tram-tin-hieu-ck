@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+import theme as _min_chart_theme  # MIN_CHART_UI_281: template only
 
 PATH=Path('data/proprietary_flow.csv')
 
@@ -66,7 +67,7 @@ def _bar(d):
     fig=go.Figure()
     fig.add_trace(go.Bar(x=d['date'],y=y,marker_color=['#25b98a' if n>=0 else '#e15a68' for n in y],name='Ròng (tỷ VNĐ)'))
     fig.add_hline(y=0,line_color='rgba(175,182,191,.55)',line_width=1)
-    fig.update_layout(template='plotly_dark',height=275,
+    fig.update_layout(template=_min_chart_theme.plotly_template(),height=275,
                       margin=dict(l=5,r=5,t=8,b=10),paper_bgcolor='rgba(0,0,0,0)',
                       plot_bgcolor='rgba(0,0,0,0)',xaxis_title=None,
                       yaxis_title='Tỷ VNĐ',showlegend=False)
@@ -114,7 +115,7 @@ def render_detail(code,eod=None):
                                  marker_color=['#25b98a' if x>=0 else '#e15a68' for x in q['net_val']]))
             fig.add_trace(go.Scatter(x=chart['date'],y=chart['price'],mode='lines+markers',
                                      yaxis='y2',name='Giá EOD (nghìn)'))
-            fig.update_layout(template='plotly_dark',height=300,paper_bgcolor='rgba(0,0,0,0)',
+            fig.update_layout(template=_min_chart_theme.plotly_template(),height=300,paper_bgcolor='rgba(0,0,0,0)',
                               plot_bgcolor='rgba(0,0,0,0)',margin=dict(l=10,r=10,t=10,b=15),
                               yaxis=dict(title='Ròng (tỷ)'),yaxis2=dict(title='Giá EOD (nghìn)',overlaying='y',side='right'))
             st.markdown('**So sánh dòng tiền tự doanh với giá EOD**')

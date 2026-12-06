@@ -10,6 +10,7 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
+import theme as _min_chart_theme  # MIN_CHART_UI_281: template only
 import hourly_native_1h as NH
 
 EOD_COLS = ('Ngày', 'Giá mở cửa', 'Giá cao nhất', 'Giá thấp nhất', 'Giá đóng cửa', 'Khối lượng khớp lệnh')
@@ -94,7 +95,7 @@ def make_candle(d):
         increasing_line_color='#089981', decreasing_line_color='#F23645'), row=1, col=1)
     fig.add_trace(go.Bar(x=x, y=d['Khối lượng khớp lệnh'], name='Khối lượng',
                          marker_color='#b48329', opacity=.65), row=2, col=1)
-    fig.update_layout(template='plotly_dark', height=340,
+    fig.update_layout(template=_min_chart_theme.plotly_template(), height=340,
         margin=dict(l=8, r=8, t=10, b=15),
         paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
         showlegend=False, xaxis_rangeslider_visible=False)
@@ -207,7 +208,7 @@ def render_profile(g, code, fund):
                 st.caption(f'{last["date"]:%d/%m/%Y} · {text_value(last["source_scope"])}; không đại diện toàn thị trường')
                 if len(foreign)>1:
                     st.plotly_chart(go.Figure(go.Bar(x=foreign['date'],y=foreign['net_ty'],marker_color='#1eac85'))
-                                    .update_layout(template='plotly_dark',height=165,margin=dict(l=5,r=5,t=0,b=0),
+                                    .update_layout(template=_min_chart_theme.plotly_template(),height=165,margin=dict(l=5,r=5,t=0,b=0),
                                                    paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)'),use_container_width=True)
     with b:
         with st.container(border=True):

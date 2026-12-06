@@ -9,6 +9,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+import theme as _min_chart_theme  # MIN_CHART_UI_281: template only
 
 from proprietary_dashboard import for_code, source_label
 
@@ -69,7 +70,7 @@ def _bar_chart(flows):
         name='Tự doanh ròng (tỷ)'))
     fig.update_xaxes(tickformat='%d/%m',automargin=True)
     fig.add_hline(y=0, line_color='rgba(180,190,190,.45)', line_width=1)
-    fig.update_layout(template='plotly_dark', height=340,
+    fig.update_layout(template=_min_chart_theme.plotly_template(), height=340,
                       paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
                       margin=dict(l=5, r=5, t=12, b=8),
                       xaxis_title=None, yaxis_title='Tỷ đồng', showlegend=False,
@@ -88,7 +89,7 @@ def _compare_chart(flows):
                          marker_color=['#26B788' if n >= 0 else '#E15B6A' for n in net]))
     fig.add_trace(go.Scatter(x=has['date'], y=has['price'], mode='lines+markers',
                              name='Giá EOD (nghìn)', yaxis='y2', line=dict(color='#F5BF63')))
-    fig.update_layout(template='plotly_dark', height=315,
+    fig.update_layout(template=_min_chart_theme.plotly_template(), height=315,
                       paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
                       margin=dict(l=5, r=5, t=12, b=8),
                       yaxis=dict(title='Tỷ đồng'),
