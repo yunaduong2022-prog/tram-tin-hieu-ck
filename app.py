@@ -2085,7 +2085,9 @@ def _fp26_results(_p, quality):
     sc[2].markdown(kq_stat_card("Trung hạn · Tăng", cnt("Trend_TrungHan"), "MA20 > MA50 > MA100", True), unsafe_allow_html=True)
     sc[3].markdown(kq_stat_card("Dài hạn · Tăng", cnt("Trend_DaiHan"), "MA50 > MA100 > MA200", True), unsafe_allow_html=True)
     # Preserve the full applied-filter explanation and quality warnings, without separate large cards.
-    selected = _active_filter_summary(_p)
+    applied_items, filter_warnings, result_items = _active_filter_summary(
+        _p, ss.get("kq_search", ""), _summary_term, KQ_TERMS.get(_summary_term) in f.columns)
+    selected = [*applied_items, *result_items]
     if selected:
         st.caption("Đang lọc: " + " · ".join(selected[:3]) + (f" · +{len(selected)-3} điều kiện" if len(selected)>3 else ""))
     with st.expander("Điều kiện đang lọc" + (f" · {len(quality)+len(notes)} lưu ý dữ liệu" if quality or notes else ""), expanded=False):
