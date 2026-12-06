@@ -174,7 +174,7 @@ _STRETCH_DF = ({"width": "stretch"} if "width" in inspect.signature(st.dataframe
                else {"use_container_width": True})
 TF_LABEL = {"1H": "Giờ (1H)", "D": "Ngày (1D)", "W": "Tuần (1W)", "M": "Tháng (1M)"}
 BARS_SHOWN = {"1H": 180, "D": 200, "W": 156, "M": 120}
-MA_LAYER = "Giá MA (D/W)"                              # lớp chỉ hiện GIÁ TRỊ MA20/MA50 ngày + tuần dưới dòng chỉ số, không vẽ đường
+MA_LAYER = "Giá MA (D/W/M)"                              # lớp chỉ hiện GIÁ TRỊ MA20/MA50 ngày + tuần + tháng dưới dòng chỉ số, không vẽ đường
 CANDLE_UP, CANDLE_DN = "#089981", "#F23645"      # màu nến tăng / giảm (kiểu TradingView), đặt ngay trong app.py nên không phụ thuộc vnindex_view.py
 MA20_COLOR = "#FF4FD8"          # đường MA20 + nhãn giá bên phải: hồng magenta, không trùng Ichimoku (xanh dương / cam / xanh lá nhạt / hồng cam), Supertrend, Hull, EMA, Bollinger, nến. Muốn đổi màu chỉ sửa dòng này
 LAYER_OPTS = ["Dự báo", "Tín hiệu quá khứ", "Dual Ichimoku", "Vùng giá", MA_LAYER, "MA20", "Bollinger",
@@ -3046,18 +3046,31 @@ def _brand_tag() -> str:
             f'<b style="color:#E8C47C">{BR.BRAND.upper()}</b>')
 
 
-def _ma_row_html(code) -> str:
-    """Dòng giá trị MA20(D) · MA20(W) · MA50(D) · MA50(W): lấy MA cuối của khung Ngày / Tuần (tính trên toàn lịch sử, nến tuần cuối là tuần đang chạy)."""
+def _ma_row_html(code, split=False) -> str:
+    """MA20/MA50 ngày, tuần, tháng từ toàn lịch sử; gồm nến kỳ đang chạy."""
     parts = []
     for col, tf_, nm, color in (("MA20", "D", "MA20(D)", "#F5A623"), ("MA20", "W", "MA20(W)", "#FF7A1A"),
-                                ("MA50", "D", "MA50(D)", "#3B82F6"), ("MA50", "W", "MA50(W)", "#A78BFA")):
+                                ("MA20", "M", "MA20(M)", "#E0B565"),
+                                ("MA50", "D", "MA50(D)", "#3B82F6"), ("MA50", "W", "MA50(W)", "#A78BFA"),
+                                ("MA50", "M", "MA50(M)", "#D946EF")):
+        v = float("nan")
         try:
             f_ = frames[tf_]
-            v = pd.to_numeric(f_.loc[f_["Mã"] == code, col], errors="coerce").iloc[-1]
+            if tf_ == "M":
+                n = int(col[2:])
+                rows = f_.loc[f_["Mã"] == code, ["Ngày", col]].sort_values("Ngày").tail(n)
+                months = [d.year * 12 + d.month for d in pd.to_datetime(rows["Ngày"], errors="raise")]
+                # Không tính MA qua tháng bị thiếu hoặc tháng trùng lặp.
+                if len(months) == n and all(b - a == 1 for a, b in zip(months, months[1:])):
+                    v = pd.to_numeric(rows[col], errors="coerce").iloc[-1]
+            else:
+                v = pd.to_numeric(f_.loc[f_["Mã"] == code, col], errors="coerce").iloc[-1]
         except Exception:  # noqa: BLE001
             v = float("nan")
-        parts.append(f'<span style="color:{color}">{nm}</span> <b style="color:{TH.palette()["txt"]}">{"-" if pd.isna(v) else f"{v:,.2f}"}</b>')
-    return "&nbsp;&nbsp;&nbsp;".join(parts)
+        value = "-" if pd.isna(v) or not float("-inf") < v < float("inf") else f"{v:,.2f}"
+        parts.append(f'<span style="color:{color}">{nm}</span>&nbsp;<b style="color:{TH.palette()["txt"]}">{value}</b>')
+    sep = " &nbsp; "
+    return sep.join(parts[:3]) + "<br>" + sep.join(parts[3:]) if split else sep.join(parts)
 
 
 def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag="pan", name_suffix="",
@@ -3383,13 +3396,13 @@ def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag=
         # Chồng từ dưới lên: chỉ số -> O/H/L/C (70) -> tên công ty (86, mỗi dòng 27px) -> dòng thương hiệu
         # Mã chưa có tên công ty (vd. mã mới thêm): vẫn chừa chỗ cho 1 dòng tên, nếu không dòng thương hiệu tụt xuống đè lên mã và giá
         brand_y = 86 + NAME_LH * max(1, len(name_lines)) + 4
-        _ma_row = _ma_row_html(code) if MA_LAYER in layers else ""
+        _ma_row = _ma_row_html(code, split=hdr_right) if MA_LAYER in layers else ""
         if _ma_row and a.get("ma_values_source") == "EOD":
-            _ma_row = '<span style="color:#8fa1b8">MA D/W · EOD</span>&nbsp;&nbsp;' + _ma_row
+            _ma_row = '<span style="color:#8fa1b8">MA D/W/M · EOD</span>&nbsp;&nbsp;' + _ma_row
         # Dòng MA nằm sát mép trên biểu đồ; cụm chỉ số phía trên được nâng lên đúng bằng chiều cao các dòng ghi chú dưới chỉ số (TOP n NGÀNH...),
         # nên mã không có ghi chú thì dòng MA nằm sát ngay dưới hàng chỉ số, không chừa khoảng trống thừa.
         _sub_lines = max([sum(len(textwrap.wrap(_l, 34)) or 1 for _l in str(m_["sub"]).split("\n")) for m_ in others if m_.get("sub")] or [0])
-        _ex = 13 * _sub_lines if _ma_row else 0
+        _ex = (13 * _sub_lines + (16 if "<br>" in _ma_row else 0)) if _ma_row else 0
         top = brand_y + 32 + _ex + (0 if hide_legend else 60)       # lề trên = phần đầu biểu đồ (+ dòng chú giải các đường nếu hiện)
         # Vùng vẽ (nến + các khung chỉ báo) = chiều cao nền - 240 như trước, cộng thêm HDR_GAIN px nhờ phần chữ đầu biểu đồ đã thu nhỏ;
         # chiều cao tổng của hình = vùng vẽ + lề trên + lề dưới, nên vùng vẽ luôn cao hơn trước dù tên công ty xuống dòng hay không.
