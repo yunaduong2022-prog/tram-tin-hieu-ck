@@ -1516,7 +1516,7 @@ def kq_stat_card(label: str, value, sub: str, up: bool = False) -> str:
 # MIN_KQ_MA_VISIBILITY_V2
 def kq_table(b: pd.DataFrame, show_ma: bool = False):
     """Bảng kết quả: khoảng cách MA50 tháng luôn hiện; các cột MA chỉ hiện khi yêu cầu, không sửa dữ liệu lọc."""
-    names = {"Mã": "Mã CK", "Giá": "Giá", "Chg_%": "Thay đổi (%)", _PRICE_MA_DISTANCE: _PRICE_MA_DISTANCE, _CAP_COL: _CAP_COL, _CAP_GROUP_COL: _CAP_GROUP_COL, **{c: c for c in FAF.COLS}, "RS vs VNI": "RS",
+    names = {"Mã": "Mã CK", "Giá": "Giá", "Chg_%": "Thay đổi (%)", _PRICE_MA_DISTANCE: _PRICE_MA_DISTANCE, _CAP_COL: _CAP_COL, _CAP_GROUP_COL: _CAP_GROUP_COL, **{c: c for c in FAF.COLS if c != FAF.PARTIAL}, "RS vs VNI": "RS",
              "Trend_NganHan": "Ngắn hạn", "Trend_TrungHan": "Trung hạn", "Trend_DaiHan": "Dài hạn"}
     if show_ma:
         names.update({"MA10": "MA10(D)", "MA20(D)": "MA20(D)", "MA50(D)": "MA50(D)",
