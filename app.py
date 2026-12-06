@@ -2017,6 +2017,27 @@ def _fp287_heatmap(b):
         + "".join(tiles) + '</div>', unsafe_allow_html=True)
 
 
+# MIN_GLOBAL_UI_288: advanced stock heatmap
+def _fp288_view(b, market=False):
+    import advanced_heatmap as HM
+    key = "min288_market" if market else "min288_screener"
+    if market:
+        st.subheader("Bản đồ nhiệt cổ phiếu · EOD")
+        st.caption("Phạm vi: rổ cổ phiếu đủ điều kiện của bộ quét, không phải toàn bộ mã niêm yết.")
+    else:
+        scope = st.segmented_control("Phạm vi bản đồ", ["Kết quả lọc", "Toàn bộ mã đủ điều kiện"],
+                                     default="Kết quả lọc", key=key + "_scope") or "Kết quả lọc"
+        if scope == "Toàn bộ mã đủ điều kiện":
+            b = res_df
+            st.caption("Chỉ mở rộng bản đồ nhiệt; bộ lọc, thống kê và CSV phía trên vẫn theo kết quả đã áp dụng.")
+        else:
+            st.caption("Chỉ hiển thị mã trong kết quả lọc, tìm kiếm và khung thời hạn hiện tại.")
+    caps, funds = _wb_meta_maps(WY_KEY)
+    rows = HM.prepare(b.to_dict("records"), latest_df.to_dict("records"), caps, funds, WL.GROUPS,
+                      PC.display, fa_key=FAF.SCORE)
+    HM.render(rows, TH.is_dark(), key, "Treemap" if market else "Nhóm ngành", _cap_open)
+
+
 def _fp26_extra_view(b, p, mode):
     """Read-only views of the same filtered and searched result set."""
     if mode == "Cơ bản":
@@ -2033,7 +2054,7 @@ def _fp26_extra_view(b, p, mode):
         st.caption(f"Thống kê trên {len(b)} mã đang hiển thị, không phải toàn thị trường.")
         st.dataframe(pd.DataFrame(rows), hide_index=True, **_STRETCH_DF)
     elif mode == "Bản đồ nhiệt":
-        _fp287_heatmap(b)
+        _fp288_view(b)
 
 
 # MIN_FILTER_UI_27: only presentation and session-local layout preferences.
@@ -5088,7 +5109,7 @@ def _route_inner():
             _buy_n = int(_buy_overview["Mã"].nunique()) if "Mã" in _buy_overview else len(_buy_overview)
         except Exception:
             _buy_n, _wait_n = None, None
-        return MO.render(raw, DATA_KEY, buy_n=_buy_n, wait_n=_wait_n)
+        return MO.render(raw, DATA_KEY, buy_n=_buy_n, wait_n=_wait_n, stock_heatmap=lambda: _fp288_view(res_df, market=True))
     if main == "Thị trường" and sub == "Góc nhìn thị trường":
         return MV.render()
     if main == "Thị trường" and sub == "Nhận định VNINDEX":

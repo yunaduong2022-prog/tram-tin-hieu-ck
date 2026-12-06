@@ -234,7 +234,7 @@ def _with_confirmed_index(daily: pd.DataFrame, raw: pd.DataFrame) -> tuple[pd.Da
     except (OSError, KeyError, ValueError, TypeError, pd.errors.ParserError):
         return result, "EOD fallback"
 
-def render(raw, data_key: str, buy_n: int | None = None, wait_n: int | None = None):
+def render(raw, data_key: str, buy_n: int | None = None, wait_n: int | None = None, stock_heatmap=None):
     st.markdown(CSS, unsafe_allow_html=True)
     st.title("🧭 Tổng quan thị trường")
     st.caption("Mở app là biết ngay thị trường đang thế nào. Nhãn tính theo quy tắc ghi ngay trên từng thẻ; "
@@ -289,6 +289,9 @@ def render(raw, data_key: str, buy_n: int | None = None, wait_n: int | None = No
         st.caption(f"Danh sách dẫn dắt / suy yếu chỉ xét ngành có từ {MIN_SECTOR_STOCKS} mã có dữ liệu trở lên.")
         if st.button("Xem chi tiết Nhóm ngành →", key="ov_go_sector"):
             NAV.goto("Thị trường", "Nhóm ngành")
+
+    if stock_heatmap is not None:
+        stock_heatmap()
 
     # ---- số cổ phiếu đang phát tín hiệu
     st.markdown('<div class="ov-h">Cổ phiếu đang phát tín hiệu</div>', unsafe_allow_html=True)
