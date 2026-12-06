@@ -1513,12 +1513,16 @@ def kq_stat_card(label: str, value, sub: str, up: bool = False) -> str:
             f'<div class="kq-v{" up" if up else ""}">{value}</div><div class="kq-s">{htmllib.escape(sub)}</div></div>')
 
 
-def kq_table(b: pd.DataFrame):
-    """Bảng dữ liệu thật từ kết quả lọc; cột nào dự án không có thì bỏ qua, ô thiếu hiện —."""
-    names = {"Mã": "Mã CK", "Giá": "Giá", "Chg_%": "Thay đổi (%)", _CAP_COL: _CAP_COL, _CAP_GROUP_COL: _CAP_GROUP_COL, **{c: c for c in FAF.COLS}, "RS vs VNI": "RS",
-             "MA10": "MA10(D)", "MA100": "MA100(D)",
-             **{label: label for label, _, _, _ in _PRICE_MA_RULES}, _PRICE_MA_DISTANCE: _PRICE_MA_DISTANCE,
+# MIN_KQ_MA_VISIBILITY_V2
+def kq_table(b: pd.DataFrame, show_ma: bool = False):
+    """Bảng kết quả: khoảng cách MA50 tháng luôn hiện; các cột MA chỉ hiện khi yêu cầu, không sửa dữ liệu lọc."""
+    names = {"Mã": "Mã CK", "Giá": "Giá", "Chg_%": "Thay đổi (%)", _PRICE_MA_DISTANCE: _PRICE_MA_DISTANCE, _CAP_COL: _CAP_COL, _CAP_GROUP_COL: _CAP_GROUP_COL, **{c: c for c in FAF.COLS}, "RS vs VNI": "RS",
              "Trend_NganHan": "Ngắn hạn", "Trend_TrungHan": "Trung hạn", "Trend_DaiHan": "Dài hạn"}
+    if show_ma:
+        names.update({"MA10": "MA10(D)", "MA20(D)": "MA20(D)", "MA50(D)": "MA50(D)",
+                      "MA100": "MA100(D)", "MA200(D)": "MA200(D)",
+                      "MA20(W)": "MA20(W)", "MA50(W)": "MA50(W)",
+                      "MA20(M)": "MA20(M)", "MA50(M)": "MA50(M)"})
     t = PC.display_frame(b)[[c for c in names if c in b.columns]].rename(columns=names).copy()
     trend_cols = [c for c in ("Ngắn hạn", "Trung hạn", "Dài hạn") if c in t.columns]
     for c in trend_cols:
@@ -1721,7 +1725,9 @@ def page_filter():
         return
     page_df = b.iloc[lo:hi]
     if view == "Bảng":
-        st.dataframe(kq_table(page_df), hide_index=True, use_container_width=True)
+        show_ma = st.toggle("Xem thêm MA", value=False, key="kq_show_ma",
+                            help="Hiện các cột MA ngày, tuần, tháng ở cuối bảng. % so MA50(M) luôn hiển thị. Không thay đổi điều kiện lọc.")
+        st.dataframe(kq_table(page_df, show_ma=show_ma), hide_index=True, use_container_width=True)
         return
     show_mtf = st.toggle("Hiện phân tích đa khung (D · W · M) và chiến lược trong từng thẻ", value=True, key="show_mtf")
     # Vốn hóa / P/B / ROE: dùng CHUNG nguồn với bộ lọc và các trang khác (_wb_meta_maps = stock_metadata + bảng xếp hạng ngành + nhập tay),
