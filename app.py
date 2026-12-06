@@ -57,6 +57,7 @@ import fa_filter as FAF  # MIN_FA_FILTER_V1
 import filter_presets_local as FPL
 import breakout_filter as BO
 import streak_filter as SF
+import reversal_filter as RF
 import backtest_view as BV            # Bộ lọc & Backtest > Backtest chiến lược + số liệu backtest cho thẻ setup
 import xep_hang_nganh as XH
 import nhom_nganh_homnay as NNH          # Thị trường > Nhóm ngành: xếp hạng sức mạnh nhóm ngành hôm nay
@@ -970,7 +971,8 @@ def _personal_filter_choices(all_groups):
             "fp_pos52": ["Tất cả", "Gần Đỉnh 52 tuần (≤ 5%)", "Gần Đáy 52 tuần (≤ 10%)"],
             "fp_cap_mode": [_CAP_ALL, _CAP_GROUP, _CAP_CUSTOM], "kq_term": list(KQ_TERMS), "kq_sort": KQ_SORTS,
             "fp_break_high": BO.OPTIONS, "fp_break_low": BO.OPTIONS,
-            **{f"fp_streak_{side}_mode": SF.OPTIONS for side in SF.SIDES}}
+            **{f"fp_streak_{side}_mode": SF.OPTIONS for side in SF.SIDES},
+            **{f"fp_reverse_{side}_mode": RF.OPTIONS for side in RF.SIDES}}
 
 
 def _personal_filter_panel(all_groups):
@@ -1031,6 +1033,8 @@ def _personal_filter_panel(all_groups):
 _FP_DEFAULTS.update(fp_break_high=BO.OFF, fp_break_low=BO.OFF)
 # MIN_STREAK_FILTER_23
 _FP_DEFAULTS.update(SF.DEFAULTS)
+# MIN_REVERSAL_FILTER_24
+_FP_DEFAULTS.update(RF.DEFAULTS)
 # The applied dictionary and result cache are session-local, never shared across users.
 def _fp21_params(state):
     from copy import deepcopy
@@ -1046,13 +1050,14 @@ def _fp21_params(state):
                 ma_trend=s["fp_ma"], pos52=s["fp_pos52"], groups=s["fp_groups"], wy=s["fp_wy"],
                 flow=s["fp_flow"], search=s["fp_search"].upper(), above200="MA200(D)" in price_ma, price_ma=price_ma,
                 break_high=s["fp_break_high"], break_low=s["fp_break_low"],
-                **{k[3:]: s[k] for k in SF.DEFAULTS})
+                **{k[3:]: s[k] for k in SF.DEFAULTS},
+                **{k[3:]: s[k] for k in RF.DEFAULTS})
 
 
 def _fp21_select_applied(ss, draft, requested=False):
     from copy import deepcopy
     valid = draft["cap_mode"] != _CAP_CUSTOM or _cap_range_valid(draft["cap_min"], draft["cap_max"])
-    valid = valid and SF.valid(draft)
+    valid = valid and SF.valid(draft) and RF.valid(draft)
     if "_fp21_applied" not in ss:
         # Preserve old session selections on first visit; invalid draft cannot replace a valid result.
         ss["_fp21_applied"] = deepcopy(draft if valid else _fp21_params({}))
@@ -1060,7 +1065,7 @@ def _fp21_select_applied(ss, draft, requested=False):
     # Migrate the already-applied snapshot without applying unsubmitted edits.
     for k in ("break_high", "break_low"):
         ss["_fp21_applied"].setdefault(k, BO.OFF)
-    for k,v in SF.PARAM_DEFAULTS.items():
+    for k,v in {**SF.PARAM_DEFAULTS, **RF.PARAM_DEFAULTS}.items():
         ss["_fp21_applied"].setdefault(k,v)
     if requested and valid:
         ss["_fp21_applied"] = deepcopy(draft)
@@ -1142,6 +1147,15 @@ def filter_panel():
             c2.number_input("Số phiên" if mode != "Khoảng" else "Từ phiên", min_value=0, max_value=10000, step=1, key=prefix+"n", disabled=mode==SF.OFF)
             c3.number_input("Đến phiên", min_value=0, max_value=10000, step=1, key=prefix+"end", disabled=mode!="Khoảng")
         st.caption("Từ (≥) gồm cả ngưỡng; Trên (>) không gồm ngưỡng. Chọn cả tăng và giảm = hoặc (OR); kết hợp nhóm điều kiện khác = và (AND).")
+        st.markdown("**Chuỗi phiên trước khi đảo chiều giá**")
+        for side in RF.SIDES:
+            c1, c2, c3 = st.columns([3,1,1], gap="small")
+            prefix = f"fp_reverse_{side}_"
+            mode = c1.selectbox(RF.LABELS[side], RF.OPTIONS, key=prefix+"mode",
+                help="Phiên EOD mới nhất phải đổi hướng so với chuỗi ngay trước đó. Ví dụ tăng 5 phiên rồi giảm hôm nay: tăng trước đó = 5. Phiên đứng giá ngắt chuỗi; thiếu lịch sử không xác định được độ dài chính xác. Từ (≥) gồm ngưỡng, Trên (>) không gồm ngưỡng.")
+            c2.number_input("Số phiên trước đó" if mode != "Khoảng" else "Từ phiên", min_value=1, max_value=10000, step=1, key=prefix+"n", disabled=mode==RF.OFF)
+            c3.number_input("Đến phiên", min_value=1, max_value=10000, step=1, key=prefix+"end", disabled=mode!="Khoảng")
+        st.caption("Chỉ lấy mã vừa đổi hướng giá trong phiên EOD mới nhất. Chọn cả hai chiều = hoặc (OR); kết hợp các nhóm khác = và (AND).")
         _n_adv = sum(ss[k_] != (list(_FP_DEFAULTS[k_]) if isinstance(_FP_DEFAULTS[k_], list) else _FP_DEFAULTS[k_]) for k_ in _FP_ADV)
         with st.expander("⚙️ Nâng cao" + (f" · đang bật {_n_adv}" if _n_adv else ""), expanded=False):
             c1, c2, c3 = st.columns(3)
@@ -1163,7 +1177,7 @@ def filter_panel():
         requested = bool(ss.pop("_fp21_apply_requested", False)) or clicked
         applied, valid = _fp21_select_applied(ss, draft, requested)
         if not valid:
-            status.warning("Khoảng vốn hóa không hợp lệ; giữ nguyên kết quả đã áp dụng." if SF.valid(draft) else "Khoảng số phiên không hợp lệ; giữ nguyên kết quả đã áp dụng.")
+            status.warning("Khoảng vốn hóa không hợp lệ; giữ nguyên kết quả đã áp dụng." if SF.valid(draft) and RF.valid(draft) else "Khoảng số phiên không hợp lệ; giữ nguyên kết quả đã áp dụng.")
         elif draft != applied:
             status.caption("Có thay đổi chưa áp dụng. Nhấn Áp dụng bộ lọc để cập nhật kết quả.")
         else:
@@ -1660,7 +1674,7 @@ def kq_table(b: pd.DataFrame, show_ma: bool = False, full_status: bool = False, 
     """Bảng kết quả: khoảng cách MA50 tháng luôn hiện; các cột MA chỉ hiện khi yêu cầu, không sửa dữ liệu lọc."""
     names = {"Mã": "Mã CK", "Giá": "Giá", "Chg_%": "Thay đổi (%)", _PRICE_MA_DISTANCE: _PRICE_MA_DISTANCE, _CAP_COL: _CAP_COL, _CAP_GROUP_COL: _CAP_GROUP_COL, **{c: c for c in FAF.COLS if c != FAF.PARTIAL}, "RS vs VNI": "RS",
              "Trend_NganHan": "Ngắn hạn", "Trend_TrungHan": "Trung hạn", "Trend_DaiHan": "Dài hạn"}
-    names.update({c:c for c in SF.COLS.values() if c in b.columns})
+    names.update({c:c for c in (*SF.COLS.values(), *RF.COLS.values()) if c in b.columns})
     if show_ma:
         names.update({"MA10": "MA10(D)", "MA20(D)": "MA20(D)", "MA50(D)": "MA50(D)",
                       "MA100": "MA100(D)", "MA200(D)": "MA200(D)",
@@ -1681,7 +1695,7 @@ def kq_table(b: pd.DataFrame, show_ma: bool = False, full_status: bool = False, 
     if _PRICE_MA_DISTANCE in t.columns: fmt[_PRICE_MA_DISTANCE] = "{:+.2f}%"
     if "Thay đổi (%)" in t.columns: fmt["Thay đổi (%)"] = "{:+.2f}%"
     if "RS" in t.columns: fmt["RS"] = "{:.2f}"
-    for c in SF.COLS.values():
+    for c in (*SF.COLS.values(), *RF.COLS.values()):
         if c in t.columns: fmt[c] = "{:.0f}"
     sty = t.style.format(fmt, na_rep="—")
     # MIN_FILTER_TABLE_FINANCE_V1: style display copy, not screener data.
@@ -1782,6 +1796,8 @@ def _active_filter_summary(p, query="", term="Tất cả", term_applied=True):
         items.append(BO.labels(p))
     if SF.active(p):
         items.append(SF.labels(p))
+    if RF.active(p):
+        items.append(RF.labels(p))
     for key, threshold, label, unit in (
         ("min_fa", 0, "Điểm FA", "/100"),
         ("min_score", 0, "Score", "/10"),
@@ -1858,7 +1874,7 @@ def _fp21_result(p):
            datetime.now(timezone(timedelta(hours=7))).date().isoformat(), ss.get("_fp21_revision", 0), repr(p))
     if BO.active(p):
         key += (BO.signature(raw),)  # detect historical revisions, not just newest bar
-    if SF.active(p):
+    if SF.active(p) or RF.active(p):
         key += (SF.signature(raw),)
     cached = ss.get("_fp21_result")
     if cached is not None and cached[0] == key:
@@ -1879,6 +1895,8 @@ def _fp21_result(p):
     if SF.active(p):
         f, streak_notes = SF.apply(f, SF.evaluate(raw, latest_date), p)
         notes.extend(streak_notes)
+    if RF.active(p):
+        f = RF.apply(f, RF.evaluate(raw, latest_date), p)
     f = f.sort_values("Score", ascending=False).drop_duplicates("Mã").reset_index(drop=True)
     ss["_fp21_result"] = (key, f, notes)
     return f, notes
