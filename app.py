@@ -2039,9 +2039,14 @@ def page_filter():
     ss["fp27_layout_memory"] = {key: ss[key] for key in keys if key in ss}
 
 
+# MIN_FILTER_UI_286: FA status last
 def _fp27_column_order(columns, hidden):
-    """Only presentation: keep ticker first, preserve original ordering otherwise."""
-    return (["Mã CK"] if "Mã CK" in columns else []) + [c for c in columns if c != "Mã CK" and c not in hidden]
+    """Keep ticker first and visible FA status last; do not reorder source data."""
+    order = (["Mã CK"] if "Mã CK" in columns else []) + [c for c in columns if c != "Mã CK" and c not in hidden]
+    if "Trạng thái FA" in order:
+        order.remove("Trạng thái FA")
+        order.append("Trạng thái FA")
+    return order
 
 
 def _fp27_reset_columns():

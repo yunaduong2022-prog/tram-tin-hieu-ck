@@ -30,7 +30,8 @@ FILTER_GROUPS = {
     "Danh mục": ["Watchlist", "Cổ phiếu của tôi"],
     "Nghiên cứu & Backtest": ["Lọc tất cả CP", "Bộ lọc Realtime", "Backtest chiến lược"],
 }
-FILTER_DEFAULT = "Tìm cơ hội"
+FILTER_DEFAULT = "Nghiên cứu & Backtest"
+# MIN_NAV_UI_286: default research entry
 
 
 def _filter_group_for_sub(sub):
@@ -108,9 +109,8 @@ def _reset_sub():
         return
     remembered = ss.get("_nav275_last_pages", {}).get(main)
     if main == "Bộ lọc & Backtest":
-        group = _filter_group_for_sub(remembered) if remembered in MENU[main] else FILTER_DEFAULT
-        ss["nav_filter_group"] = group
-        ss["nav_sub"] = remembered if remembered in FILTER_GROUPS[group] else FILTER_GROUPS[group][0]
+        ss["nav_filter_group"] = FILTER_DEFAULT
+        ss["nav_sub"] = FILTER_GROUPS[FILTER_DEFAULT][0]
     else:
         ss["nav_sub"] = remembered if remembered in MENU[main] else (MENU[main] or [None])[0]
 
@@ -123,7 +123,8 @@ def goto(main: str, sub: str | None = None):
     StreamlitWidgetAlreadyInstantiatedError. Ta chỉ ghi "yêu cầu chuyển trang", rồi rerun;
     render_nav() ở đầu lượt sau sẽ áp dụng TRƯỚC khi tạo widget.
     """
-    st.session_state["_nav_pending"] = (main, sub or (MENU[main] or [None])[0])
+    default_sub = FILTER_GROUPS[FILTER_DEFAULT][0] if main == "Bộ lọc & Backtest" else (MENU[main] or [None])[0]
+    st.session_state["_nav_pending"] = (main, sub or default_sub)
     st.rerun()
 
 
@@ -143,7 +144,10 @@ def render_nav():
         st.session_state["nav_main"] = DEFAULT_MAIN
     main_key = st.session_state["nav_main"]
     remembered = st.session_state.get("_nav275_last_pages", {}).get(main_key)
-    st.session_state.setdefault("nav_sub", remembered if remembered in MENU[main_key] else (MENU[main_key] or [None])[0])
+    if main_key == "Bộ lọc & Backtest":
+        st.session_state.setdefault("nav_sub", FILTER_GROUPS[FILTER_DEFAULT][0])
+    else:
+        st.session_state.setdefault("nav_sub", remembered if remembered in MENU[main_key] else (MENU[main_key] or [None])[0])
 
     with st.container(key="mega-nav"):
         main = st.segmented_control("Menu", list(MENU), key="nav_main", label_visibility="collapsed",
