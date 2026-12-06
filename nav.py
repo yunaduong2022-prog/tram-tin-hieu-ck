@@ -38,10 +38,11 @@ def _filter_group_for_sub(sub):
 
 
 def _switch_filter_group():
-    """Callback runs before widgets are recreated on the next Streamlit rerun."""
-    group = st.session_state.get("nav_filter_group", FILTER_DEFAULT)
+    ss = st.session_state
+    group = ss.get("nav_filter_group", FILTER_DEFAULT)
     if group in FILTER_GROUPS:
-        st.session_state["nav_sub"] = FILTER_GROUPS[group][0]
+        remembered = ss.get("_nav275_last_groups", {}).get(group)
+        ss["nav_sub"] = remembered if remembered in FILTER_GROUPS[group] else FILTER_GROUPS[group][0]
 
 
 # Mô tả nội dung từng tab phụ của mục "Thị trường" (hiển thị ở trang chờ cho tới khi có nội dung thật)
@@ -101,18 +102,17 @@ _SCROLL_TOP_JS = """<script>
 
 
 def _reset_sub():
-    main = st.session_state.get("nav_main")
+    ss = st.session_state
+    main = ss.get("nav_main")
     if main not in MENU:
         return
+    remembered = ss.get("_nav275_last_pages", {}).get(main)
     if main == "Bộ lọc & Backtest":
-        # Group first so nav_sub and nav_filter_group never disagree.
-        group = st.session_state.get("nav_filter_group", FILTER_DEFAULT)
-        if group not in FILTER_GROUPS:
-            group = FILTER_DEFAULT
-        st.session_state["nav_filter_group"] = group
-        st.session_state["nav_sub"] = FILTER_GROUPS[group][0]
+        group = _filter_group_for_sub(remembered) if remembered in MENU[main] else FILTER_DEFAULT
+        ss["nav_filter_group"] = group
+        ss["nav_sub"] = remembered if remembered in FILTER_GROUPS[group] else FILTER_GROUPS[group][0]
     else:
-        st.session_state["nav_sub"] = (MENU[main] or [None])[0]
+        ss["nav_sub"] = remembered if remembered in MENU[main] else (MENU[main] or [None])[0]
 
 
 def goto(main: str, sub: str | None = None):
@@ -128,6 +128,7 @@ def goto(main: str, sub: str | None = None):
 
 
 # MIN_NAV_UI_274: two-row filter navigation; same routes
+# MIN_NAV_UI_275: remember route per group in session
 def render_nav():
     st.markdown(DARK_CSS, unsafe_allow_html=True)
     pending = st.session_state.pop("_nav_pending", None)  # áp dụng yêu cầu goto() trước khi tạo widget
@@ -140,7 +141,9 @@ def render_nav():
     st.session_state.setdefault("nav_main", DEFAULT_MAIN)
     if st.session_state.get("nav_main") not in MENU:
         st.session_state["nav_main"] = DEFAULT_MAIN
-    st.session_state.setdefault("nav_sub", (MENU[st.session_state["nav_main"]] or [None])[0])
+    main_key = st.session_state["nav_main"]
+    remembered = st.session_state.get("_nav275_last_pages", {}).get(main_key)
+    st.session_state.setdefault("nav_sub", remembered if remembered in MENU[main_key] else (MENU[main_key] or [None])[0])
 
     with st.container(key="mega-nav"):
         main = st.segmented_control("Menu", list(MENU), key="nav_main", label_visibility="collapsed",
@@ -183,6 +186,13 @@ def render_nav():
                 sub = sub or subs[0]
     if st.session_state.pop("_scroll_top", False):
         components.html(_SCROLL_TOP_JS, height=0)
+    pages = dict(st.session_state.get("_nav275_last_pages", {}))
+    pages[main] = sub
+    st.session_state["_nav275_last_pages"] = pages
+    if main == "Bộ lọc & Backtest" and sub in MENU[main]:
+        groups = dict(st.session_state.get("_nav275_last_groups", {}))
+        groups[_filter_group_for_sub(sub)] = sub
+        st.session_state["_nav275_last_groups"] = groups
     return main, sub
 
 
