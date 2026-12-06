@@ -1966,6 +1966,7 @@ def _fp26_extra_view(b, p, mode):
 
 # MIN_FILTER_UI_27: only presentation and session-local layout preferences.
 # MIN_FILTER_UI_272: presentation only
+# MIN_FILTER_UI_273: presentation only
 def _fp27_css():
     st.markdown('''<style>
     .stApp:has(.st-key-min-screener27) .block-container{padding-top:3.25rem!important;padding-bottom:1rem!important}
@@ -2027,6 +2028,34 @@ def _fp27_css():
       .st-key-min272-toolbar [data-testid="stColumn"]{flex:1 1 140px!important;width:auto!important}
       .st-key-min272-toolbar [data-testid="stColumn"]:has([data-testid="stButtonGroup"]){flex-basis:100%!important;min-width:0!important}
     }
+
+    /* MIN_FILTER_UI_273: compact workspace; no data/logic changes */
+    .stApp:has(.st-key-min-screener27) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:3.1rem!important;padding-bottom:.65rem!important;}
+    .stApp:has(.st-key-min-screener27) [data-testid="stMainBlockContainer"] :is(.stElementContainer,[data-testid="stElementContainer"]):has([data-testid="stMarkdownContainer"] > style):not(:has([data-testid="stMarkdownContainer"] > :not(style))){display:none!important;}
+    .stApp:has(.st-key-min-screener27) [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"],
+    .stApp:has(.st-key-min-screener27) [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlockBorderWrapper"] > [data-testid="stVerticalBlock"]{gap:.3rem!important;}
+    .stApp:has(.st-key-min-screener27) .st-key-min272-brand-row{margin:0!important;gap:.35rem!important;}
+    .stApp:has(.st-key-min-screener27) .st-key-min272-brand-row .brand-hero{min-height:48px!important;padding:4px 10px!important;}
+    .stApp:has(.st-key-min-screener27) .st-key-mega-nav{margin:0!important;padding:0 .3rem!important;}
+    .stApp:has(.st-key-min-screener27) .st-key-mega-nav [data-testid="stVerticalBlock"]{gap:0!important;}
+    .stApp:has(.st-key-min-screener27) .st-key-mega-nav :is(.st-key-nav-filter-groups,.st-key-nav-sub){padding:0 .15rem!important;margin:0!important;}
+    .stApp:has(.st-key-min-screener27) .st-key-mega-nav button{min-height:28px!important;padding:3px 8px!important;line-height:1.2!important;}
+    .stApp:has(.st-key-min-screener27) .st-key-mega-nav [data-testid="stButtonGroup"]{gap:0!important;margin:0!important;}
+    .st-key-min-screener27 [data-testid="stVerticalBlock"]{gap:.45rem!important;}
+    .st-key-min-screener27 .fp272-stats{margin:0 0 6px!important;gap:6px!important;}
+    .st-key-min-screener27 .kq-stat{min-height:58px!important;height:auto!important;}
+    .st-key-min-screener27 .fp272-summary{margin:0 0 8px!important;padding:5px 9px!important;line-height:1.4!important;}
+    .st-key-min-screener27 .st-key-min272-toolbar{margin:0!important;padding:2px 0 0!important;}
+    .st-key-min-screener27 .st-key-min272-toolbar [data-testid="stHorizontalBlock"]{align-items:flex-end!important;gap:.4rem!important;}
+    .st-key-min-screener27-filters [data-testid="stExpander"] summary{min-height:30px!important;padding:6px 9px!important;}
+    .stApp:has(.st-key-min-screener27 .min273-focus-marker) :is(.st-key-min272-brand-row,.st-key-mega-nav,.st-key-min272-eod-caption){display:none!important;}
+    .stApp:has(.st-key-min-screener27 .min273-focus-marker) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:3.1rem!important;}
+    .st-key-min-screener27:has(.min273-focus-marker) .st-key-min-screener27-layout [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:has(.st-key-min-screener27-filters){top:8px!important;}
+    .st-key-min-screener27 :is(.stElementContainer,[data-testid="stElementContainer"]):has(.min273-focus-marker){display:none!important;}
+    @media(max-width:800px){
+      .stApp:has(.st-key-min-screener27) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-left:.6rem!important;padding-right:.6rem!important;}
+      .st-key-min-screener27 .st-key-min272-toolbar [data-testid="stHorizontalBlock"]{align-items:stretch!important;}
+    }
     </style>''', unsafe_allow_html=True)
 
 
@@ -2049,7 +2078,7 @@ def page_filter():
         visible = opt.checkbox("Hiện bộ lọc", value=True, key="fp26_show_controls")
         focus = focus_opt.checkbox("Focus Mode", value=False, key="fp272_focus", help="Ẩn thương hiệu và menu; bỏ chọn để khôi phục.")
         if focus:
-            st.markdown('<style>\n    .stApp:has(.st-key-min-screener27) :is(.st-key-min272-brand-row,.st-key-mega-nav,.st-key-min272-eod-caption){display:none!important}\n    .stApp:has(.st-key-min-screener27) .block-container{padding-top:3rem!important}\n    .st-key-min-screener27-layout [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:has(.st-key-min-screener27-filters){top:8px!important}\n    </style>', unsafe_allow_html=True)
+            st.markdown('<span class="min273-focus-marker" hidden></span>', unsafe_allow_html=True)
         quality = header(compact=True)
         st.markdown(f"<style>{WB.card_css(TH.is_dark())}</style>", unsafe_allow_html=True)
         with st.container(key="min-screener27-layout"):
