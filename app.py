@@ -851,6 +851,88 @@ def _price_ma_missing_note(data, selected):
     return ("Trong rổ hiện tại, số mã thiếu MA (không đạt điều kiện tương ứng): " + " · ".join(missing)) if missing else ""
 
 
+# MIN_CAP_RANGE_FILTER_V1
+_CAP_ALL = "Tất cả vốn hóa"
+_CAP_GROUP = "Theo nhóm vốn hóa"
+_CAP_CUSTOM = "Khoảng tùy chỉnh"
+_CAP_COL = "Vốn hóa (tỷ)"
+_CAP_GROUP_COL = "Nhóm vốn hóa"
+_CAP_BANDS = (
+    ("Siêu lớn", 100000, None),
+    ("Large Cap", 10000, 100000),
+    ("Mid Cap", 1000, 10000),
+    ("Small Cap", 100, 1000),
+    ("Micro Cap", 0, 100),
+)
+_FP_DEFAULTS.update(fp_cap_mode=_CAP_ALL, fp_cap_groups=[], fp_cap_min=1000.0, fp_cap_max=50000.0)
+
+
+def _cap_valid(values):
+    v = pd.to_numeric(values, errors="coerce").astype(float)
+    return v.where(np.isfinite(v) & (v > 0))
+
+
+def _cap_values(data):
+    out = data.copy()
+    out[_CAP_COL] = _cap_valid(_meta_series(out["Mã"], "cap"))
+    out[_CAP_GROUP_COL] = pd.Series("Chưa có dữ liệu", index=out.index, dtype=object)
+    for label, lo, hi in _CAP_BANDS:
+        v = out[_CAP_COL]
+        mask = v.notna() & (v >= lo)
+        if hi is not None:
+            mask &= v < hi
+        out.loc[mask, _CAP_GROUP_COL] = label
+    return out
+
+
+def _cap_active(p):
+    return p.get("cap_mode", _CAP_ALL) != _CAP_ALL or p.get("min_cap", 0) > 0
+
+
+def _filter_cap(data, p):
+    if not _cap_active(p):
+        return data
+    d = data if _CAP_COL in data.columns and _CAP_GROUP_COL in data.columns else _cap_values(data)
+    v = _cap_valid(d[_CAP_COL])
+    ok = v.notna()
+    mode = p.get("cap_mode", _CAP_ALL)
+    if mode == _CAP_GROUP:
+        ok &= d[_CAP_GROUP_COL].isin(p.get("cap_groups", []))
+    elif mode == _CAP_CUSTOM:
+        lo, hi = p.get("cap_min", 0), p.get("cap_max", 0)
+        if not (np.isfinite(lo) and np.isfinite(hi) and 0 <= lo <= hi):
+            return d.iloc[0:0]
+        ok &= (v >= lo) & (v <= hi)
+    elif mode != _CAP_ALL:
+        return d.iloc[0:0]
+    # Tương thích lời gọi cũ; UI mới không bật ngưỡng tối thiểu độc lập.
+    if p.get("min_cap", 0) > 0:
+        ok &= v >= p["min_cap"]
+    return d.loc[ok]
+
+
+def _cap_filter_panel():
+    st.markdown("**Vốn hóa thị trường**")
+    mode = st.radio("Chế độ lọc vốn hóa", [_CAP_ALL, _CAP_GROUP, _CAP_CUSTOM],
+                    key="fp_cap_mode", horizontal=True, label_visibility="collapsed")
+    groups, lo, hi = [], 0.0, 0.0
+    if mode == _CAP_GROUP:
+        groups = st.multiselect("Nhóm vốn hóa", [b[0] for b in _CAP_BANDS], key="fp_cap_groups",
+                                placeholder="Chọn một hoặc nhiều nhóm")
+        st.caption("Đơn vị: tỷ đồng · Siêu lớn ≥ 100.000 · Large 10.000–<100.000 · Mid 1.000–<10.000 · Small 100–<1.000 · Micro <100")
+        if not groups:
+            st.caption("Chưa chọn nhóm; không có mã khớp. Chọn Tất cả vốn hóa để bỏ lọc.")
+    elif mode == _CAP_CUSTOM:
+        c1, c2 = st.columns(2)
+        lo = c1.number_input("Vốn hóa từ (tỷ đồng)", min_value=0.0, step=100.0, format="%.0f", key="fp_cap_min")
+        hi = c2.number_input("Vốn hóa đến (tỷ đồng)", min_value=0.0, step=100.0, format="%.0f", key="fp_cap_max")
+        if lo > hi:
+            st.warning("Khoảng vốn hóa không hợp lệ: mức từ phải nhỏ hơn hoặc bằng mức đến.")
+    if mode != _CAP_ALL:
+        st.caption("Chọn nhiều nhóm = OR; kết hợp với MA và các điều kiện khác = AND. Mã thiếu vốn hóa bị loại khi lọc.")
+    return mode, groups, lo, hi
+
+
 def _fp_apply(preset):
     """Callback nút preset / xóa lọc: đặt lại mọi ô về mặc định rồi áp preset (chạy TRƯỚC khi các ô được vẽ lại)."""
     for k_, v_ in _FP_DEFAULTS.items():
@@ -882,6 +964,7 @@ def filter_panel():
         groups = b1.multiselect("Nhóm ngành", all_groups, placeholder="Tất cả nhóm", key="fp_groups",
                                 help="Một mã thuộc nhiều nhóm sẽ hiện nếu khớp bất kỳ nhóm nào được chọn.")
         search = b2.text_input("Tìm mã", key="fp_search").upper()
+        cap_mode, cap_groups, cap_min, cap_max = _cap_filter_panel()
         st.markdown("**Vị trí giá so với MA**")
         ma_cols = st.columns(3)
         price_ma = []
@@ -892,9 +975,7 @@ def filter_panel():
                     if tf == t and st.checkbox(f"Giá > {label}", key=key):
                         price_ma.append(label)
         st.caption("Chọn nhiều = thỏa tất cả (AND). Thiếu MA tương ứng sẽ bị loại. MA tuần/tháng gồm nến kỳ đang chạy.")
-        e1, e2, e3, e4 = st.columns(4)
-        min_cap = e1.number_input("Vốn hóa tối thiểu (tỷ đồng)", min_value=0.0, step=500.0, format="%.0f", key="fp_cap",
-                                  help="0 = không lọc. Mã chưa có dữ liệu vốn hóa sẽ bị loại khi bật ô này.")
+        e2, e3, e4 = st.columns(3)
         min_roe = e2.number_input("ROE tối thiểu (%)", min_value=0.0, step=1.0, format="%.1f", key="fp_roe",
                                   help="0 = không lọc. Mã chưa có dữ liệu ROE sẽ bị loại khi bật ô này.")
         max_pb = e3.number_input("P/B tối đa", min_value=0.0, step=0.1, format="%.2f", key="fp_pb",
@@ -918,7 +999,7 @@ def filter_panel():
             flow = st.multiselect("Dòng tiền sớm & nén biến động", list(FLOW_OPTS), placeholder="Tất cả", key="fp_flow",
                                   help="Chọn nhiều mục = phải thoả tất cả")
     return dict(alerts=alerts, zones=zones, min_score=min_score, min_rs=min_rs, min_vol=min_vol, min_gtgd=min_gtgd, align=align,
-                min_cap=min_cap, min_roe=min_roe, max_pb=max_pb, min_rr=min_rr, ma_trend=ma_trend, pos52=pos52, groups=groups, wy=wy, flow=flow, search=search, above200="MA200(D)" in price_ma, price_ma=price_ma)
+                min_cap=0.0, cap_mode=cap_mode, cap_groups=cap_groups, cap_min=cap_min, cap_max=cap_max, min_roe=min_roe, max_pb=max_pb, min_rr=min_rr, ma_trend=ma_trend, pos52=pos52, groups=groups, wy=wy, flow=flow, search=search, above200="MA200(D)" in price_ma, price_ma=price_ma)
 
 
 def _meta_series(codes: pd.Series, col: str) -> pd.Series:
@@ -946,7 +1027,12 @@ def fund_filter_note(d: pd.DataFrame, p: dict) -> str:
     """Dòng ghi chú: bao nhiêu mã bị loại vì THIẾU dữ liệu khi bật lọc vốn hóa / ROE / P/B (để không hiểu nhầm là mã không đạt)."""
     codes = d["Mã"].drop_duplicates()
     parts = []
-    for key, col, label in (("min_cap", "cap", "vốn hóa"), ("min_roe", "ROE", "ROE"), ("max_pb", "P/B", "P/B")):
+    if _cap_active(p):
+        cap = d.drop_duplicates("Mã")[_CAP_COL] if _CAP_COL in d.columns else _meta_series(codes, "cap")
+        n_cap = int(_cap_valid(cap).isna().sum())
+        if n_cap:
+            parts.append(f"vốn hóa: {n_cap}/{len(codes)}")
+    for key, col, label in (("min_roe", "ROE", "ROE"), ("max_pb", "P/B", "P/B")):
         if p.get(key, 0) > 0:
             n_ = int(_meta_series(codes, col).isna().sum())
             if n_:
@@ -970,8 +1056,7 @@ def apply_filters(d: pd.DataFrame, p: dict) -> pd.DataFrame:
         f = f[f["Vol/Avg10"].fillna(0) >= p["min_vol"]]
     if p.get("min_gtgd", 0) > 0 and "GTGD20" in f.columns:
         f = f[f["GTGD20"].fillna(0) >= p["min_gtgd"]]
-    if p.get("min_cap", 0) > 0:
-        f = f[_meta_series(f["Mã"], "cap").fillna(0) >= p["min_cap"]]
+    f = _filter_cap(f, p)
     if p.get("min_roe", 0) > 0:
         f = f[_meta_series(f["Mã"], "ROE").fillna(-1e9) >= p["min_roe"]]
     if p.get("max_pb", 0) > 0:
@@ -1334,7 +1419,7 @@ def mtf_block(res: dict, code: str = "", parts: bool = False):
 
 # ------------------------------------------------------------------ KẾT QUẢ LỌC: thống kê · tìm kiếm · lọc thời hạn · sắp xếp · bảng
 KQ_TERMS = {"Tất cả": None, "Ngắn hạn": "Trend_NganHan", "Trung hạn": "Trend_TrungHan", "Dài hạn": "Trend_DaiHan"}
-KQ_SORTS = ["Mã A → Z", "Mã Z → A", "Score cao → thấp", "Gần hỗ trợ nhất", "Gần kháng cự nhất", "Gần MA50(M) nhất", "Cách MA50(M) cao → thấp"]
+KQ_SORTS = ["Mã A → Z", "Mã Z → A", "Score cao → thấp", "Gần hỗ trợ nhất", "Gần kháng cự nhất", "Gần MA50(M) nhất", "Cách MA50(M) cao → thấp", "Vốn hóa lớn → nhỏ", "Vốn hóa nhỏ → lớn"]
 KQ_PER_PAGE = {"Thẻ": 12, "Bảng": 50}
 
 
@@ -1353,6 +1438,8 @@ def kq_apply(a: pd.DataFrame, query: str, term: str, sort_by: str, _frames=None,
         b = b.sort_values("Mã", key=lambda x: x.astype(str).str.upper(), ascending=False)
     elif sort_by == "Score cao → thấp" and "Score" in b.columns:
         b = b.sort_values("Score", ascending=False, kind="stable")
+    elif sort_by in ("Vốn hóa lớn → nhỏ", "Vốn hóa nhỏ → lớn") and _CAP_COL in b.columns:
+        b = b.sort_values(_CAP_COL, ascending=(sort_by == "Vốn hóa nhỏ → lớn"), na_position="last", kind="stable")
     elif sort_by in ("Gần MA50(M) nhất", "Cách MA50(M) cao → thấp") and _PRICE_MA_DISTANCE in b.columns:
         if sort_by == "Gần MA50(M) nhất":
             b = b.sort_values(_PRICE_MA_DISTANCE, key=lambda x: x.abs(), na_position="last", kind="stable")
@@ -1393,7 +1480,7 @@ def kq_stat_card(label: str, value, sub: str, up: bool = False) -> str:
 
 def kq_table(b: pd.DataFrame):
     """Bảng dữ liệu thật từ kết quả lọc; cột nào dự án không có thì bỏ qua, ô thiếu hiện —."""
-    names = {"Mã": "Mã CK", "Giá": "Giá", "Chg_%": "Thay đổi (%)", "RS vs VNI": "RS",
+    names = {"Mã": "Mã CK", "Giá": "Giá", "Chg_%": "Thay đổi (%)", _CAP_COL: _CAP_COL, _CAP_GROUP_COL: _CAP_GROUP_COL, "RS vs VNI": "RS",
              "MA10": "MA10(D)", "MA100": "MA100(D)",
              **{label: label for label, _, _, _ in _PRICE_MA_RULES}, _PRICE_MA_DISTANCE: _PRICE_MA_DISTANCE,
              "Trend_NganHan": "Ngắn hạn", "Trend_TrungHan": "Trung hạn", "Trend_DaiHan": "Dài hạn"}
@@ -1402,6 +1489,7 @@ def kq_table(b: pd.DataFrame):
     for c in trend_cols:
         t[c] = t[c].map({"TĂNG": "Tăng", "GIẢM": "Giảm", "LẪN LỘN": "Lẫn lộn"}).fillna("Chưa đủ dữ liệu")
     fmt = {c: "{:,.2f}" for c in ("Giá", "MA10(D)", "MA100(D)", *(r[0] for r in _PRICE_MA_RULES)) if c in t.columns}
+    if _CAP_COL in t.columns: fmt[_CAP_COL] = "{:,.0f}"
     if _PRICE_MA_DISTANCE in t.columns: fmt[_PRICE_MA_DISTANCE] = "{:+.2f}%"
     if "Thay đổi (%)" in t.columns: fmt["Thay đổi (%)"] = "{:+.2f}%"
     if "RS" in t.columns: fmt["RS"] = "{:.2f}"
@@ -1454,10 +1542,10 @@ def page_filter():
     st.caption("Chọn một bộ lọc nhanh hoặc tự chỉnh các ô bên dưới (mục Nâng cao có thêm điều kiện Cảnh báo, Zone, MA, Wyckoff, Dòng tiền). "
                "Các mã đáp ứng điều kiện sẽ hiển thị thành từng thẻ ở phần Kết quả lọc bên dưới.")
     _p = filter_panel()
-    _note = fund_filter_note(res_df, _p)
+    _ma_data = _cap_values(_price_ma_values(res_df, frames))
+    _note = fund_filter_note(_ma_data, _p)
     if _note:
         st.caption(_note)
-    _ma_data = _price_ma_values(res_df, frames)
     _ma_note = _price_ma_missing_note(_ma_data, _p["price_ma"])
     if _ma_note:
         st.caption(_ma_note)
