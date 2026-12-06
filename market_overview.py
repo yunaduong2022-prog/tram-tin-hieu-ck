@@ -184,7 +184,12 @@ def _cards_html(trend, breadth, liq, risk, fx) -> list[str]:
 
 def _tile(name: str, rs: float, n: int) -> str:
     a = min(0.14 + abs(rs) / 12 * 0.5, 0.64)
-    rgb = "22,163,74" if rs > 0 else "220,38,38" if rs < 0 else "128,139,151"
+    # MIN_GLOBAL_UI_285: RS tile theme-specific colors
+    from theme import is_dark
+    if is_dark():
+        rgb = "45,212,167" if rs > 0 else "255,107,129" if rs < 0 else "128,139,151"
+    else:
+        rgb = "22,163,74" if rs > 0 else "224,84,108" if rs < 0 else "128,139,151"
     bg = f"rgba({rgb},{a:.2f})"
     return f'<div class="ov-tile" style="background:{bg}"><b>{html.escape(name)}</b><span>{rs:+.1f} điểm · {n} mã</span></div>'
 
