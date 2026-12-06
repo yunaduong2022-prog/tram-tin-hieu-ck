@@ -4,6 +4,7 @@ OFF = "Không lọc"
 OPTIONS = [OFF, *PERIODS]
 FIELDS = ("fp_break_high", "fp_break_low")
 COLS = ["Mã", "Ngày", "Giá cao nhất", "Giá thấp nhất", "Giá đóng cửa"]
+LEVEL_COLS = {"high": "Đỉnh kỳ trước", "low": "Đáy kỳ trước"}
 
 def active(p):
     return p.get('break_high', OFF) != OFF or p.get('break_low', OFF) != OFF
@@ -28,7 +29,7 @@ def evaluate(raw, latest, high=OFF, low=OFF):
     import pandas as pd
     import numpy as np
     rules = {k: PERIODS[v] for k,v in [('high', high),('low', low)] if v != OFF}
-    result = {k: {'matched': set(), 'valid': set()} for k in rules}
+    result = {k: {'matched': set(), 'valid': set(), 'level': {}} for k in rules}
     if not rules: return result
     d = raw[COLS].copy()
     d['Ngày'] = pd.to_datetime(d['Ngày'], errors='coerce', dayfirst=True, format='mixed').dt.normalize()
@@ -52,14 +53,19 @@ def evaluate(raw, latest, high=OFF, low=OFF):
             h,l,c = values.T
             if not (np.isfinite(values).all() and (values>0).all() and (h>=c).all() and (l<=c).all()): continue
             result[k]['valid'].add(code)
-            if (k=='high' and close > h[:-1].max()) or (k=='low' and close < l[:-1].min()):
+            level = float(h[:-1].max() if k=='high' else l[:-1].min())
+            result[k]['level'][code] = level
+            if (k=='high' and close > level) or (k=='low' and close < level):
                 result[k]['matched'].add(code)
     return result
 
 def apply(data, result):
     if not result: return data
     matched = set().union(*(r['matched'] for r in result.values()))
-    return data[data['Mã'].isin(matched)]
+    out = data.loc[data['Mã'].isin(matched)].copy()
+    for side, rule in result.items():
+        out[LEVEL_COLS[side]] = out['Mã'].map(rule.get('level', {}))
+    return out
 
 def notes(data, result, p):
     codes = set(data['Mã'])

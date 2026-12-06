@@ -1093,9 +1093,18 @@ def filter_panel():
                           help="Áp dụng ngay bộ lọc nhanh.")
         with pc[-1]:
             _personal_filter_panel(all_groups)
-        left, right = st.columns(2, gap="small")
-        with left:
-            st.markdown("**Cơ bản & quy mô**")
+        # MIN_FILTER_UI_25: stable section titles; collapsed widgets retain their keys.
+        # Draft counters are separate from the applied-results summary; static expander labels do not change.
+        pending = _fp21_params(ss)
+        cap_selected = pending["cap_mode"] == _CAP_GROUP or (pending["cap_mode"] == _CAP_CUSTOM and (pending["cap_min"] != 0 or pending["cap_max"] != 0))
+        basic_count = sum(bool(x) for x in (pending["groups"], pending["search"], cap_selected, pending["min_fa"], pending["min_roe"], pending["max_pb"]))
+        technical_count = len(pending["price_ma"]) + sum(bool(x) for x in (pending["min_score"], pending["min_rs"] > 0.80, pending["min_vol"], pending["min_gtgd"], pending["min_rr"]))
+        price_count = sum(pending.get("break_"+side, BO.OFF) != BO.OFF for side in ("high", "low")) + sum(pending.get(f"{prefix}_{side}_mode", module.OFF) != module.OFF for module, prefix in ((SF, "streak"), (RF, "reverse")) for side in module.SIDES)
+        group_counts = [("Cơ bản", basic_count), ("Kỹ thuật", technical_count), ("Biến động giá", price_count)]
+        selected_groups = " · ".join(f"{label}: {count}" for label, count in group_counts if count)
+        if selected_groups:
+            st.caption("Điều kiện đang chọn (trên bộ lọc): " + selected_groups)
+        with st.expander("Cơ bản & quy mô · Vốn hóa, FA, ROE, P/B", expanded=False):
             b1, b2 = st.columns([2, 1], gap="small")
             b1.multiselect("Nhóm ngành", all_groups, placeholder="Tất cả nhóm", key="fp_groups",
                            help="Chọn nhiều nhóm = khớp bất kỳ nhóm nào.")
@@ -1108,8 +1117,7 @@ def filter_panel():
                             help="ROE là tỷ suất lợi nhuận trên vốn chủ sở hữu (%). 0 = không lọc; thiếu ROE bị loại khi bật.")
             e3.number_input("P/B tối đa", min_value=0.0, step=0.1, format="%.2f", key="fp_pb",
                             help="P/B là tỷ lệ giá thị trường trên giá trị sổ sách mỗi cổ phiếu. 0 = không lọc. Chỉ lấy P/B dương không vượt ngưỡng.")
-        with right:
-            st.markdown("**Kỹ thuật & xu hướng**")
+        with st.expander("Kỹ thuật & xu hướng · MA, RS, Score, thanh khoản", expanded=False):
             # MIN_FILTER_UI_211: explicit price conditions and first-use help.
             st.markdown("**Vị trí giá hiện tại so với đường MA**")
             st.caption("Chỉ lấy cổ phiếu có giá đóng cửa EOD cao hơn các MA được chọn. Chọn nhiều = thỏa tất cả.")
@@ -1132,30 +1140,31 @@ def filter_panel():
             a4, a5 = st.columns(2, gap="small")
             a4.number_input("GTGD TB20 tối thiểu (tỷ)", min_value=0.0, step=1.0, format="%.0f", key="fp_gtgd", help="Giá trị giao dịch bình quân tối đa 20 phiên gần nhất, ước tính từ giá đóng cửa nhân khối lượng khớp lệnh, đơn vị tỷ đồng. 0 = không lọc thanh khoản.")
             a5.number_input("R:R tối thiểu (vùng gom)", min_value=0.0, step=0.5, format="%.1f", key="fp_rr", help="Tỷ lệ lợi nhuận kỳ vọng so với rủi ro từ vùng gom, mục tiêu và cắt lỗ theo phân tích đa khung. 0 = không lọc.")
-        st.markdown("**Giá vượt đỉnh / thủng đáy**")
-        bh, bl = st.columns(2, gap="small")
-        period_help = "Kỳ quy đổi theo số phiên: " + "; ".join(f"{k} = {v} phiên" for k,v in BO.PERIODS.items()) + ". Không tính phiên EOD hiện tại vào đỉnh/đáy. Thiếu phiên hoặc giá không hợp lệ thì không đạt."
-        bh.selectbox("Giá tăng vượt đỉnh", BO.OPTIONS, key="fp_break_high", help="Giá đóng cửa EOD lớn hơn giá cao nhất của các phiên trước. " + period_help)
-        bl.selectbox("Giá giảm thủng đáy", BO.OPTIONS, key="fp_break_low", help="Giá đóng cửa EOD nhỏ hơn giá thấp nhất của các phiên trước. " + period_help)
-        st.caption("Giá đóng cửa vượt đỉnh hoặc thủng đáy của kỳ đã chọn. Chọn cả hai = hoặc (OR); kết hợp FA, MA, vốn hóa = và (AND).")
-        st.markdown("**Số phiên tăng / giảm giá liên tục**")
-        for side in SF.SIDES:
-            c1, c2, c3 = st.columns([2,1,1], gap="small")
-            prefix = f"fp_streak_{side}_"
-            mode = c1.selectbox(SF.LABELS[side], SF.OPTIONS, key=prefix+"mode",
-                help="Đếm các phiên liên tiếp kết thúc tại EOD mới nhất, so giá đóng cửa với phiên trước. Giá bằng nhau dừng chuỗi; thiếu lịch sử không xác định được chuỗi. Từ (≥) bao gồm ngưỡng; Trên (>) không bao gồm ngưỡng.")
-            c2.number_input("Số phiên" if mode != "Khoảng" else "Từ phiên", min_value=0, max_value=10000, step=1, key=prefix+"n", disabled=mode==SF.OFF)
-            c3.number_input("Đến phiên", min_value=0, max_value=10000, step=1, key=prefix+"end", disabled=mode!="Khoảng")
-        st.caption("Từ (≥) gồm cả ngưỡng; Trên (>) không gồm ngưỡng. Chọn cả tăng và giảm = hoặc (OR); kết hợp nhóm điều kiện khác = và (AND).")
-        st.markdown("**Chuỗi phiên trước khi đảo chiều giá**")
-        for side in RF.SIDES:
-            c1, c2, c3 = st.columns([3,1,1], gap="small")
-            prefix = f"fp_reverse_{side}_"
-            mode = c1.selectbox(RF.LABELS[side], RF.OPTIONS, key=prefix+"mode",
-                help="Phiên EOD mới nhất phải đổi hướng so với chuỗi ngay trước đó. Ví dụ tăng 5 phiên rồi giảm hôm nay: tăng trước đó = 5. Phiên đứng giá ngắt chuỗi; thiếu lịch sử không xác định được độ dài chính xác. Từ (≥) gồm ngưỡng, Trên (>) không gồm ngưỡng.")
-            c2.number_input("Số phiên trước đó" if mode != "Khoảng" else "Từ phiên", min_value=1, max_value=10000, step=1, key=prefix+"n", disabled=mode==RF.OFF)
-            c3.number_input("Đến phiên", min_value=1, max_value=10000, step=1, key=prefix+"end", disabled=mode!="Khoảng")
-        st.caption("Chỉ lấy mã vừa đổi hướng giá trong phiên EOD mới nhất. Chọn cả hai chiều = hoặc (OR); kết hợp các nhóm khác = và (AND).")
+        with st.expander("Biến động giá & chuỗi phiên · Vượt đỉnh, thủng đáy, đảo chiều", expanded=False):
+            st.markdown("**Giá vượt đỉnh / thủng đáy**")
+            bh, bl = st.columns(2, gap="small")
+            period_help = "Kỳ quy đổi theo số phiên: " + "; ".join(f"{k} = {v} phiên" for k,v in BO.PERIODS.items()) + ". Không tính phiên EOD hiện tại vào đỉnh/đáy. Thiếu phiên hoặc giá không hợp lệ thì không đạt."
+            bh.selectbox("Giá tăng vượt đỉnh", BO.OPTIONS, key="fp_break_high", help="Giá đóng cửa EOD lớn hơn giá cao nhất của các phiên trước. " + period_help)
+            bl.selectbox("Giá giảm thủng đáy", BO.OPTIONS, key="fp_break_low", help="Giá đóng cửa EOD nhỏ hơn giá thấp nhất của các phiên trước. " + period_help)
+            st.caption("Giá đóng cửa vượt đỉnh hoặc thủng đáy của kỳ đã chọn. Chọn cả hai = hoặc (OR); kết hợp FA, MA, vốn hóa = và (AND).")
+            st.markdown("**Số phiên tăng / giảm giá liên tục**")
+            for side in SF.SIDES:
+                c1, c2, c3 = st.columns([2,1,1], gap="small")
+                prefix = f"fp_streak_{side}_"
+                mode = c1.selectbox(SF.LABELS[side], SF.OPTIONS, key=prefix+"mode",
+                    help="Đếm các phiên liên tiếp kết thúc tại EOD mới nhất, so giá đóng cửa với phiên trước. Giá bằng nhau dừng chuỗi; thiếu lịch sử không xác định được chuỗi. Từ (≥) bao gồm ngưỡng; Trên (>) không bao gồm ngưỡng.")
+                c2.number_input("Số phiên" if mode != "Khoảng" else "Từ phiên", min_value=0, max_value=10000, step=1, key=prefix+"n", disabled=mode==SF.OFF)
+                c3.number_input("Đến phiên", min_value=0, max_value=10000, step=1, key=prefix+"end", disabled=mode!="Khoảng")
+            st.caption("Từ (≥) gồm cả ngưỡng; Trên (>) không gồm ngưỡng. Chọn cả tăng và giảm = hoặc (OR); kết hợp nhóm điều kiện khác = và (AND).")
+            st.markdown("**Chuỗi phiên trước khi đảo chiều giá**")
+            for side in RF.SIDES:
+                c1, c2, c3 = st.columns([3,1,1], gap="small")
+                prefix = f"fp_reverse_{side}_"
+                mode = c1.selectbox(RF.LABELS[side], RF.OPTIONS, key=prefix+"mode",
+                    help="Phiên EOD mới nhất phải đổi hướng so với chuỗi ngay trước đó. Ví dụ tăng 5 phiên rồi giảm hôm nay: tăng trước đó = 5. Phiên đứng giá ngắt chuỗi; thiếu lịch sử không xác định được độ dài chính xác. Từ (≥) gồm ngưỡng, Trên (>) không gồm ngưỡng.")
+                c2.number_input("Số phiên trước đó" if mode != "Khoảng" else "Từ phiên", min_value=1, max_value=10000, step=1, key=prefix+"n", disabled=mode==RF.OFF)
+                c3.number_input("Đến phiên", min_value=1, max_value=10000, step=1, key=prefix+"end", disabled=mode!="Khoảng")
+            st.caption("Chỉ lấy mã vừa đổi hướng giá trong phiên EOD mới nhất. Chọn cả hai chiều = hoặc (OR); kết hợp các nhóm khác = và (AND).")
         _n_adv = sum(ss[k_] != (list(_FP_DEFAULTS[k_]) if isinstance(_FP_DEFAULTS[k_], list) else _FP_DEFAULTS[k_]) for k_ in _FP_ADV)
         with st.expander("⚙️ Nâng cao" + (f" · đang bật {_n_adv}" if _n_adv else ""), expanded=False):
             c1, c2, c3 = st.columns(3)
@@ -1670,11 +1679,31 @@ def kq_stat_card(label: str, value, sub: str, up: bool = False) -> str:
 
 
 # MIN_KQ_MA_VISIBILITY_V2
-def kq_table(b: pd.DataFrame, show_ma: bool = False, full_status: bool = False, raw: bool = False):
+def kq_table(b: pd.DataFrame, show_ma: bool = False, full_status: bool = False, raw: bool = False, p=None):
     """Bảng kết quả: khoảng cách MA50 tháng luôn hiện; các cột MA chỉ hiện khi yêu cầu, không sửa dữ liệu lọc."""
     names = {"Mã": "Mã CK", "Giá": "Giá", "Chg_%": "Thay đổi (%)", _PRICE_MA_DISTANCE: _PRICE_MA_DISTANCE, _CAP_COL: _CAP_COL, _CAP_GROUP_COL: _CAP_GROUP_COL, **{c: c for c in FAF.COLS if c != FAF.PARTIAL}, "RS vs VNI": "RS",
              "Trend_NganHan": "Ngắn hạn", "Trend_TrungHan": "Trung hạn", "Trend_DaiHan": "Dài hạn"}
-    names.update({c:c for c in (*SF.COLS.values(), *RF.COLS.values()) if c in b.columns})
+    # Use APPLIED parameters only, never the draft controls. Keep raw MA values at the end.
+    p = p or {}
+    price_names = {col: f"{label} {p[key]}" if p.get(key) in BO.PERIODS else col
+                   for col, label, key in ((BO.LEVEL_COLS["high"], "Đỉnh", "break_high"),
+                                           (BO.LEVEL_COLS["low"], "Đáy", "break_low")) if col in b.columns}
+    price_names.update({c:c for c in (*SF.COLS.values(), *RF.COLS.values()) if c in b.columns})
+    priority = [BO.LEVEL_COLS[side] for side in ("high", "low") if p.get("break_"+side) in BO.PERIODS]
+    priority += [module.COLS[side] for module, prefix in ((SF, "streak"), (RF, "reverse"))
+                 for side in module.SIDES if p.get(f"{prefix}_{side}_mode", module.OFF) != module.OFF]
+    # The distance column remains visible even if no MA filter is enabled.
+    if "MA50(M)" in p.get("price_ma", []):
+        priority.insert(0, _PRICE_MA_DISTANCE)
+    if p.get("cap_mode") == _CAP_GROUP or (p.get("cap_mode") == _CAP_CUSTOM and (p.get("cap_min", 0) or p.get("cap_max", 0))):
+        priority.extend((_CAP_COL, _CAP_GROUP_COL))
+    if p.get("min_fa", 0) > 0:
+        priority.append(FAF.SCORE)
+    if p.get("min_rs", 0.80) > 0.80:
+        priority.append("RS vs VNI")
+    names.update(price_names)
+    lead = ["Mã", "Giá", "Chg_%", *priority]
+    names = {c: names[c] for c in dict.fromkeys([*lead, *names]) if c in names}
     if show_ma:
         names.update({"MA10": "MA10(D)", "MA20(D)": "MA20(D)", "MA50(D)": "MA50(D)",
                       "MA100": "MA100(D)", "MA200(D)": "MA200(D)",
@@ -1689,6 +1718,8 @@ def kq_table(b: pd.DataFrame, show_ma: bool = False, full_status: bool = False, 
     if raw:
         return t
     fmt = {c: "{:,.2f}" for c in ("Giá", "MA10(D)", "MA100(D)", *(r[0] for r in _PRICE_MA_RULES)) if c in t.columns}
+    for c in (price_names.get(col) for col in BO.LEVEL_COLS.values()):
+        if c in t.columns: fmt[c] = "{:,.2f}"
     if _CAP_COL in t.columns: fmt[_CAP_COL] = "{:,.0f}"
     for c in (FAF.SCORE, FAF.PARTIAL):
         if c in t.columns: fmt[c] = "{:.2f}"
@@ -1873,7 +1904,7 @@ def _fp21_result(p):
     key = (WY_KEY, E.ENGINE_VERSION, FAF.data_signature(os.path.dirname(__file__)), bank_sig, bank_error,
            datetime.now(timezone(timedelta(hours=7))).date().isoformat(), ss.get("_fp21_revision", 0), repr(p))
     if BO.active(p):
-        key += (BO.signature(raw),)  # detect historical revisions, not just newest bar
+        key += ("breakout_levels_v25", BO.signature(raw))  # detect historical revisions, not just newest bar
     if SF.active(p) or RF.active(p):
         key += (SF.signature(raw),)
     cached = ss.get("_fp21_result")
@@ -1950,14 +1981,14 @@ def page_filter():
     page_df = b.iloc[lo:hi]
     tools_left, tools_right = st.columns([3,1])
     with tools_right:
-        st.download_button(f"Tải CSV · {len(b)} mã", kq_table(b, show_ma=True, full_status=True, raw=True).to_csv(index=False).encode("utf-8-sig"),
+        st.download_button(f"Tải CSV · {len(b)} mã", kq_table(b, show_ma=True, full_status=True, raw=True, p=_p).to_csv(index=False).encode("utf-8-sig"),
                            file_name=f"MIN_Trading_loc_{latest_date:%Y%m%d}.csv", mime="text/csv", key="kq_download_csv",
                            help="Xuất toàn bộ kết quả sau tìm mã và lọc thời hạn, không chỉ trang hiện tại; gồm các MA và trạng thái FA đầy đủ.")
     if view == "Bảng":
         with tools_left:
             show_ma = st.toggle("Xem thêm MA", value=False, key="kq_show_ma",
                                 help="Hiện các cột MA ngày, tuần, tháng ở cuối bảng. % so MA50(M) luôn hiển thị. Không thay đổi điều kiện lọc.")
-        st.dataframe(kq_table(page_df, show_ma=show_ma), hide_index=True, column_config=_kq_columns_config(), **_STRETCH_DF)
+        st.dataframe(kq_table(page_df, show_ma=show_ma, p=_p), hide_index=True, column_config=_kq_columns_config(), **_STRETCH_DF)
         return
     _card_view_mode('filter')
     show_mtf = st.toggle("Hiện phân tích đa khung (D · W · M) và chiến lược trong từng thẻ", value=True, key="show_mtf")
