@@ -1091,7 +1091,7 @@ def filter_panel(show_controls=True):
     pc[0].button("↺ Xóa lọc", key="fp_btn_reset", on_click=_fp_apply, args=(None,), **_btn)
     with pc[1]:
         _personal_filter_panel(all_groups)
-    with st.container(height=620, border=True):
+    with st.container(key="min-screener27-filter-body", border=True):
         with st.expander("Bộ lọc nhanh", expanded=False):
             for i_, name_ in enumerate(FILTER_PRESETS, start=1):
                 st.button(name_, key=f"fp_btn_{i_}", on_click=_fp_apply, args=(name_,), **_btn,
@@ -1105,9 +1105,9 @@ def filter_panel(show_controls=True):
         price_count = sum(pending.get("break_"+side, BO.OFF) != BO.OFF for side in ("high", "low")) + sum(pending.get(f"{prefix}_{side}_mode", module.OFF) != module.OFF for module, prefix in ((SF, "streak"), (RF, "reverse")) for side in module.SIDES)
         group_counts = [("Cơ bản", basic_count), ("Kỹ thuật", technical_count), ("Biến động giá", price_count)]
         selected_groups = " · ".join(f"{label}: {count}" for label, count in group_counts if count)
-        if selected_groups:
-            st.caption("Điều kiện đang chọn (trên bộ lọc): " + selected_groups)
-        with st.expander("Cơ bản & quy mô · Vốn hóa, FA, ROE, P/B", expanded=False):
+        advanced_count = sum(ss[k_] != _FP_DEFAULTS[k_] for k_ in _FP_ADV)
+        st.caption("Đang chọn: " + " · ".join(f"{label} {count}" for label, count in group_counts) + f" · Nâng cao {advanced_count}")
+        with st.expander("Cơ bản & quy mô", expanded=False):
             st.multiselect("Nhóm ngành", all_groups, placeholder="Tất cả nhóm", key="fp_groups",
                            help="Chọn nhiều nhóm = khớp bất kỳ nhóm nào.")
             st.text_input("Tìm mã", key="fp_search")
@@ -1118,7 +1118,7 @@ def filter_panel(show_controls=True):
                             help="ROE là tỷ suất lợi nhuận trên vốn chủ sở hữu (%). 0 = không lọc; thiếu ROE bị loại khi bật.")
             st.number_input("P/B tối đa", min_value=0.0, step=0.1, format="%.2f", key="fp_pb",
                             help="P/B là tỷ lệ giá thị trường trên giá trị sổ sách mỗi cổ phiếu. 0 = không lọc. Chỉ lấy P/B dương không vượt ngưỡng.")
-        with st.expander("Kỹ thuật & xu hướng · MA, RS, Score, thanh khoản", expanded=False):
+        with st.expander("Kỹ thuật & xu hướng", expanded=False):
             # MIN_FILTER_UI_211: explicit price conditions and first-use help.
             st.markdown("**Vị trí giá hiện tại so với đường MA**")
             st.caption("Chỉ lấy cổ phiếu có giá đóng cửa EOD cao hơn các MA được chọn. Chọn nhiều = thỏa tất cả.")
@@ -1137,7 +1137,7 @@ def filter_panel(show_controls=True):
             st.number_input("KL / TB10 tối thiểu (x)", min_value=0.0, max_value=5.0, step=0.1, key="fp_vol", help="Vol/Avg10 = khối lượng phiên gần nhất chia trung bình khối lượng 10 phiên trước đó. Ví dụ 1.2 = cao hơn 20%. 0 = không lọc.")
             st.number_input("GTGD TB20 tối thiểu (tỷ)", min_value=0.0, step=1.0, format="%.0f", key="fp_gtgd", help="Giá trị giao dịch bình quân tối đa 20 phiên gần nhất, ước tính từ giá đóng cửa nhân khối lượng khớp lệnh, đơn vị tỷ đồng. 0 = không lọc thanh khoản.")
             st.number_input("R:R tối thiểu (vùng gom)", min_value=0.0, step=0.5, format="%.1f", key="fp_rr", help="Tỷ lệ lợi nhuận kỳ vọng so với rủi ro từ vùng gom, mục tiêu và cắt lỗ theo phân tích đa khung. 0 = không lọc.")
-        with st.expander("Biến động giá & chuỗi phiên · Vượt đỉnh, thủng đáy, đảo chiều", expanded=False):
+        with st.expander("Biến động giá & chuỗi phiên", expanded=False):
             period_help = "Kỳ quy đổi theo số phiên: " + "; ".join(f"{k} = {v} phiên" for k,v in BO.PERIODS.items()) + ". Không tính phiên hiện tại. Thiếu lịch sử không đạt. Chọn cả hai = OR."
             with st.popover("Giá tăng vượt đỉnh", use_container_width=True):
                 st.selectbox("Giá tăng vượt đỉnh", BO.OPTIONS, key="fp_break_high", help="Giá đóng cửa vượt giá cao nhất kỳ trước. " + period_help)
@@ -1965,85 +1965,170 @@ def _fp26_extra_view(b, p, mode):
         st.markdown('<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:5px">'+"".join(tiles)+"</div>", unsafe_allow_html=True)
 
 
+# MIN_FILTER_UI_27: only presentation and session-local layout preferences.
+def _fp27_css():
+    st.markdown('''<style>
+    .stApp:has(.st-key-min-screener27) .block-container{padding-top:3.25rem!important;padding-bottom:1rem!important}
+    .stApp:has(.st-key-min-screener27) .brand-hero{padding:6px 12px!important;gap:10px!important;margin:0!important;border-radius:9px!important}
+    .stApp:has(.st-key-min-screener27) .brand-av{width:40px!important;height:40px!important;border-width:2px!important}
+    .stApp:has(.st-key-min-screener27) .brand-ttl h1{font-size:17px!important}
+    .stApp:has(.st-key-min-screener27) .brand-ttl p{font-size:11px!important;margin:0!important}
+    .stApp:has(.st-key-min-screener27) .st-key-min-theme-selector{margin:0!important}
+    .stApp:has(.st-key-min-screener27) .st-key-mega-nav{margin-bottom:2px!important;padding-top:0!important}
+    .stApp:has(.st-key-min-screener27) :is(.st-key-mega-nav,.st-key-nav-filter-groups,.st-key-nav-sub) button{padding:4px 10px!important;min-height:30px!important;font-size:12px!important}
+    .stApp:has(.st-key-min-screener27) :is(.st-key-nav-filter-groups,.st-key-nav-sub){padding-top:0!important;padding-bottom:0!important}
+    .stApp:has(.st-key-min-screener27) [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]{gap:.35rem!important}
+    .st-key-min-screener27 [data-testid="stVerticalBlock"]{gap:.4rem!important}
+    .st-key-min-screener27 [data-testid="stHorizontalBlock"]{gap:.55rem!important}
+    .st-key-min-screener27 [data-testid="stHeading"] h2{font-size:1.15rem!important;padding:0!important;margin:0!important}
+    .st-key-min-screener27 .kq-stat{padding:5px 9px!important;border-radius:7px!important;box-shadow:none!important;min-height:0!important}
+    .st-key-min-screener27 .kq-v{font-size:19px!important;line-height:1.15!important;margin:0!important}
+    .st-key-min-screener27 .kq-l,.st-key-min-screener27 .kq-s{font-size:10px!important;line-height:1.2!important}
+    .st-key-min-screener27-filters [data-testid="stExpander"] summary{padding:7px 9px!important;min-height:32px!important}
+    .st-key-min-screener27-filter-body{max-height:min(58vh,650px);overflow-y:auto;overscroll-behavior:contain}
+    @media(min-width:1000px){
+      .st-key-min-screener27-layout [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-min-screener27-filters){align-items:flex-start!important}
+      .st-key-min-screener27-layout [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:has(.st-key-min-screener27-filters){flex:0 0 285px!important;width:285px!important;min-width:0!important;position:sticky;top:116px;align-self:flex-start}
+      .st-key-min-screener27-layout [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-min-screener27-filters) > [data-testid="stColumn"]:not(:has(.st-key-min-screener27-filters)){flex:1 1 0!important;min-width:0!important;width:auto!important}
+    }
+    @media(max-width:999px){
+      .st-key-min-screener27-layout [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-min-screener27-filters){flex-wrap:wrap!important}
+      .st-key-min-screener27-layout [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-min-screener27-filters) > [data-testid="stColumn"]{flex:1 1 100%!important;width:100%!important}
+      .st-key-min-screener27-filter-body{max-height:45vh}
+    }
+    </style>''', unsafe_allow_html=True)
+
+
 def page_filter():
-    st.subheader("🔍 Bộ lọc cổ phiếu")
-    quality = header(compact=True)
-    st.markdown(f"<style>{WB.card_css(TH.is_dark())}</style>", unsafe_allow_html=True)      # CSS khối Vùng mua - Cắt lỗ - Mục tiêu (wb-*)
-    for key in ("kq_view", "kq_show_ma", "kq_page", "fp26_result_mode"):
-        if key in st.session_state:
-            st.session_state[key] = st.session_state[key]
-    visible = st.checkbox("Hiện bộ lọc", value=True, key="fp26_show_controls")
-    if visible:
-        left, right = st.columns([1.15, 3], gap="medium")
-        with left:
-            _p = filter_panel()
-        with right:
-            _fp26_results(_p, quality)
-    else:
-        _p = filter_panel(show_controls=False)
-        _fp26_results(_p, quality)
+    ss = st.session_state
+    # Preserve widget state when views/columns disappear, within this browser session.
+    keys = ("kq_view", "kq_show_ma", "kq_page", "fp26_result_mode", "fp27_compact", "fp26_show_controls", "kq_term", "kq_sort", "kq_search")
+    remembered = ss.get("fp27_layout_memory", {})
+    for key in keys:
+        if key in ss:
+            ss[key] = ss[key]
+        elif key in remembered:
+            ss[key] = remembered[key]
+    if "fp27_hidden_widget" in ss:
+        ss["fp27_hidden_widget"] = ss["fp27_hidden_widget"]
+    with st.container(key="min-screener27"):
+        _fp27_css()
+        top, opt = st.columns([3, 1], gap="small")
+        top.markdown("**Bộ lọc cổ phiếu** · Professional Screener")
+        visible = opt.checkbox("Hiện bộ lọc", value=True, key="fp26_show_controls")
+        quality = header(compact=True)
+        st.markdown(f"<style>{WB.card_css(TH.is_dark())}</style>", unsafe_allow_html=True)
+        with st.container(key="min-screener27-layout"):
+            if visible:
+                left, right = st.columns([1, 3.7], gap="small")
+                with left:
+                    with st.container(key="min-screener27-filters"):
+                        _p = filter_panel()
+                with right:
+                    _fp26_results(_p, quality)
+            else:
+                _p = filter_panel(show_controls=False)
+                _fp26_results(_p, quality)
+    ss["fp27_layout_memory"] = {key: ss[key] for key in keys if key in ss}
+
+
+def _fp27_column_order(columns, hidden):
+    """Only presentation: keep ticker first, preserve original ordering otherwise."""
+    return (["Mã CK"] if "Mã CK" in columns else []) + [c for c in columns if c != "Mã CK" and c not in hidden]
+
+
+def _fp27_reset_columns():
+    st.session_state["fp27_hidden_columns"] = []
+    st.session_state.pop("fp27_hidden_widget", None)
+
+
+def _fp27_table(styled, compact):
+    ss = st.session_state
+    cols = list(styled.data.columns)
+    options = [c for c in cols if c != "Mã CK"]
+    saved = ss.get("fp27_hidden_columns", [])
+    # Option changes (e.g. MA toggle or new active filter) must not invalidate widget state.
+    if ss.get("fp27_column_schema") != tuple(options) or "fp27_hidden_widget" not in ss:
+        ss["fp27_hidden_widget"] = [c for c in saved if c in options]
+        ss["fp27_column_schema"] = tuple(options)
+    hidden = st.multiselect("Ẩn cột (mã CK luôn hiện)", options, key="fp27_hidden_widget", placeholder="Chọn cột cần ẩn")
+    ss["fp27_hidden_columns"] = list(dict.fromkeys([c for c in saved if c not in options] + list(hidden)))
+    order = _fp27_column_order(cols, hidden)
+    config = dict(_kq_columns_config())
+    if "Mã CK" in cols and "pinned" in inspect.signature(st.column_config.TextColumn).parameters:
+        old = config.get("Mã CK")
+        if isinstance(old, dict):
+            config["Mã CK"] = dict(old, pinned=True)
+        else:
+            config["Mã CK"] = st.column_config.TextColumn("Mã CK", pinned=True, width="small")
+    args = dict(hide_index=True, column_config=config, column_order=order, height=590 if compact else 490, **_STRETCH_DF)
+    if "row_height" in inspect.signature(st.dataframe).parameters:
+        args["row_height"] = 28 if compact else 38
+    return args
 
 
 def _fp26_results(_p, quality):
     f, notes = _fp21_result(_p)
-    if quality or notes:
-        with st.expander(f"Chất lượng dữ liệu · {len(quality) + len(notes)} lưu ý", expanded=False):
-            for note in quality + notes:
-                st.caption(note)
-    st.subheader("📋 Kết quả lọc")
-    # ---- Tập B = Tập A + tìm mã + lọc thời hạn + sắp xếp (đọc trạng thái từ session_state để thẻ thống kê hiện đúng ngay lượt này)
     ss = st.session_state
+    # Read widget state before computing the view; callbacks reset pagination.
+    t1, t2, t3 = st.columns([1.05, 1.9, 1.15], gap="small")
+    t1.text_input("Tìm mã", placeholder="Tìm mã...", key="kq_search", label_visibility="collapsed", on_change=_kq_reset_page)
+    with t2:
+        st.segmented_control("Lọc theo thời hạn", list(KQ_TERMS), default="Tất cả", key="kq_term", label_visibility="collapsed", on_change=_kq_reset_page)
+    t3.selectbox("Sắp xếp", KQ_SORTS, key="kq_sort", label_visibility="collapsed", on_change=_kq_reset_page)
     b = kq_apply(f, ss.get("kq_search", ""), ss.get("kq_term") or "Tất cả", ss.get("kq_sort", KQ_SORTS[0]), frames, DATA_KEY)
     _summary_term = ss.get("kq_term") or "Tất cả"
-    _render_active_filter_summary(_p, ss.get("kq_search", ""), _summary_term,
-                                  KQ_TERMS.get(_summary_term) in f.columns)
-    view = ss.get("kq_view") or "Bảng"
-    per_page = KQ_PER_PAGE.get(view, 50)
-    n_pages = max(1, math.ceil(len(b) / per_page))
-    ss["kq_page"] = min(max(int(ss.get("kq_page", 1) or 1), 1), n_pages)      # gán TRƯỚC khi tạo widget nên không gây StreamlitWidgetAlreadyInstantiatedError
-    cnt = lambda col: int((f[col] == "TĂNG").sum()) if col in f.columns else 0   # thẻ xu hướng đếm trên Tập A, không đổi theo ô tìm kiếm / tab
-    sc = st.columns(4)
+    cnt = lambda col: int((f[col] == "TĂNG").sum()) if col in f.columns else 0
+    sc = st.columns(4, gap="small")
     sc[0].markdown(kq_stat_card("Tổng số mã", f"{len(f)}", f"Đang hiển thị {len(b)} mã"), unsafe_allow_html=True)
     sc[1].markdown(kq_stat_card("Ngắn hạn · Tăng", cnt("Trend_NganHan"), "MA10 > MA20", True), unsafe_allow_html=True)
     sc[2].markdown(kq_stat_card("Trung hạn · Tăng", cnt("Trend_TrungHan"), "MA20 > MA50 > MA100", True), unsafe_allow_html=True)
     sc[3].markdown(kq_stat_card("Dài hạn · Tăng", cnt("Trend_DaiHan"), "MA50 > MA100 > MA200", True), unsafe_allow_html=True)
+    # Preserve the full applied-filter explanation and quality warnings, without separate large cards.
+    selected = _active_filter_summary(_p)
+    if selected:
+        st.caption("Đang lọc: " + " · ".join(selected[:3]) + (f" · +{len(selected)-3} điều kiện" if len(selected)>3 else ""))
+    with st.expander("Điều kiện đang lọc" + (f" · {len(quality)+len(notes)} lưu ý dữ liệu" if quality or notes else ""), expanded=False):
+        _render_active_filter_summary(_p, ss.get("kq_search", ""), _summary_term, KQ_TERMS.get(_summary_term) in f.columns)
+        for note in quality + notes:
+            st.caption(note)
     if f.empty:
         st.info("Không có mã nào thỏa bộ lọc hiện tại. Hãy nới lỏng một vài điều kiện.")
         return
-    t1, t3 = st.columns([1, 1], gap="small")
-    t2 = st.container()
-    t1.text_input("Tìm mã", placeholder="🔍 Tìm mã...", key="kq_search", label_visibility="collapsed", on_change=_kq_reset_page)
-    with t2:
-        st.segmented_control("Lọc theo thời hạn", list(KQ_TERMS), default="Tất cả", key="kq_term", label_visibility="collapsed", on_change=_kq_reset_page)
-    t3.selectbox("Sắp xếp", KQ_SORTS, key="kq_sort", label_visibility="collapsed", on_change=_kq_reset_page)
-    result_mode = st.radio("Góc nhìn kết quả", ["Kết quả", "Thống kê", "Cơ bản", "Bản đồ nhiệt"],
-                           horizontal=True, key="fp26_result_mode", label_visibility="collapsed")
+    m1, m2 = st.columns([3.5, 1], gap="small")
+    with m1:
+        result_mode = st.radio("Góc nhìn kết quả", ["Kết quả", "Thống kê", "Cơ bản", "Bản đồ nhiệt"], horizontal=True, key="fp26_result_mode", label_visibility="collapsed")
     if b.empty:
         st.info("Không có mã nào khớp tìm kiếm / bộ lọc thời hạn.")
         return
+    with m2:
+        st.download_button(f"CSV · {len(b)} mã", kq_table(b, show_ma=True, full_status=True, raw=True, p=_p).to_csv(index=False).encode("utf-8-sig"),
+                           file_name=f"MIN_Trading_loc_{latest_date:%Y%m%d}.csv", mime="text/csv", key="kq_download_csv",
+                           help="Xuất toàn bộ kết quả sau tìm mã và lọc thời hạn, gồm các MA và trạng thái FA đầy đủ.")
     if result_mode != "Kết quả":
-        st.download_button(f"Tải CSV · {len(b)} mã", kq_table(b, show_ma=True, full_status=True, raw=True, p=_p).to_csv(index=False).encode("utf-8-sig"),
-                           file_name=f"MIN_Trading_loc_{latest_date:%Y%m%d}.csv", mime="text/csv", key="kq_download_csv")
         _fp26_extra_view(b, _p, result_mode)
         return
-    v1, v2, v3 = st.columns([2, 3.6, 1.8])
+    v1, v2, v3, v4 = st.columns([1.15, 1.6, 1.1, 1.3], gap="small")
     with v1:
-        st.segmented_control("Kiểu hiển thị", ["Thẻ", "Bảng"], default="Bảng", key="kq_view", label_visibility="collapsed", on_change=_kq_reset_page)
+        view = st.segmented_control("Kiểu hiển thị", ["Thẻ", "Bảng"], default="Bảng", key="kq_view", label_visibility="collapsed", on_change=_kq_reset_page) or "Bảng"
+    per_page = KQ_PER_PAGE.get(view, 50)
+    n_pages = max(1, math.ceil(len(b) / per_page))
+    ss["kq_page"] = min(max(int(ss.get("kq_page", 1) or 1), 1), n_pages)
     with v3:
         st.number_input("Trang", min_value=1, max_value=n_pages, step=1, key="kq_page", label_visibility="collapsed", disabled=n_pages == 1)
     lo, hi = (ss["kq_page"] - 1) * per_page, min(ss["kq_page"] * per_page, len(b))
-    v2.caption(f"Hiển thị {lo + 1 if len(b) else 0}–{hi} / {len(b)} mã · trang {ss['kq_page']}/{n_pages}")
+    v2.caption(f"{lo+1}–{hi} / {len(b)} · {ss['kq_page']}/{n_pages}")
     page_df = b.iloc[lo:hi]
-    tools_left, tools_right = st.columns([3,1])
-    with tools_right:
-        st.download_button(f"Tải CSV · {len(b)} mã", kq_table(b, show_ma=True, full_status=True, raw=True, p=_p).to_csv(index=False).encode("utf-8-sig"),
-                           file_name=f"MIN_Trading_loc_{latest_date:%Y%m%d}.csv", mime="text/csv", key="kq_download_csv",
-                           help="Xuất toàn bộ kết quả sau tìm mã và lọc thời hạn, không chỉ trang hiện tại; gồm các MA và trạng thái FA đầy đủ.")
     if view == "Bảng":
-        with tools_left:
-            show_ma = st.toggle("Xem thêm MA", value=False, key="kq_show_ma",
-                                help="Hiện các cột MA ngày, tuần, tháng ở cuối bảng. % so MA50(M) luôn hiển thị. Không thay đổi điều kiện lọc.")
-        st.dataframe(kq_table(page_df, show_ma=show_ma, p=_p), hide_index=True, column_config=_kq_columns_config(), **_STRETCH_DF)
+        with v4:
+            with st.popover("Cột & mật độ", use_container_width=True):
+                show_ma = st.toggle("Xem thêm MA", value=False, key="kq_show_ma", help="Hiện các MA ngày, tuần, tháng. Không đổi điều kiện lọc.")
+                compact = st.toggle("Dòng thu gọn", value=True, key="fp27_compact")
+                st.button("Khôi phục tất cả cột", key="fp27_reset_columns", on_click=_fp27_reset_columns)
+                styled = kq_table(page_df, show_ma=show_ma, p=_p)
+                args = _fp27_table(styled, compact)
+                st.caption("Bảng có nút phóng to ở góc phải. CSV luôn xuất đầy đủ dữ liệu.")
+        st.dataframe(styled, **args)
         return
     _card_view_mode('filter')
     show_mtf = st.toggle("Hiện phân tích đa khung (D · W · M) và chiến lược trong từng thẻ", value=True, key="show_mtf")
