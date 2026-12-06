@@ -34,8 +34,66 @@ PALETTE = DARK
 
 
 # MIN_GLOBAL_UI_281: native theme source
+# MIN_GLOBAL_UI_283: native browser probe
+_MIN283_JS = "\nexport default function({parentElement, data, setStateValue}) {\n    const probe = parentElement.querySelector('#min283-native-probe');\n    if (!probe) return;\n    let last = data?.reported ?? null;\n    let candidate = null;\n    let count = 0;\n    function sample() {\n        // Only the native Streamlit theme token; never inspect the app's overridden background.\n        const raw = getComputedStyle(probe).backgroundColor;\n        const m = raw.match(/^rgba?\\(\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)(?:\\s*,\\s*(\\d+(?:\\.\\d+)?))?\\s*\\)$/);\n        if (!m || (m[4] !== undefined && Number(m[4]) < 0.99)) { candidate = null; count = 0; return; }\n        const appearance = 0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3]) >= 128 ? 'light' : 'dark';\n        if (appearance === candidate) count += 1;\n        else { candidate = appearance; count = 1; }\n        if (count >= 2 && appearance !== last) {\n            last = appearance;\n            setStateValue('appearance', appearance);\n        }\n    }\n    sample();\n    const timer = setInterval(sample, 250);\n    return () => clearInterval(timer);\n}\n"
+
+_MIN283_RENDERER = None
+
+
+def _min283_read_probe():
+    result = st.session_state.get("min283_native_theme_probe")
+    value = getattr(result, "appearance", None)
+    return value if value in ("light", "dark") else None
+
+
+def _min283_on_theme_change():
+    value = _min283_read_probe()
+    if value is not None:
+        st.session_state["_min283_browser_mode"] = value
+        st.session_state["_min_native_theme_last"] = value
+        st.session_state["_min283_probe_seen"] = value
+
+
+def sync_native_theme():
+    """Mount once before page rendering, including Focus Mode; no periodic Python reruns."""
+    global _MIN283_RENDERER
+    try:
+        if _MIN283_RENDERER is None:
+            _MIN283_RENDERER = st.components.v2.component(
+                "min_trading_native_theme_283",
+                html='<span id="min283-native-probe" aria-hidden="true"></span>',
+                css='#min283-native-probe { display:block; width:1px; height:1px; background-color:var(--st-background-color,transparent); }',
+                js=_MIN283_JS,
+            )
+        with st.container(key="min283-probe-host"):
+            result = _MIN283_RENDERER(key="min283_native_theme_probe", height=1,
+                data={"reported": _min283_read_probe()},
+                on_appearance_change=_min283_on_theme_change)
+        value = getattr(result, "appearance", None)
+        if value in ("light", "dark") and value != st.session_state.get("_min283_probe_seen"):
+            st.session_state["_min283_probe_seen"] = value
+            st.session_state["_min283_browser_mode"] = value
+            st.session_state["_min_native_theme_last"] = value
+    except Exception:
+        # Old/unsupported component runtime: use the original native context + manual sync.
+        st.session_state.pop("_min283_browser_mode", None)
+
+
+def _min283_manual_sync():
+    try:
+        value = st.context.theme.type
+    except (AttributeError, KeyError, TypeError):
+        value = None
+    if value in ("light", "dark"):
+        st.session_state["_min283_browser_mode"] = value
+        st.session_state["_min_native_theme_last"] = value
+
+
 def mode() -> str:
     """Native Streamlit theme is authoritative; CSS is not a theme selector."""
+    browser = st.session_state.get("_min283_browser_mode")
+    if browser in ("dark", "light"):
+        return browser
     try:
         reported = st.context.theme.type
     except (AttributeError, KeyError, TypeError):
@@ -55,9 +113,9 @@ def palette() -> dict:
 
 
 def toggle(container=None):
-    """Switch via Streamlit's native menu; this button reruns to sync custom UI."""
+    """Native menu controls appearance; keep a manual fallback for unsupported clients."""
     target = container if container is not None else st
-    target.button("◐", key="min281_theme_sync", help="Đổi giao diện trong menu ⋮ góc trên bên phải (Light/Sáng hoặc Dark/Tối). Nếu biểu đồ hay giao diện tùy chỉnh chưa đổi, nhấn nút này để đồng bộ.", use_container_width=False)
+    target.button("◐", key="min281_theme_sync", help="Đổi Sáng/Tối trong menu ⋮. Giao diện tự đồng bộ; nhấn đây nếu trình duyệt chưa đồng bộ.", on_click=_min283_manual_sync, use_container_width=False)
 
 
 def plotly_template() -> str:
@@ -214,4 +272,5 @@ def inject():
     css += '\n/* MIN_GLOBAL_UI_281: native controls own their fill and checked states. */\n.stApp:not(:has(.st-key-min-screener27)) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:3rem!important;}\nhtml body .stApp [data-testid="stCaptionContainer"],html body .stApp [data-testid="stCaptionContainer"] p{color:var(--muted)!important;opacity:1!important;}\nhtml body .stApp [data-testid="stCaptionContainer"] p{font-size:13px;line-height:1.45;}\nhtml body .stApp [data-testid="stSelectbox"] [data-baseweb="select"] > div{border-color:var(--line)!important;}\nhtml body .stApp [data-testid="stPopover"] > button,html body .stApp [data-testid="stDownloadButton"] button{color:var(--txt)!important;background:var(--card2)!important;border:1px solid var(--line)!important;}\nhtml body .stApp [data-testid="stPopover"] > button :is(p,span,svg),html body .stApp [data-testid="stDownloadButton"] button :is(p,span,svg){color:inherit!important;}\nhtml body .stApp [data-testid="stPopover"] > button:hover,html body .stApp [data-testid="stDownloadButton"] button:hover{border-color:var(--accent)!important;}\n'
     # MIN_GLOBAL_UI_282: shared polish
     css += '\n/* MIN_GLOBAL_UI_282: normal flow; native theme owns widget colors. */\n.stApp:not(:has(.st-key-min-screener27)) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.65rem!important;}\n.stApp:has(.st-key-min-screener27) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.65rem!important;}\n.stApp:has(.st-key-min-screener27 .min273-focus-marker) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.65rem!important;}\n.stApp .st-key-min272-brand-row{margin-bottom:8px!important;}\n.stApp .st-key-min272-brand-row [data-testid="stHorizontalBlock"]{align-items:center!important;}\n.stApp .st-key-min-theme-selector button{width:auto!important;min-width:42px!important;min-height:38px!important;}\n.stApp [data-testid="stMainBlockContainer"] [data-testid="stHeading"] h1{line-height:1.4!important;margin-bottom:4px!important;}\n.stApp [data-testid="stMainBlockContainer"] [data-testid="stCaptionContainer"] p{line-height:1.45!important;opacity:1!important;}\n.stApp .st-key-min-screener27 .st-key-min282-page-meta{padding:3px 0 8px!important;min-height:23px;}\n.stApp .st-key-min-screener27 .st-key-min282-page-meta p{font-size:12px!important;line-height:1.4!important;margin:0!important;}\n.stApp .st-key-min-screener27 .st-key-min282-coverage p{font-size:12px!important;line-height:1.45!important;}\n.stApp [data-testid="stMainBlockContainer"] [data-testid="stExpander"] summary:hover{background:var(--card2)!important;}\n'
+    css += '\n/* MIN_GLOBAL_UI_283: keep probe mounted outside Focus Mode and out of normal layout. */\n.stApp .st-key-min283-probe-host{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;pointer-events:none!important;opacity:0!important;}\n.stApp :is(.stElementContainer,[data-testid="stElementContainer"]):has(> .st-key-min283-probe-host){position:absolute!important;height:1px!important;width:1px!important;margin:0!important;padding:0!important;overflow:hidden!important;}\n.stApp:not(:has(.st-key-min-screener27)) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.3rem!important;}\n.stApp:has(.st-key-min-screener27) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.3rem!important;}\n.stApp:has(.st-key-min-screener27 .min273-focus-marker) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.3rem!important;}\n.stApp .st-key-min283-data-legend [data-testid="stExpander"] summary{min-height:30px!important;padding:4px 8px!important;}\n'
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)

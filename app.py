@@ -81,6 +81,8 @@ if st.query_params.get('r2_check') == '1':
     st.stop()
 
 
+# MIN_FILTER_UI_283: sync before UI
+TH.sync_native_theme()
 TH.inject()
 st.markdown(WYK.CSS, unsafe_allow_html=True)      # CSS khối ghi chú Wyckoff trong thẻ (wy-*)
 
@@ -5023,7 +5025,7 @@ def _route_inner():
     # EOD-only source caption; no 15m overlay in any page.
     # No modification to confirmed EOD scanners or backtests.
     with st.container(key="min272-eod-caption"):
-        st.caption(f"✅ Giá EOD đã xác nhận đến {latest_date:%d/%m/%Y} · Biểu đồ 1D / 1W / 1M")
+        st.caption("✅ Giá EOD đã xác nhận · Biểu đồ 1D / 1W / 1M")
     if main == "Vĩ mô":
         return MVN.render(UOM.render, sector_prices=raw)
     if main == "Cổ phiếu" and sub == "Đa khung D-W-M":
