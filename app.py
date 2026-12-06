@@ -864,7 +864,7 @@ _CAP_BANDS = (
     ("Small Cap", 100, 1000),
     ("Micro Cap", 0, 100),
 )
-_FP_DEFAULTS.update(fp_cap_mode=_CAP_ALL, fp_cap_groups=[], fp_cap_min=1000.0, fp_cap_max=50000.0)
+_FP_DEFAULTS.update(fp_cap_mode=_CAP_ALL, fp_cap_groups=[], fp_cap_min=1000.0, fp_cap_max=0.0)
 
 
 def _cap_valid(values):
@@ -885,8 +885,16 @@ def _cap_values(data):
     return out
 
 
+# MIN_CAP_OPEN_RANGE_V1
+def _cap_range_valid(lo, hi):
+    return np.isfinite(lo) and np.isfinite(hi) and lo >= 0 and hi >= 0 and (hi == 0 or lo <= hi)
+
+
 def _cap_active(p):
-    return p.get("cap_mode", _CAP_ALL) != _CAP_ALL or p.get("min_cap", 0) > 0
+    mode = p.get("cap_mode", _CAP_ALL)
+    if mode == _CAP_CUSTOM:
+        return p.get("cap_min", 0) != 0 or p.get("cap_max", 0) != 0 or p.get("min_cap", 0) > 0
+    return mode != _CAP_ALL or p.get("min_cap", 0) > 0
 
 
 def _filter_cap(data, p):
@@ -900,9 +908,12 @@ def _filter_cap(data, p):
         ok &= d[_CAP_GROUP_COL].isin(p.get("cap_groups", []))
     elif mode == _CAP_CUSTOM:
         lo, hi = p.get("cap_min", 0), p.get("cap_max", 0)
-        if not (np.isfinite(lo) and np.isfinite(hi) and 0 <= lo <= hi):
+        if not _cap_range_valid(lo, hi):
             return d.iloc[0:0]
-        ok &= (v >= lo) & (v <= hi)
+        if lo > 0:
+            ok &= v >= lo
+        if hi > 0:
+            ok &= v <= hi
     elif mode != _CAP_ALL:
         return d.iloc[0:0]
     # Tương thích lời gọi cũ; UI mới không bật ngưỡng tối thiểu độc lập.
@@ -924,11 +935,22 @@ def _cap_filter_panel():
             st.caption("Chưa chọn nhóm; không có mã khớp. Chọn Tất cả vốn hóa để bỏ lọc.")
     elif mode == _CAP_CUSTOM:
         c1, c2 = st.columns(2)
-        lo = c1.number_input("Vốn hóa từ (tỷ đồng)", min_value=0.0, step=100.0, format="%.0f", key="fp_cap_min")
-        hi = c2.number_input("Vốn hóa đến (tỷ đồng)", min_value=0.0, step=100.0, format="%.0f", key="fp_cap_max")
-        if lo > hi:
-            st.warning("Khoảng vốn hóa không hợp lệ: mức từ phải nhỏ hơn hoặc bằng mức đến.")
-    if mode != _CAP_ALL:
+        lo = c1.number_input("Vốn hóa từ (tỷ đồng)", min_value=0.0, step=100.0, format="%.0f", key="fp_cap_min", help="0 = không giới hạn tối thiểu.")
+        hi = c2.number_input("Vốn hóa đến (tỷ đồng)", min_value=0.0, step=100.0, format="%.0f", key="fp_cap_max", help="0 = không giới hạn tối đa.")
+        def fmt_cap(n):
+            return f"{n:,.0f}".replace(",", ".")
+        if not _cap_range_valid(lo, hi):
+            st.warning("Khoảng vốn hóa không hợp lệ: mức từ phải nhỏ hơn hoặc bằng mức đến (trừ khi mức đến là 0).")
+        elif lo > 0 and hi == 0:
+            st.caption(f"Từ {fmt_cap(lo)} tỷ trở lên · không giới hạn tối đa.")
+        elif lo == 0 and hi > 0:
+            st.caption(f"Tối đa {fmt_cap(hi)} tỷ · không giới hạn tối thiểu.")
+        elif lo == 0 and hi == 0:
+            st.caption("Không giới hạn vốn hóa.")
+        else:
+            st.caption(f"Từ {fmt_cap(lo)} đến {fmt_cap(hi)} tỷ đồng.")
+        st.caption("Nhập 0 để không giới hạn.")
+    if _cap_active(dict(cap_mode=mode, cap_min=lo, cap_max=hi)):
         st.caption("Chọn nhiều nhóm = OR; kết hợp với MA và các điều kiện khác = AND. Mã thiếu vốn hóa bị loại khi lọc.")
     return mode, groups, lo, hi
 
