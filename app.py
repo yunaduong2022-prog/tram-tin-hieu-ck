@@ -468,6 +468,8 @@ import price_colors as PC
 
 
 def _min_price_text_color(state):
+    if not TH.is_dark() and state.state == "flat":
+        return "#95600F"
     return "#2DD4A7" if TH.is_dark() and state.state == "up" else state.color
 
 PC.bind_daily(df, latest_date)
@@ -2014,7 +2016,7 @@ def page_filter():
         if not TH.is_dark():
             st.markdown('<span class="fp276-light" hidden></span>', unsafe_allow_html=True)
         top, opt, focus_opt = st.columns([3, 1.15, 1.15], gap="small")
-        top.markdown(f'<div class="fp276-title">Bộ lọc cổ phiếu <small>· {latest_date:%d/%m/%Y}</small></div>', unsafe_allow_html=True)
+        top.markdown(f'<div class="fp276-title">Bộ lọc cổ phiếu</div>', unsafe_allow_html=True)
         visible = opt.checkbox("Hiện bộ lọc", value=True, key="fp26_show_controls")
         focus = focus_opt.checkbox("Focus Mode", value=False, key="fp272_focus", help="Ẩn thương hiệu và menu; bỏ chọn để khôi phục.")
         if focus:
@@ -2110,6 +2112,8 @@ def _fp276_render_table(styled, order, compact=True):
                 label = fmt(val) if fmt else (f"{val:.2f}" if isinstance(val, float) else str(val))
             except (ValueError, TypeError):
                 label = str(val)
+            if val is None or str(label) in ("None", "nan", "NaN", "<NA>", "NaT"):
+                label = "—"
             cls = "ticker" if c == "Mã CK" else "numeric" if isinstance(val, Number) else ""
             height = 28 if compact else 38
             cells.append(f'<td class="{cls}" style="height:{height}px;{cell_style(i,j)}">{escape(str(label))}</td>')
@@ -2123,6 +2127,39 @@ def _fp276_dataframe(styled, args, compact=True, native=False):
         st.dataframe(styled, **args)
     else:
         st.markdown(_fp276_render_table(styled, args.get("column_order", list(styled.data.columns)), compact), unsafe_allow_html=True)
+
+
+# MIN_FILTER_UI_282: presentation and read-only coverage
+def _fp282_coverage_counts(universe, current, scan, selected, indexes, excluded):
+    """Read-only set reconciliation. No inferred cause for an unexplained difference."""
+    u, c, s, f, i, x = map(set, (universe, current, scan, selected, indexes, excluded))
+    missing = u - s
+    idx = missing & i
+    no_bar = (missing - idx) - c
+    research = (missing - idx - no_bar) & x
+    other = missing - idx - no_bar - research
+    return dict(universe=len(u), scan=len(s), selected=len(f), indexes=len(idx),
+                no_bar=len(no_bar), research=len(research), other=len(other),
+                outside=len(s-u), filtered=len(s-f))
+
+
+def _fp282_show_coverage(f):
+    def codes(frame):
+        return {str(v).strip().upper() for v in frame["Mã"].dropna().unique() if str(v).strip()}
+    try:
+        data = _fp282_coverage_counts(codes(df), codes(df.loc[df["Ngày"] == latest_date]),
+            codes(res_df), codes(f), {str(v).upper() for v in E.INDEX_CODES},
+            set(globals().get("_RESEARCH_EXCLUDED", ())) - set(globals().get("_RESEARCH_HELD", ())))
+    except (NameError, KeyError, AttributeError, TypeError, ValueError):
+        st.caption("Chưa đủ thông tin để đối chiếu phạm vi mã của bộ quét.")
+        return
+    with st.container(key="min282-coverage"):
+        st.caption(f"Kho dữ liệu: {data['universe']} mã · Rổ bộ quét: {data['scan']} mã · Sau điều kiện đã áp dụng: {data['selected']} mã.")
+        st.caption(f"Ngoài rổ quét: chỉ số {data['indexes']} · không có nến phiên mới nhất {data['no_bar']} · danh sách loại trừ nghiên cứu {data['research']} · nguyên nhân chưa xác định {data['other']}.")
+        if data['outside']:
+            st.caption(f"Có {data['outside']} mã trong rổ quét nhưng ngoài kho đối chiếu; cần kiểm tra cache/nguồn dữ liệu.")
+        if data['filtered']:
+            st.caption(f"Có {data['filtered']} mã trong rổ quét không thuộc kết quả đã áp dụng (bao gồm các quy tắc mặc định nếu có).")
 
 
 def _fp26_results(_p, quality):
@@ -2153,6 +2190,7 @@ def _fp26_results(_p, quality):
     with st.expander("Điều kiện đang lọc" + (f" · {len(quality)+len(notes)} lưu ý dữ liệu" if quality or notes else ""), expanded=False):
         _render_active_filter_summary(_p, ss.get("kq_search", ""), _summary_term, KQ_TERMS.get(_summary_term) in f.columns)
         st.caption('Màu tím/xanh lơ: trần/sàn chính thức hoặc ước tính từ EOD nếu thiếu giới hạn cùng ngày. Dấu *: ước tính, chưa xác minh giá tham chiếu chính thức.')
+        _fp282_show_coverage(f)
         for note in quality + notes:
             st.caption(note)
     if f.empty:
@@ -2180,10 +2218,12 @@ def _fp26_results(_p, quality):
         with page_col:
             st.number_input("Trang", min_value=1, max_value=n_pages, step=1, key="kq_page", label_visibility="collapsed")
     lo, hi = (ss["kq_page"] - 1) * per_page, min(ss["kq_page"] * per_page, len(b))
-    if n_pages == 1:
-        page_col.caption(f"{len(b)} mã · 1/1")
-    else:
-        page_col.caption(f"{lo+1}–{hi} / {len(b)} · {ss['kq_page']}/{n_pages}")
+    with page_col:
+        with st.container(key="min282-page-meta"):
+            if n_pages == 1:
+                st.caption(f"{len(b)} mã · 1/1")
+            else:
+                st.caption(f"{lo+1}–{hi} / {len(b)} · {ss['kq_page']}/{n_pages}")
     page_df = b.iloc[lo:hi]
     if view == "Bảng":
         with t4:
@@ -4244,6 +4284,7 @@ def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag=
         fig.update_layout(height=height, template=TH.plotly_template(), margin=dict(l=10, r=62, t=(50 if hide_legend else 96), b=10),
                           legend=dict(orientation="h", y=1.04, font=dict(size=10)))
     TH.style_fig(fig)
+    fig.update_layout(legend=dict(font=dict(color=TH.palette()["txt"])))
     if TH.is_dark():
         fig.update_layout(paper_bgcolor="#181D28", plot_bgcolor="#181D28")
         fig.update_xaxes(gridcolor="#303B4D")
