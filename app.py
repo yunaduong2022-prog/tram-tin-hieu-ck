@@ -2019,7 +2019,7 @@ def _fp287_heatmap(b):
 
 # MIN_GLOBAL_UI_288: advanced stock heatmap
 def _fp288_view(b, market=False):
-    import advanced_heatmap as HM
+    import advanced_heatmap_ui2810 as HM
     key = "min288_market" if market else "min288_screener"
     if market:
         st.subheader("Bản đồ nhiệt cổ phiếu · EOD")
@@ -2041,7 +2041,7 @@ def _fp288_view(b, market=False):
 # MIN_GLOBAL_UI_2810: screener presentation
 def _fp26_extra_view(b, p, mode):
     """Read-only views of the same filtered and searched result set."""
-    import advanced_heatmap as HM
+    import advanced_heatmap_ui2810 as HM
     if mode == "Cơ bản":
         t = kq_table(b, raw=True, p=p, full_status=True)
         cols = [c for c in ("Mã CK", "Giá", _CAP_COL, _CAP_GROUP_COL, FAF.SCORE, FAF.GRADE, FAF.STATUS) if c in t.columns]
