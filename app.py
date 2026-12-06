@@ -1081,28 +1081,36 @@ def filter_panel():
             b2.text_input("Tìm mã", key="fp_search")
             _cap_filter_panel()
             e1, e2, e3 = st.columns(3, gap="small")
-            e1.number_input("FA tối thiểu (0–100)", min_value=0, max_value=100, step=5, key="fp_fa_min",
-                            help="0 = không lọc. FA tham khảo /100 được dùng; điểm /85 không dùng. Thiếu FA /100 bị loại khi bật.")
+            e1.number_input("Điểm FA tối thiểu (0–100)", min_value=0, max_value=100, step=5, key="fp_fa_min",
+                            help="FA là điểm phân tích cơ bản doanh nghiệp theo ngành, thang 0–100. Điểm cao hơn phản ánh đánh giá cơ bản tốt hơn theo mô hình. 0 = không lọc. Điểm tham khảo /100 được dùng; điểm /85 không dùng. Thiếu FA /100 bị loại khi bật.")
             e2.number_input("ROE tối thiểu (%)", min_value=0.0, step=1.0, format="%.1f", key="fp_roe",
-                            help="0 = không lọc; thiếu ROE bị loại khi bật.")
+                            help="ROE là tỷ suất lợi nhuận trên vốn chủ sở hữu (%). 0 = không lọc; thiếu ROE bị loại khi bật.")
             e3.number_input("P/B tối đa", min_value=0.0, step=0.1, format="%.2f", key="fp_pb",
-                            help="0 = không lọc. Chỉ lấy P/B dương không vượt ngưỡng.")
+                            help="P/B là tỷ lệ giá thị trường trên giá trị sổ sách mỗi cổ phiếu. 0 = không lọc. Chỉ lấy P/B dương không vượt ngưỡng.")
         with right:
             st.markdown("**Kỹ thuật & xu hướng**")
+            # MIN_FILTER_UI_211: explicit price conditions and first-use help.
+            st.markdown("**Vị trí giá hiện tại so với đường MA**")
+            st.caption("Chỉ lấy cổ phiếu có giá đóng cửa EOD cao hơn các MA được chọn. Chọn nhiều = thỏa tất cả.")
             ma_cols = st.columns(3, gap="small")
             for j, tf in enumerate(("D", "W", "M")):
                 with ma_cols[j]:
                     st.caption({"D": "Ngày (D)", "W": "Tuần (W)", "M": "Tháng (M)"}[tf])
                     for label, t, n, key in _PRICE_MA_RULES:
                         if tf == t:
-                            st.checkbox(f"Giá > {label}", key=key, help="AND; thiếu MA bị loại. MA tuần/tháng gồm kỳ đang chạy.")
+                            unit = {"D": "phiên giao dịch", "W": "tuần", "M": "tháng"}[tf]
+                            ma_help = (f"Chỉ lấy mã có giá đóng cửa EOD cao hơn trung bình giá đóng cửa {n} {unit} (MA{n}). "
+                                       "Chọn nhiều điều kiện = thỏa tất cả; thiếu MA bị loại.")
+                            if tf != "D":
+                                ma_help += " MA gồm nến kỳ đang chạy theo giá EOD mới nhất."
+                            st.checkbox(f"Giá > {label}", key=key, help=ma_help)
             a1, a2, a3 = st.columns(3, gap="small")
-            a1.number_input("Score tối thiểu", min_value=0.0, max_value=10.0, step=0.5, key="fp_score", help="Thang 0–10; 0 = không lọc.")
-            a2.number_input("RS tối thiểu", min_value=0.80, max_value=1.50, step=0.01, format="%.2f", key="fp_rs", help="0.80 = không lọc; RS > 1 = mạnh hơn thị trường.")
-            a3.number_input("Vol/Avg10 tối thiểu", min_value=0.0, max_value=5.0, step=0.1, key="fp_vol", help="0 = không lọc.")
+            a1.number_input("Điểm KT tối thiểu (0–10)", min_value=0.0, max_value=10.0, step=0.5, key="fp_score", help="Score (điểm kỹ thuật) tối thiểu: điểm kỹ thuật tổng hợp xu hướng MA, RS, khối lượng, MACD và khoảng cách đỉnh 52 tuần. 0 = không lọc. Không phải điểm FA.")
+            a2.number_input("RS tối thiểu (20 phiên)", min_value=0.80, max_value=1.50, step=0.01, format="%.2f", key="fp_rs", help="RS đo sức mạnh giá tương đối với VN-Index trong 20 phiên. Trên 1 = vượt trội, dưới 1 = yếu hơn, bằng 1 = ngang chỉ số. 0.80 = không lọc.")
+            a3.number_input("KL / TB10 tối thiểu (x)", min_value=0.0, max_value=5.0, step=0.1, key="fp_vol", help="Vol/Avg10 = khối lượng phiên gần nhất chia trung bình khối lượng 10 phiên trước đó. Ví dụ 1.2 = cao hơn 20%. 0 = không lọc.")
             a4, a5 = st.columns(2, gap="small")
-            a4.number_input("GTGD TB20 tối thiểu (tỷ)", min_value=0.0, step=1.0, format="%.0f", key="fp_gtgd", help="0 = không lọc thanh khoản.")
-            a5.number_input("R:R tối thiểu", min_value=0.0, step=0.5, format="%.1f", key="fp_rr", help="0 = không lọc. R:R vùng gom theo phân tích đa khung.")
+            a4.number_input("GTGD TB20 tối thiểu (tỷ)", min_value=0.0, step=1.0, format="%.0f", key="fp_gtgd", help="Giá trị giao dịch bình quân tối đa 20 phiên gần nhất, ước tính từ giá đóng cửa nhân khối lượng khớp lệnh, đơn vị tỷ đồng. 0 = không lọc thanh khoản.")
+            a5.number_input("R:R tối thiểu (vùng gom)", min_value=0.0, step=0.5, format="%.1f", key="fp_rr", help="Tỷ lệ lợi nhuận kỳ vọng so với rủi ro từ vùng gom, mục tiêu và cắt lỗ theo phân tích đa khung. 0 = không lọc.")
         _n_adv = sum(ss[k_] != (list(_FP_DEFAULTS[k_]) if isinstance(_FP_DEFAULTS[k_], list) else _FP_DEFAULTS[k_]) for k_ in _FP_ADV)
         with st.expander("⚙️ Nâng cao" + (f" · đang bật {_n_adv}" if _n_adv else ""), expanded=False):
             c1, c2, c3 = st.columns(3)
