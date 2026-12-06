@@ -8,6 +8,7 @@ SORTS = {'Mã A → Z': ('code', False), 'Vốn hóa': ('cap', True), '% thay đ
 LEGEND = {'ceiling':'Trần', 'up':'Tăng', 'flat':'Tham chiếu', 'down':'Giảm', 'floor':'Sàn', 'unknown':'Thiếu dữ liệu'}
 COLORS = {'ceiling':('#E28BF0','#83249A',(192,76,209)), 'up':('#91E6AB','#166534',(34,139,74)), 'flat':('#E7C45E','#805B00',(198,151,37)), 'down':('#F4A0AC','#A52840',(192,68,92)), 'floor':('#60D5EF','#075E78',(25,150,183)), 'unknown':('#A7B5C9','#52675E',(128,139,151))}
 OTHER = 'Khác / chưa phân loại'
+SECTOR_SORTS = ('Vốn hóa', 'Hiệu suất ngành', 'Số lượng mã', 'A → Z')
 
 
 def number(v):
@@ -106,7 +107,7 @@ def legend_html(dark):
         f'<span style="color:{v[0 if dark else 1]}">● {LEGEND[k]}</span>' for k,v in COLORS.items())+'</div>'
 
 
-def tiles_html(rows,dark,grouped=False,expanded=False):
+def tiles_html(rows,dark,grouped=False,expanded=False,sector_sort="Vốn hóa"):
     def tile(r):
         fg,bg=palette(r,dark); t=escape(tip(r),quote=True)
         if grouped:
@@ -120,7 +121,7 @@ def tiles_html(rows,dark,grouped=False,expanded=False):
     for r in rows:groups.setdefault(r['sector'],[]).append(r)
     # Masonry via native CSS multicolumn: independent vertical stacks, responsive width.
     chunks=[]
-    for name,members in sorted(groups.items(),key=lambda x:(x[0]==OTHER,x[0])):
+    for name,members in order_sectors(groups,sector_sort):
         mean,count=sector_performance(members)
         fg=COLORS['unknown' if mean is None else 'up' if mean>0 else 'down' if mean<0 else 'flat'][0 if dark else 1]
         summary='—' if mean is None else f'{mean:+.2f}%'
@@ -141,6 +142,20 @@ def sector_performance(rows):
     values=[number(r.get('pct')) for r in rows if r.get('state')!='unknown']
     values=[v for v in values if v is not None]
     return (math.fsum(values)/len(values),len(values)) if values else (None,0)
+
+
+def order_sectors(groups,sort):
+    def key(item):
+        name,members=item
+        if sort=='Vốn hóa':
+            vals=[positive(r.get('cap')) for r in members]
+            vals=[v for v in vals if v is not None]
+            score=math.fsum(vals) if vals else None
+        elif sort=='Hiệu suất ngành':score=sector_performance(members)[0]
+        elif sort=='Số lượng mã':score=len(members)
+        else:score=0
+        return (name==OTHER,score is None,-score if score is not None else 0,name.casefold())
+    return sorted(groups.items(),key=key)
 
 
 def tree_color(r,dark):
@@ -165,14 +180,16 @@ def tree_payload(rows,weight,grouped,dark):
     base='#252E3A' if dark else '#E1EBE5'
     if visible:
         total=sum(r[field] for r in visible)
-        add('root','Rổ mã hiển thị','',total,base,f'{fmt(total)} {unit}','')
+        add('root','Rổ mã','',total,base,f'{fmt(total)} {unit}','')
         groups={}
         for r in visible:groups.setdefault(r['sector'] if grouped else '',[]).append(r)
-        for i,(g,members) in enumerate(groups.items()):
+        for i,(g,members) in enumerate(sorted(groups.items(),key=lambda x:(x[0]==OTHER,-sum(r[field] for r in x[1]),x[0]))):
             parent='root'
             if grouped:
                 parent=f'g:{i}';value=sum(r[field] for r in members)
-                add(parent,escape(g),'root',value,base,f'{len(members)} mã · {fmt(value)} {unit}','')
+                mean,count=sector_performance(members)
+                change='—' if mean is None else f'{mean:+.2f}%'
+                add(parent,escape(g)+' · '+change,'root',value,base,f'{len(members)} mã · {fmt(value)} {unit}<br>TB % EOD: {change} ({count}/{len(members)} mã có %)',change)
             for r in members:
                 add('s:'+r['code'],escape(r['code']),parent,r[field],tree_color(r,dark),escape(tip(r)).replace(' | ','<br>'),pct_text(r))
     return result,excluded
@@ -183,10 +200,17 @@ def figure(payload,dark,expanded=False):
     p=payload
     fig=go.Figure(go.Treemap(ids=p['ids'],labels=p['labels'],parents=p['parents'],values=p['values'],branchvalues='total',
                              marker=dict(colors=p['colors'],line=dict(color='#151922' if dark else '#FFFFFF',width=1)),
-                             text=p['text'],texttemplate=[('%{label}<br>%{text}' if i.startswith('s:') else '%{label}') for i in p['ids']],textposition='middle center',hovertext=p['hovertext'],hovertemplate='%{hovertext}<extra></extra>',
-                             textfont=dict(color='#EDF2F7' if dark else '#19342C',size=22),sort=False,tiling=dict(pad=2,packing='squarify')))
+                             text=p['text'],texttemplate=[('<b>%{label}</b><br>%{text}' if i.startswith('s:') else '%{label}') for i in p['ids']],textposition='middle center',hovertext=p['hovertext'],hovertemplate='%{hovertext}<extra></extra>',
+                             textfont=dict(color='#EDF2F7' if dark else '#19342C',size=14),pathbar=dict(visible=True,textfont=dict(size=12)),sort=False,tiling=dict(pad=1,packing='squarify')))
     fig.update_layout(height=850 if expanded else 580,margin=dict(t=8,b=4,l=0,r=0),paper_bgcolor='rgba(0,0,0,0)',font=dict(color='#EDF2F7' if dark else '#19342C'))
     return fig
+
+
+def scale_html(dark):
+    # Actual treemap colors; +/-7% is the saturation cap, not a price limit.
+    samples=[(p,'down' if p<0 else 'up' if p>0 else 'flat') for p in (-7,-4,-1,0,1,4,7)]
+    cells=''.join(f'<div style="flex:1;min-width:0;text-align:center"><div style="height:12px;background:{tree_color(dict(state=k,pct=p),dark)}"></div><span>{p:+g}%</span></div>' for p,k in samples)
+    return '<div style="font-size:11px;padding:8px 0 12px"><div style="display:flex;gap:1px">'+cells+'</div><div style="padding-top:4px">Màu nền bão hòa từ |7%|; trần/sàn theo trạng thái giá, không theo thang này.</div></div>'
 
 
 def render(rows,dark,key,default_mode,on_open):
@@ -199,25 +223,89 @@ def render(rows,dark,key,default_mode,on_open):
     default_sort='Vốn hóa' if mode=='Treemap' else '% thay đổi' if mode=='Nhóm ngành' else 'Mã A → Z'
     sort=b.selectbox('Sắp xếp',list(SORTS),index=list(SORTS).index(default_sort),key=key+'_sort_'+str(MODES.index(mode)))
     weight=c.selectbox('Kích thước ô',list(WEIGHTS),index=0,key=key+'_weight') if mode=='Treemap' else 'Vốn hóa'
+    sector_sort=c.selectbox('Sắp xếp ngành',SECTOR_SORTS,index=0,key=key+'_sector_sort') if mode=='Nhóm ngành' else 'Vốn hóa'
     grouped=d.checkbox('Nhóm ngành',value=True,key=key+'_group') if mode=='Treemap' else mode=='Nhóm ngành'
     expanded=e.checkbox('Phóng to',value=False,key=key+'_expanded') if mode!='Ô bằng nhau' else False
     rows=order(rows,sort)
-    detail=' · Hiệu suất ngành = trung bình cộng % EOD của mã có dữ liệu trong nhóm đang hiển thị (không phải RS hay chỉ số theo vốn hóa).' if mode=='Nhóm ngành' else ''
-    intro=(f'<div style="padding:6px 0 12px;line-height:1.5;font-size:12px">{legend_html(dark)}'
-           f'{len(rows)} mã · Màu theo giá EOD; * = trần/sàn ước tính. Mỗi mã thuộc một ngành theo thứ tự cấu hình. Giá nghìn đồng, KL khớp lệnh (CP; K = nghìn, M = triệu, B = tỷ).{detail}</div>')
+    with st.expander('Thông tin & phương pháp tính',expanded=False):
+        st.write('Mỗi mã thuộc một ngành theo thứ tự cấu hình. Giá nghìn đồng, KL khớp lệnh (CP; K = nghìn, M = triệu, B = tỷ). Hiệu suất ngành = trung bình cộng % EOD của mã có dữ liệu trong nhóm hiển thị (Treemap: mã có trọng số dương); không phải RS hay chỉ số theo vốn hóa. Vốn hóa ngành = tổng vốn hóa đã biết của các mã trong nhóm. GTGD ước tính = giá đóng cửa × KL khớp lệnh.')
+    intro=(f'<div style="padding:8px 0 14px;line-height:1.5;font-size:12px">{legend_html(dark)}'
+           f'{len(rows)} mã · Giá EOD · * = trần/sàn ước tính</div>')
     if mode=='Treemap':
         st.markdown(intro,unsafe_allow_html=True)
         payload,excluded=tree_payload(rows,weight,grouped,dark)
         if payload['ids']:
             st.plotly_chart(figure(payload,dark,expanded),use_container_width=True,key=key+'_plot',config={'displaylogo':False})
+            st.markdown(scale_html(dark),unsafe_allow_html=True)
         else:st.info('Không có trọng số dương hợp lệ cho chế độ này. Chọn cách hiển thị khác.')
         st.caption(f'{len(rows)-len(excluded)}/{len(rows)} mã có trọng số dương. GTGD = giá đóng cửa × KL khớp lệnh, chỉ là ước tính.')
         if excluded:
             with st.expander(f'{len(excluded)} mã thiếu trọng số hoặc bằng 0 (không vẽ theo diện tích)',expanded=False):
                 st.markdown(tiles_html(excluded,dark),unsafe_allow_html=True)
     else:
-        st.markdown(intro+tiles_html(rows,dark,grouped,expanded),unsafe_allow_html=True)
+        st.markdown(intro+tiles_html(rows,dark,grouped,expanded,sector_sort),unsafe_allow_html=True)
     a,b=st.columns([3,1],gap='small')
     code=a.selectbox('Xem biểu đồ chi tiết', [r['code'] for r in rows],key=key+'_detail')
     if b.button('Mở biểu đồ',key=key+'_open',use_container_width=True) and code:
         on_open(code)
+
+
+TREND_FIELDS=('Tăng','Giảm','Lẫn lộn','Chưa đủ dữ liệu')
+FA_GRADES=('Rất tốt','Tốt','Khá','Trung bình','Yếu','Chưa đánh giá')
+
+
+def trend_html(rows,total,dark):
+    colors=('#287D50','#984957','#79602B','#4B5563') if dark else ('#4A9968','#CC7889','#AA873B','#788492')
+    fg='#EDF2F7' if dark else '#19342C'
+    parts=[f'<div style="padding:10px 0 16px;color:{fg};font-size:13px"><b>Phân bố xu hướng · {total} mã</b>']
+    for r in rows:
+        n=sum(r[k] for k in TREND_FIELDS)
+        parts.append(f'<div style="padding-top:10px;display:flex;justify-content:space-between;gap:8px"><b>{escape(r["Khung"])}</b><span>{(r["Tăng"]/n*100 if n else 0):.1f}% mã tăng</span></div>')
+        parts.append('<div style="display:flex;overflow:hidden;border-radius:5px;height:25px;margin:4px 0">')
+        for k,c in zip(TREND_FIELDS,colors):
+            v=r[k];pct=v/n*100 if n else 0
+            if v:parts.append(f'<div title="{escape(k)}: {v} ({pct:.1f}%)" style="width:{pct:.8f}%;background:{c};display:flex;align-items:center;justify-content:center;color:white;font-size:11px;overflow:hidden">{v if pct>=9 else ""}</div>')
+        parts.append('</div>')
+    parts.append('<div style="display:flex;flex-wrap:wrap;gap:8px 16px;padding-top:8px">'+''.join(f'<span><span style="color:{c}">●</span> {k}</span>' for k,c in zip(TREND_FIELDS,colors))+'</div></div>')
+    return ''.join(parts)
+
+
+def fa_color(grade,dark):
+    palette=('#4ADE80','#86D9A0','#83B4EF','#E7C45E','#F87171','#A7B5C9') if dark else ('#047857','#166534','#1D4ED8','#805B00','#B91C1C','#52675E')
+    return dict(zip(FA_GRADES,palette)).get(str(grade),palette[-1])
+
+
+def fa_summary(records,score,grade,status):
+    counts={k:0 for k in FA_GRADES};other=0;scored=0;full=0;statuses={}
+    for r in records:
+        g=str(r.get(grade))
+        if g in counts:counts[g]+=1
+        else:other+=1
+        if number(r.get(score)) is not None:scored+=1
+        v=r.get(status)
+        label=str(v).strip() if v is not None else ''
+        if label.lower() in ('','nan','none','<na>','nat'):label='Chưa rõ trạng thái'
+        if label=='Đủ chỉ tiêu':full+=1
+        statuses[label]=statuses.get(label,0)+1
+    return dict(total=len(records),scored=scored,full=full,grades=counts,other=other,statuses=statuses)
+
+
+def fa_summary_html(summary,dark):
+    n=summary['total']; fg='#EDF2F7' if dark else '#19342C';muted='#A8B5C5' if dark else '#52675E'
+    line='#34404F' if dark else '#CEDBD5';card='#1D2531' if dark else '#FFFFFF'
+    def metric(label,value):
+        return f'<div style="border:1px solid {line};background:{card};padding:8px;border-radius:6px"><span style="font-size:11px;color:{muted}">{label}</span><br><b style="font-size:18px">{value}/{n}</b><span style="font-size:11px;color:{muted}"> · {value/n*100 if n else 0:.1f}%</span></div>'
+    metrics=metric('Có điểm FA',summary['scored'])+metric('Chưa có điểm FA',n-summary['scored'])+metric('Trạng thái Đủ chỉ tiêu',summary['full'])
+    grades=''.join(f'<span style="color:{fa_color(k,dark)};white-space:nowrap"><b>{escape(k)}</b> {v}</span>' for k,v in summary['grades'].items())
+    if summary['other']:grades+=f'<span>Khác / chưa rõ: {summary["other"]}</span>'
+    return f'<div style="color:{fg};padding:8px 0 16px;font-size:13px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:6px">{metrics}</div><div style="display:flex;flex-wrap:wrap;gap:8px 18px;padding-top:12px">{grades}</div></div>'
+
+
+def fa_styler(frame,score,grade,cap,dark):
+    # Work on display copy; preserve numeric dtypes for native sorting.
+    def style_row(row):
+        c=fa_color(row.get(grade),dark)
+        return ['color:'+c+';font-weight:700' if col in (score,grade) else '' for col in row.index]
+    formats={c:'{:,.2f}' for c in ('Giá',score) if c in frame.columns}
+    if cap in frame.columns:formats[cap]='{:,.0f}'
+    return frame.style.format(formats,na_rep='—').apply(style_row,axis=1)

@@ -2038,20 +2038,37 @@ def _fp288_view(b, market=False):
     HM.render(rows, TH.is_dark(), key, "Treemap" if market else "Nhóm ngành", _cap_open)
 
 
+# MIN_GLOBAL_UI_2810: screener presentation
 def _fp26_extra_view(b, p, mode):
     """Read-only views of the same filtered and searched result set."""
+    import advanced_heatmap as HM
     if mode == "Cơ bản":
         t = kq_table(b, raw=True, p=p, full_status=True)
         cols = [c for c in ("Mã CK", "Giá", _CAP_COL, _CAP_GROUP_COL, FAF.SCORE, FAF.GRADE, FAF.STATUS) if c in t.columns]
-        st.caption(f"Cơ bản · {len(b)} mã; điểm tham khảo giữ nguyên trạng thái FA.")
-        st.dataframe(t[cols], hide_index=True, column_config=_kq_columns_config(), **_STRETCH_DF)
+        display = t[cols].copy()
+        summary = HM.fa_summary(display.to_dict("records"), FAF.SCORE, FAF.GRADE, FAF.STATUS)
+        st.markdown(HM.fa_summary_html(summary, TH.is_dark()), unsafe_allow_html=True)
+        with st.expander("Phạm vi & trạng thái FA", expanded=False):
+            st.write("Có điểm FA không đồng nghĩa đủ chỉ tiêu. Điểm tham khảo giữ nguyên trạng thái; không tính lại điểm hoặc xếp loại.")
+            st.write(summary["statuses"])
+        # Retain original column configuration except numeric display formatting in this tab.
+        config = dict(_kq_columns_config())
+        for name, fmt in (("Giá", "%.2f"), (FAF.SCORE, "%.2f"), (_CAP_COL, None)):
+            if name in display.columns:
+                if fmt is None:
+                    config.pop(name, None)
+                else:
+                    config[name] = st.column_config.NumberColumn(name, format=fmt)
+        st.dataframe(HM.fa_styler(display, FAF.SCORE, FAF.GRADE, _CAP_COL, TH.is_dark()),
+                     hide_index=True, column_config=config, **_STRETCH_DF)
     elif mode == "Thống kê":
         rows = []
         for label, col in (("Ngắn hạn", "Trend_NganHan"), ("Trung hạn", "Trend_TrungHan"), ("Dài hạn", "Trend_DaiHan")):
             counts = b[col].value_counts() if col in b.columns else {}
             up, down, mixed = (int(counts.get(x, 0)) for x in ("TĂNG", "GIẢM", "LẪN LỘN"))
             rows.append({"Khung": label, "Tăng": up, "Giảm": down, "Lẫn lộn": mixed, "Chưa đủ dữ liệu": len(b)-up-down-mixed})
-        st.caption(f"Thống kê trên {len(b)} mã đang hiển thị, không phải toàn thị trường.")
+        st.markdown(HM.trend_html(rows, len(b), TH.is_dark()), unsafe_allow_html=True)
+        st.markdown("<div style='padding:4px 0 12px;font-size:12px'>Thống kê các mã đang hiển thị, không phải toàn thị trường.</div>", unsafe_allow_html=True)
         st.dataframe(pd.DataFrame(rows), hide_index=True, **_STRETCH_DF)
     elif mode == "Bản đồ nhiệt":
         _fp288_view(b)
