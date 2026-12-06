@@ -1571,6 +1571,100 @@ def _filter_card_body(code, industry, vn30_badge, cap_text, pb_text, roe_text, c
     return main + strategy + action + WB.compact_analysis(('Cấu trúc MA', detail), ('Chi tiết chỉ báo', chips), ('Wyckoff & Phân kỳ RSI', wy), ('Thông tin tài chính', finance), ('Phân tích đa khung', mtf_html))
 
 
+# MIN_ACTIVE_FILTER_SUMMARY_V1
+def _active_filter_summary(p, query="", term="Tất cả", term_applied=True):
+    """Tóm tắt đúng các điều kiện đang áp dụng, không tính lại chỉ báo hay lọc dữ liệu."""
+    items, warnings, result_items = [], [], []
+
+    def number(value):
+        return f"{float(value):,.2f}".rstrip("0").rstrip(".").translate(str.maketrans(",.", ".,"))
+
+    mode = p.get("cap_mode", _CAP_ALL)
+    lo, hi = p.get("cap_min", 0), p.get("cap_max", 0)
+    if mode == _CAP_CUSTOM:
+        if not _cap_range_valid(lo, hi):
+            warnings.append("Khoảng vốn hóa không hợp lệ: không có mã khớp.")
+        elif lo > 0 and hi > 0:
+            items.append(f"Vốn hóa từ {number(lo)} đến {number(hi)} tỷ")
+        elif lo > 0:
+            items.append(f"Vốn hóa từ {number(lo)} tỷ trở lên")
+        elif hi > 0:
+            items.append(f"Vốn hóa tối đa {number(hi)} tỷ")
+    elif mode == _CAP_GROUP:
+        groups = p.get("cap_groups", [])
+        if groups:
+            items.append("Nhóm vốn hóa: " + " hoặc ".join(groups))
+        else:
+            warnings.append("Chưa chọn nhóm vốn hóa: không có mã khớp.")
+    if p.get("min_cap", 0) > 0:
+        items.append(f"Vốn hóa tối thiểu {number(p['min_cap'])} tỷ")
+    ma = p.get("price_ma", ["MA200(D)"] if p.get("above200") else [])
+    items.extend(f"Giá > {label}" for label in dict.fromkeys(ma))
+    for key, threshold, label, unit in (
+        ("min_fa", 0, "Điểm FA", "/100"),
+        ("min_score", 0, "Score", "/10"),
+        ("min_rs", 0.80, "RS vs VNI", ""),
+        ("min_vol", 0, "Vol/Avg10", "x"),
+        ("min_gtgd", 0, "GTGD TB20", " tỷ"),
+        ("min_roe", 0, "ROE", "%"),
+        ("min_rr", 0, "R:R vùng gom", ""),
+    ):
+        value = p.get(key, threshold)
+        if value > threshold:
+            items.append(f"{label} ≥ {number(value)}{unit}")
+    if p.get("max_pb", 0) > 0:
+        items.append(f"0 < P/B ≤ {number(p['max_pb'])}")
+    for key, label in (("groups", "Ngành"), ("wy", "Wyckoff")):
+        if p.get(key):
+            items.append(label + ": " + " hoặc ".join(p[key]))
+    for key, label, defaults in (
+        ("alerts", "Cảnh báo / Tín hiệu", ALERT_OPTS),
+        ("zones", "Zone", _FP_DEFAULTS["fp_zones"]),
+    ):
+        selected = p.get(key, defaults)
+        if not selected:
+            warnings.append(f"Chưa chọn {label}: không có mã khớp.")
+        elif set(selected) != set(defaults):
+            items.append(label + ": " + " hoặc ".join(selected))
+    for key, label in (("align", "MA Alignment"), ("ma_trend", "Cấu trúc MA"), ("pos52", "Vị trí 52 tuần")):
+        if p.get(key, "Tất cả") != "Tất cả":
+            items.append(label + ": " + p[key])
+    items.extend(p.get("flow", []))
+    if p.get("search"):
+        items.append("Mã chứa: " + p["search"])
+    toks = [t for t in re.split(r"[,\s;]+", str(query or "").upper()) if t]
+    if toks:
+        result_items.append("Mã chứa: " + " hoặc ".join(dict.fromkeys(toks)))
+    if term_applied and term in KQ_TERMS and KQ_TERMS[term]:
+        result_items.append(f"Xu hướng {term.lower()}: TĂNG")
+    return items, warnings, result_items
+
+
+def _render_active_filter_summary(p, query="", term="Tất cả", term_applied=True):
+    items, warnings, extra = _active_filter_summary(p, query, term, term_applied)
+    esc = htmllib.escape
+    def checks(values):
+        return ('<div style="display:flex;flex-wrap:wrap;gap:6px 24px">' + ''.join(
+            '<div style="flex:1 1 260px;min-width:0;max-width:100%;overflow-wrap:anywhere">'
+            '<span style="color:var(--green,#159a80);font-weight:700">✓</span> '
+            + esc(s) + '</div>' for s in values) + '</div>')
+    html = ('<div style="background:var(--card2,transparent);color:var(--txt,inherit);border:1px solid var(--line,#64748b);'
+            'border-radius:9px;padding:10px 13px;margin:0 0 6px;font-size:14px;line-height:1.5">'
+            '<div style="font-weight:750;margin-bottom:5px">ĐIỀU KIỆN ĐANG LỌC</div>')
+    if items:
+        html += checks(items)
+    elif not warnings:
+        html += '<div style="color:var(--muted,inherit)">Không bật điều kiện lọc chính.</div>'
+    for warning in warnings:
+        html += '<div style="color:var(--red,#d14343);margin:3px 0">⚠ ' + esc(warning) + '</div>'
+    if extra:
+        html += '<div style="font-size:12px;font-weight:650;margin:7px 0 3px;color:var(--muted,inherit)">Lọc thêm trong kết quả</div>' + checks(extra)
+    if items or extra:
+        html += '<div style="font-size:12px;color:var(--muted,inherit);margin-top:5px">Kết hợp các điều kiện (AND); các lựa chọn ghi “hoặc” dùng OR.</div>'
+    html += '</div>'
+    st.markdown(html, unsafe_allow_html=True)
+
+
 def page_filter():
     st.title("🔍 Bộ lọc cổ phiếu")
     header()
@@ -1594,6 +1688,9 @@ def page_filter():
     # ---- Tập B = Tập A + tìm mã + lọc thời hạn + sắp xếp (đọc trạng thái từ session_state để thẻ thống kê hiện đúng ngay lượt này)
     ss = st.session_state
     b = kq_apply(f, ss.get("kq_search", ""), ss.get("kq_term") or "Tất cả", ss.get("kq_sort", KQ_SORTS[0]), frames, DATA_KEY)
+    _summary_term = ss.get("kq_term") or "Tất cả"
+    _render_active_filter_summary(_p, ss.get("kq_search", ""), _summary_term,
+                                  KQ_TERMS.get(_summary_term) in f.columns)
     view = ss.get("kq_view") or "Thẻ"
     per_page = KQ_PER_PAGE.get(view, 12)
     n_pages = max(1, math.ceil(len(b) / per_page))
