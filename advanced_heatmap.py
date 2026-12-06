@@ -106,7 +106,7 @@ def legend_html(dark):
         f'<span style="color:{v[0 if dark else 1]}">● {LEGEND[k]}</span>' for k,v in COLORS.items())+'</div>'
 
 
-def tiles_html(rows,dark,grouped=False):
+def tiles_html(rows,dark,grouped=False,expanded=False):
     def tile(r):
         fg,bg=palette(r,dark); t=escape(tip(r),quote=True)
         if grouped:
@@ -118,13 +118,41 @@ def tiles_html(rows,dark,grouped=False):
         return '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:5px">'+''.join(map(tile,rows))+'</div>'
     groups={}
     for r in rows:groups.setdefault(r['sector'],[]).append(r)
-    # Fixed-width responsive cards; scroll within each card to avoid one very tall industry stretching the grid.
+    # Masonry via native CSS multicolumn: independent vertical stacks, responsive width.
     chunks=[]
     for name,members in sorted(groups.items(),key=lambda x:(x[0]==OTHER,x[0])):
-        chunks.append(f'<section style="background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0"><b>{escape(name)} · {len(members)} mã</b>'
-                      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.2fr;gap:4px;font-size:11px;color:var(--muted);padding:6px 7px"><span>Mã</span><span>Giá</span><span>%</span><span style="text-align:right">KL (CP)</span></div>'
-                      '<div style="display:grid;gap:3px;max-height:390px;overflow-y:auto">'+''.join(map(tile,members))+'</div></section>')
-    return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:8px;align-items:start">'+''.join(chunks)+'</div>'
+        mean,count=sector_performance(members)
+        fg=COLORS['unknown' if mean is None else 'up' if mean>0 else 'down' if mean<0 else 'flat'][0 if dark else 1]
+        summary='—' if mean is None else f'{mean:+.2f}%'
+        coverage=f'{count}/{len(members)} mã có % EOD'
+        card='#1D2531' if dark else '#FFFFFF'
+        line='#34404F' if dark else '#CEDBD5'
+        muted='#A8B5C5' if dark else '#52675E'
+        chunks.append(f'<section style="display:inline-block;width:100%;box-sizing:border-box;vertical-align:top;break-inside:avoid;margin:0 0 8px;background:var(--card,{card});border:1px solid var(--line,{line});border-radius:8px;padding:8px;min-width:0">'
+                      f'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><b style="overflow-wrap:anywhere">{escape(name)}</b><b title="Trung bình cộng % EOD của các mã có dữ liệu trong nhóm" style="color:{fg};white-space:nowrap">{summary}</b></div>'
+                      f'<div style="font-size:11px;color:{muted};padding-top:3px">{coverage}</div>'
+                      f'<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.2fr;gap:4px;font-size:11px;color:{muted};padding:6px 7px"><span>Mã</span><span>Giá</span><span>%</span><span style="text-align:right">KL (CP)</span></div>'
+                      f'<div style="display:grid;gap:3px;max-height:{650 if expanded else 390}px;overflow-y:auto">'+''.join(map(tile,members))+'</div></section>')
+    return '<div style="columns:235px 4;column-gap:8px;column-fill:balance;padding-top:8px">'+''.join(chunks)+'</div>'
+
+
+def sector_performance(rows):
+    """Equal-weight EOD price changes, only finite known observations; no imputation."""
+    values=[number(r.get('pct')) for r in rows if r.get('state')!='unknown']
+    values=[v for v in values if v is not None]
+    return (math.fsum(values)/len(values),len(values)) if values else (None,0)
+
+
+def tree_color(r,dark):
+    """Stronger, but muted, treemap-only palette; retain semantic price class."""
+    rgb={'ceiling':(166,83,185),'up':(42,158,91),'flat':(155,124,45),
+         'down':(187,77,96),'floor':(36,143,173),'unknown':(115,130,150)}[r['state']]
+    magnitude=min(abs(number(r.get('pct')) or 0)/7,1)
+    if r['state']=='unknown':a=.22 if dark else .16
+    elif r['state']=='flat':a=.48 if dark else .30
+    else:a=(.36+.37*magnitude) if dark else (.23+.35*magnitude)
+    base=(37,46,58) if dark else (245,248,247)
+    return '#'+''.join(f'{round(x*(1-a)+y*a):02x}' for x,y in zip(base,rgb))
 
 
 def tree_payload(rows,weight,grouped,dark):
@@ -146,18 +174,18 @@ def tree_payload(rows,weight,grouped,dark):
                 parent=f'g:{i}';value=sum(r[field] for r in members)
                 add(parent,escape(g),'root',value,base,f'{len(members)} mã · {fmt(value)} {unit}','')
             for r in members:
-                add('s:'+r['code'],escape(r['code']),parent,r[field],palette(r,dark)[1],escape(tip(r)).replace(' | ','<br>'),pct_text(r))
+                add('s:'+r['code'],escape(r['code']),parent,r[field],tree_color(r,dark),escape(tip(r)).replace(' | ','<br>'),pct_text(r))
     return result,excluded
 
 
-def figure(payload,dark):
+def figure(payload,dark,expanded=False):
     import plotly.graph_objects as go
     p=payload
     fig=go.Figure(go.Treemap(ids=p['ids'],labels=p['labels'],parents=p['parents'],values=p['values'],branchvalues='total',
                              marker=dict(colors=p['colors'],line=dict(color='#151922' if dark else '#FFFFFF',width=1)),
-                             text=p['text'],texttemplate='%{label}<br>%{text}',hovertext=p['hovertext'],hovertemplate='%{hovertext}<extra></extra>',
-                             textfont=dict(color='#EDF2F7' if dark else '#19342C'),sort=False,tiling=dict(pad=2)))
-    fig.update_layout(height=580,margin=dict(t=16,b=4,l=0,r=0),paper_bgcolor='rgba(0,0,0,0)',font=dict(color='#EDF2F7' if dark else '#19342C'),uniformtext=dict(minsize=10,mode='hide'))
+                             text=p['text'],texttemplate=[('%{label}<br>%{text}' if i.startswith('s:') else '%{label}') for i in p['ids']],textposition='middle center',hovertext=p['hovertext'],hovertemplate='%{hovertext}<extra></extra>',
+                             textfont=dict(color='#EDF2F7' if dark else '#19342C',size=22),sort=False,tiling=dict(pad=2,packing='squarify')))
+    fig.update_layout(height=850 if expanded else 580,margin=dict(t=8,b=4,l=0,r=0),paper_bgcolor='rgba(0,0,0,0)',font=dict(color='#EDF2F7' if dark else '#19342C'))
     return fig
 
 
@@ -165,25 +193,30 @@ def render(rows,dark,key,default_mode,on_open):
     import streamlit as st
     if not rows:
         st.info('Không có mã trong phạm vi hiển thị.');return
-    a,b,c=st.columns([1.3,1,1],gap='small')
+    # Mode-specific sort keys prevent a previous grid A-Z selection overriding the new sector default.
+    a,b,c,d,e=st.columns([1.15,1.05,1.35,.85,.65],gap='small',vertical_alignment='bottom')
     mode=a.selectbox('Kiểu bản đồ',MODES,index=MODES.index(default_mode),key=key+'_mode')
-    sort=b.selectbox('Sắp xếp bản đồ',list(SORTS),index=1 if default_mode=='Treemap' else 0,key=key+'_sort')
-    grouped=c.checkbox('Phân nhóm ngành',value=True,key=key+'_group') if mode=='Treemap' else mode=='Nhóm ngành'
+    default_sort='Vốn hóa' if mode=='Treemap' else '% thay đổi' if mode=='Nhóm ngành' else 'Mã A → Z'
+    sort=b.selectbox('Sắp xếp',list(SORTS),index=list(SORTS).index(default_sort),key=key+'_sort_'+str(MODES.index(mode)))
+    weight=c.selectbox('Kích thước ô',list(WEIGHTS),index=0,key=key+'_weight') if mode=='Treemap' else 'Vốn hóa'
+    grouped=d.checkbox('Nhóm ngành',value=True,key=key+'_group') if mode=='Treemap' else mode=='Nhóm ngành'
+    expanded=e.checkbox('Phóng to',value=False,key=key+'_expanded') if mode!='Ô bằng nhau' else False
     rows=order(rows,sort)
-    st.markdown(legend_html(dark),unsafe_allow_html=True)
-    st.caption(f'{len(rows)} mã · Màu theo giá EOD; * = trần/sàn ước tính. Mỗi mã thuộc một ngành theo thứ tự cấu hình; không nhân đôi vốn hóa. Giá nghìn đồng, KL khớp lệnh (CP; K = nghìn, M = triệu, B = tỷ).')
+    detail=' · Hiệu suất ngành = trung bình cộng % EOD của mã có dữ liệu trong nhóm đang hiển thị (không phải RS hay chỉ số theo vốn hóa).' if mode=='Nhóm ngành' else ''
+    intro=(f'<div style="padding:6px 0 12px;line-height:1.5;font-size:12px">{legend_html(dark)}'
+           f'{len(rows)} mã · Màu theo giá EOD; * = trần/sàn ước tính. Mỗi mã thuộc một ngành theo thứ tự cấu hình. Giá nghìn đồng, KL khớp lệnh (CP; K = nghìn, M = triệu, B = tỷ).{detail}</div>')
     if mode=='Treemap':
-        weight=st.segmented_control('Kích thước ô',list(WEIGHTS),default='Vốn hóa',key=key+'_weight') or 'Vốn hóa'
+        st.markdown(intro,unsafe_allow_html=True)
         payload,excluded=tree_payload(rows,weight,grouped,dark)
         if payload['ids']:
-            st.plotly_chart(figure(payload,dark),use_container_width=True,key=key+'_plot',config={'displaylogo':False})
+            st.plotly_chart(figure(payload,dark,expanded),use_container_width=True,key=key+'_plot',config={'displaylogo':False})
         else:st.info('Không có trọng số dương hợp lệ cho chế độ này. Chọn cách hiển thị khác.')
         st.caption(f'{len(rows)-len(excluded)}/{len(rows)} mã có trọng số dương. GTGD = giá đóng cửa × KL khớp lệnh, chỉ là ước tính.')
         if excluded:
             with st.expander(f'{len(excluded)} mã thiếu trọng số hoặc bằng 0 (không vẽ theo diện tích)',expanded=False):
                 st.markdown(tiles_html(excluded,dark),unsafe_allow_html=True)
     else:
-        st.markdown(tiles_html(rows,dark,grouped),unsafe_allow_html=True)
+        st.markdown(intro+tiles_html(rows,dark,grouped,expanded),unsafe_allow_html=True)
     a,b=st.columns([3,1],gap='small')
     code=a.selectbox('Xem biểu đồ chi tiết', [r['code'] for r in rows],key=key+'_detail')
     if b.button('Mở biểu đồ',key=key+'_open',use_container_width=True) and code:
