@@ -55,6 +55,7 @@ import my_portfolio as MP
 import vip_picks as VP
 import fa_filter as FAF  # MIN_FA_FILTER_V1
 import filter_presets_local as FPL
+import breakout_filter as BO
 import backtest_view as BV            # Bộ lọc & Backtest > Backtest chiến lược + số liệu backtest cho thẻ setup
 import xep_hang_nganh as XH
 import nhom_nganh_homnay as NNH          # Thị trường > Nhóm ngành: xếp hạng sức mạnh nhóm ngành hôm nay
@@ -966,7 +967,8 @@ def _personal_filter_choices(all_groups):
             "fp_wy": WY_OPTS, "fp_flow": list(FLOW_OPTS), "fp_cap_groups": [b[0] for b in _CAP_BANDS],
             "fp_align": ["Tất cả", "Đã align", "Chưa align"], "fp_ma": MA_OPTS,
             "fp_pos52": ["Tất cả", "Gần Đỉnh 52 tuần (≤ 5%)", "Gần Đáy 52 tuần (≤ 10%)"],
-            "fp_cap_mode": [_CAP_ALL, _CAP_GROUP, _CAP_CUSTOM], "kq_term": list(KQ_TERMS), "kq_sort": KQ_SORTS}
+            "fp_cap_mode": [_CAP_ALL, _CAP_GROUP, _CAP_CUSTOM], "kq_term": list(KQ_TERMS), "kq_sort": KQ_SORTS,
+            "fp_break_high": BO.OPTIONS, "fp_break_low": BO.OPTIONS}
 
 
 def _personal_filter_panel(all_groups):
@@ -1023,6 +1025,8 @@ def _personal_filter_panel(all_groups):
 
 
 # MIN_FILTER_UI_21
+# MIN_BREAKOUT_FILTER_22
+_FP_DEFAULTS.update(fp_break_high=BO.OFF, fp_break_low=BO.OFF)
 # The applied dictionary and result cache are session-local, never shared across users.
 def _fp21_params(state):
     from copy import deepcopy
@@ -1036,7 +1040,8 @@ def _fp21_params(state):
                 cap_max=s["fp_cap_max"] if mode == _CAP_CUSTOM else 0.0,
                 min_fa=s["fp_fa_min"], min_roe=s["fp_roe"], max_pb=s["fp_pb"], min_rr=s["fp_rr"],
                 ma_trend=s["fp_ma"], pos52=s["fp_pos52"], groups=s["fp_groups"], wy=s["fp_wy"],
-                flow=s["fp_flow"], search=s["fp_search"].upper(), above200="MA200(D)" in price_ma, price_ma=price_ma)
+                flow=s["fp_flow"], search=s["fp_search"].upper(), above200="MA200(D)" in price_ma, price_ma=price_ma,
+                break_high=s["fp_break_high"], break_low=s["fp_break_low"])
 
 
 def _fp21_select_applied(ss, draft, requested=False):
@@ -1046,6 +1051,9 @@ def _fp21_select_applied(ss, draft, requested=False):
         # Preserve old session selections on first visit; invalid draft cannot replace a valid result.
         ss["_fp21_applied"] = deepcopy(draft if valid else _fp21_params({}))
         ss["_fp21_revision"] = 0
+    # Migrate the already-applied snapshot without applying unsubmitted edits.
+    for k in ("break_high", "break_low"):
+        ss["_fp21_applied"].setdefault(k, BO.OFF)
     if requested and valid:
         ss["_fp21_applied"] = deepcopy(draft)
         ss["_fp21_revision"] = ss.get("_fp21_revision", 0) + 1
@@ -1111,6 +1119,12 @@ def filter_panel():
             a4, a5 = st.columns(2, gap="small")
             a4.number_input("GTGD TB20 tối thiểu (tỷ)", min_value=0.0, step=1.0, format="%.0f", key="fp_gtgd", help="Giá trị giao dịch bình quân tối đa 20 phiên gần nhất, ước tính từ giá đóng cửa nhân khối lượng khớp lệnh, đơn vị tỷ đồng. 0 = không lọc thanh khoản.")
             a5.number_input("R:R tối thiểu (vùng gom)", min_value=0.0, step=0.5, format="%.1f", key="fp_rr", help="Tỷ lệ lợi nhuận kỳ vọng so với rủi ro từ vùng gom, mục tiêu và cắt lỗ theo phân tích đa khung. 0 = không lọc.")
+        st.markdown("**Giá vượt đỉnh / thủng đáy**")
+        bh, bl = st.columns(2, gap="small")
+        period_help = "Kỳ quy đổi theo số phiên: " + "; ".join(f"{k} = {v} phiên" for k,v in BO.PERIODS.items()) + ". Không tính phiên EOD hiện tại vào đỉnh/đáy. Thiếu phiên hoặc giá không hợp lệ thì không đạt."
+        bh.selectbox("Giá tăng vượt đỉnh", BO.OPTIONS, key="fp_break_high", help="Giá đóng cửa EOD lớn hơn giá cao nhất của các phiên trước. " + period_help)
+        bl.selectbox("Giá giảm thủng đáy", BO.OPTIONS, key="fp_break_low", help="Giá đóng cửa EOD nhỏ hơn giá thấp nhất của các phiên trước. " + period_help)
+        st.caption("Giá đóng cửa vượt đỉnh hoặc thủng đáy của kỳ đã chọn. Chọn cả hai = hoặc (OR); kết hợp FA, MA, vốn hóa = và (AND).")
         _n_adv = sum(ss[k_] != (list(_FP_DEFAULTS[k_]) if isinstance(_FP_DEFAULTS[k_], list) else _FP_DEFAULTS[k_]) for k_ in _FP_ADV)
         with st.expander("⚙️ Nâng cao" + (f" · đang bật {_n_adv}" if _n_adv else ""), expanded=False):
             c1, c2, c3 = st.columns(3)
@@ -1744,6 +1758,8 @@ def _active_filter_summary(p, query="", term="Tất cả", term_applied=True):
         items.append(f"Vốn hóa tối thiểu {number(p['min_cap'])} tỷ")
     ma = p.get("price_ma", ["MA200(D)"] if p.get("above200") else [])
     items.extend(f"Giá > {label}" for label in dict.fromkeys(ma))
+    if BO.active(p):
+        items.append(BO.labels(p))
     for key, threshold, label, unit in (
         ("min_fa", 0, "Điểm FA", "/100"),
         ("min_score", 0, "Score", "/10"),
@@ -1818,6 +1834,8 @@ def _fp21_result(p):
     bank_sig = hashlib.sha256(repr(rows).encode("utf-8")).hexdigest()
     key = (WY_KEY, E.ENGINE_VERSION, FAF.data_signature(os.path.dirname(__file__)), bank_sig, bank_error,
            datetime.now(timezone(timedelta(hours=7))).date().isoformat(), ss.get("_fp21_revision", 0), repr(p))
+    if BO.active(p):
+        key += (BO.signature(raw),)  # detect historical revisions, not just newest bar
     cached = ss.get("_fp21_result")
     if cached is not None and cached[0] == key:
         return cached[1], cached[2]
@@ -1829,7 +1847,12 @@ def _fp21_result(p):
     fa_cache = ss.get("_min_fa_filter_cache_v1")
     if fa_cache and fa_cache[3]:
         notes.append(f"{fa_cache[3]} mã không đọc được điểm FA; không gán điểm giả.")
-    f = apply_filters(_ma_data, p).sort_values("Score", ascending=False).drop_duplicates("Mã").reset_index(drop=True)
+    f = apply_filters(_ma_data, p)
+    if BO.active(p):
+        breakout = BO.evaluate(raw, latest_date, p.get("break_high", BO.OFF), p.get("break_low", BO.OFF))
+        notes.extend(BO.notes(f, breakout, p))
+        f = BO.apply(f, breakout)
+    f = f.sort_values("Score", ascending=False).drop_duplicates("Mã").reset_index(drop=True)
     ss["_fp21_result"] = (key, f, notes)
     return f, notes
 

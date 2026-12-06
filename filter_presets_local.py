@@ -7,6 +7,10 @@ NUM_LIMITS = {"fp_score": (0,10), "fp_rs": (.8,1.5), "fp_vol": (0,5), "fp_fa_min
 
 def validate(values, defaults, choices):
     defaults = {**defaults, **RESULT_DEFAULTS}
+    # Accept the exact previous schema; new breakout conditions default to disabled.
+    new_keys = {"fp_break_high", "fp_break_low"}
+    if isinstance(values, dict) and new_keys <= set(defaults) and set(values) == set(defaults) - new_keys:
+        values = {**values, **{k: defaults[k] for k in new_keys}}
     if not isinstance(values, dict) or set(values) != set(defaults):
         raise ValueError('Cấu hình không đúng phiên bản bộ lọc.')
     out = {}
