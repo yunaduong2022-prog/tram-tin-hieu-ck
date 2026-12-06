@@ -934,7 +934,7 @@ def _filter_cap(data, p):
 
 def _cap_filter_panel():
     mode = st.radio("Vốn hóa thị trường", [_CAP_ALL, _CAP_GROUP, _CAP_CUSTOM],
-                    key="fp_cap_mode", horizontal=True)
+                    key="fp_cap_mode", horizontal=False)
     groups, lo, hi = [], 0.0, 0.0
     if mode == _CAP_GROUP:
         groups = st.multiselect("Nhóm vốn hóa", [b[0] for b in _CAP_BANDS], key="fp_cap_groups",
@@ -1010,18 +1010,15 @@ def _personal_filter_panel(all_groups):
     label = "Bộ lọc cá nhân" + (f" · {len(saved)}" if saved else "")
     panel = st.popover(label) if hasattr(st, "popover") else st.expander(label, expanded=False)
     with panel:
-        n, s = st.columns([3,1])
-        n.text_input("Tên bộ lọc", key="fp_save_name", max_chars=80, placeholder="FA tốt – Trên MA50 tháng")
-        s.button("Lưu bộ lọc", key="fp_save_button", on_click=save, help="Lưu điều kiện đang chỉnh (kể cả chưa áp dụng). Cùng tên sẽ cập nhật bộ lọc đã lưu.")
+        st.text_input("Tên bộ lọc", key="fp_save_name", max_chars=80, placeholder="FA tốt – Trên MA50 tháng")
+        st.button("Lưu bộ lọc", key="fp_save_button", on_click=save, help="Lưu điều kiện đang chỉnh (kể cả chưa áp dụng). Cùng tên sẽ cập nhật bộ lọc đã lưu.")
         if saved:
-            c, a, d = st.columns([3,1,1])
-            selected = c.selectbox("Bộ lọc đã lưu", list(saved), key="fp_saved_select")
-            a.button("Áp dụng", key="fp_load_button", on_click=load, args=(selected,))
-            d.button("Xóa", key="fp_delete_button", on_click=delete, args=(selected,))
+            selected = st.selectbox("Bộ lọc đã lưu", list(saved), key="fp_saved_select")
+            st.button("Áp dụng", key="fp_load_button", on_click=load, args=(selected,))
+            st.button("Xóa", key="fp_delete_button", on_click=delete, args=(selected,))
             st.download_button("Tải cấu hình JSON", FPL.encode(selected, saved[selected]), "min_trading_filter.json", "application/json", key="fp_export_json")
-        u, i = st.columns([3,1])
-        u.file_uploader("Nhập bộ lọc JSON", type=["json"], key="fp_import_file", help="Chọn file đã tải từ MIN Trading.")
-        i.button("Nhập", key="fp_import_button", on_click=import_file)
+        st.file_uploader("Nhập bộ lọc JSON", type=["json"], key="fp_import_file", help="Chọn file đã tải từ MIN Trading.")
+        st.button("Nhập", key="fp_import_button", on_click=import_file)
         notice = ss.pop("_personal_filter_notice", None)
         if notice:
             (st.success if notice[0] else st.warning)(notice[1])
@@ -1074,7 +1071,7 @@ def _fp21_select_applied(ss, draft, requested=False):
     return deepcopy(ss["_fp21_applied"]), valid
 
 
-def filter_panel():
+def filter_panel(show_controls=True):
     ss = st.session_state
     # Self-assignment before widgets prevents hidden conditional inputs from being discarded.
     from copy import deepcopy
@@ -1083,16 +1080,22 @@ def filter_panel():
     for key in FPL.RESULT_DEFAULTS:
         if key in ss:
             ss[key] = ss[key]
+    if not show_controls:
+        return _fp21_select_applied(ss, _fp21_params(ss), False)[0]
     _btn = {"width": "stretch"} if "width" in inspect.signature(st.button).parameters else {"use_container_width": True}
     all_groups = [g_ for g_ in WL.group_names() if g_ != WL.OLD] + ["Khác"]
-    with st.expander("🔍 Bộ lọc", expanded=True):
-        pc = st.columns([1, 1, 1, 1, 1.15], gap="small")
-        pc[0].button("↺ Xóa lọc", key="fp_btn_reset", on_click=_fp_apply, args=(None,), **_btn)
-        for i_, name_ in enumerate(FILTER_PRESETS, start=1):
-            pc[i_].button(name_, key=f"fp_btn_{i_}", on_click=_fp_apply, args=(name_,), **_btn,
+    # MIN_FILTER_UI_26: local left pane; action stays outside the scroll area.
+    st.markdown("**🔍 Bộ lọc**")
+    clicked = st.button("Áp dụng bộ lọc", key="fp21_apply", type="primary", **_btn)
+    pc = st.columns(2, gap="small")
+    pc[0].button("↺ Xóa lọc", key="fp_btn_reset", on_click=_fp_apply, args=(None,), **_btn)
+    with pc[1]:
+        _personal_filter_panel(all_groups)
+    with st.container(height=620, border=True):
+        with st.expander("Bộ lọc nhanh", expanded=False):
+            for i_, name_ in enumerate(FILTER_PRESETS, start=1):
+                st.button(name_, key=f"fp_btn_{i_}", on_click=_fp_apply, args=(name_,), **_btn,
                           help="Áp dụng ngay bộ lọc nhanh.")
-        with pc[-1]:
-            _personal_filter_panel(all_groups)
         # MIN_FILTER_UI_25: stable section titles; collapsed widgets retain their keys.
         # Draft counters are separate from the applied-results summary; static expander labels do not change.
         pending = _fp21_params(ss)
@@ -1105,92 +1108,89 @@ def filter_panel():
         if selected_groups:
             st.caption("Điều kiện đang chọn (trên bộ lọc): " + selected_groups)
         with st.expander("Cơ bản & quy mô · Vốn hóa, FA, ROE, P/B", expanded=False):
-            b1, b2 = st.columns([2, 1], gap="small")
-            b1.multiselect("Nhóm ngành", all_groups, placeholder="Tất cả nhóm", key="fp_groups",
+            st.multiselect("Nhóm ngành", all_groups, placeholder="Tất cả nhóm", key="fp_groups",
                            help="Chọn nhiều nhóm = khớp bất kỳ nhóm nào.")
-            b2.text_input("Tìm mã", key="fp_search")
+            st.text_input("Tìm mã", key="fp_search")
             _cap_filter_panel()
-            e1, e2, e3 = st.columns(3, gap="small")
-            e1.number_input("Điểm FA tối thiểu (0–100)", min_value=0, max_value=100, step=5, key="fp_fa_min",
+            st.number_input("Điểm FA tối thiểu (0–100)", min_value=0, max_value=100, step=5, key="fp_fa_min",
                             help="FA là điểm phân tích cơ bản doanh nghiệp theo ngành, thang 0–100. Điểm cao hơn phản ánh đánh giá cơ bản tốt hơn theo mô hình. 0 = không lọc. Điểm tham khảo /100 được dùng; điểm /85 không dùng. Thiếu FA /100 bị loại khi bật.")
-            e2.number_input("ROE tối thiểu (%)", min_value=0.0, step=1.0, format="%.1f", key="fp_roe",
+            st.number_input("ROE tối thiểu (%)", min_value=0.0, step=1.0, format="%.1f", key="fp_roe",
                             help="ROE là tỷ suất lợi nhuận trên vốn chủ sở hữu (%). 0 = không lọc; thiếu ROE bị loại khi bật.")
-            e3.number_input("P/B tối đa", min_value=0.0, step=0.1, format="%.2f", key="fp_pb",
+            st.number_input("P/B tối đa", min_value=0.0, step=0.1, format="%.2f", key="fp_pb",
                             help="P/B là tỷ lệ giá thị trường trên giá trị sổ sách mỗi cổ phiếu. 0 = không lọc. Chỉ lấy P/B dương không vượt ngưỡng.")
         with st.expander("Kỹ thuật & xu hướng · MA, RS, Score, thanh khoản", expanded=False):
             # MIN_FILTER_UI_211: explicit price conditions and first-use help.
             st.markdown("**Vị trí giá hiện tại so với đường MA**")
             st.caption("Chỉ lấy cổ phiếu có giá đóng cửa EOD cao hơn các MA được chọn. Chọn nhiều = thỏa tất cả.")
-            ma_cols = st.columns(3, gap="small")
-            for j, tf in enumerate(("D", "W", "M")):
-                with ma_cols[j]:
-                    st.caption({"D": "Ngày (D)", "W": "Tuần (W)", "M": "Tháng (M)"}[tf])
-                    for label, t, n, key in _PRICE_MA_RULES:
-                        if tf == t:
-                            unit = {"D": "phiên giao dịch", "W": "tuần", "M": "tháng"}[tf]
-                            ma_help = (f"Chỉ lấy mã có giá đóng cửa EOD cao hơn trung bình giá đóng cửa {n} {unit} (MA{n}). "
-                                       "Chọn nhiều điều kiện = thỏa tất cả; thiếu MA bị loại.")
-                            if tf != "D":
-                                ma_help += " MA gồm nến kỳ đang chạy theo giá EOD mới nhất."
-                            st.checkbox(f"Giá > {label}", key=key, help=ma_help)
-            a1, a2, a3 = st.columns(3, gap="small")
-            a1.number_input("Điểm KT tối thiểu (0–10)", min_value=0.0, max_value=10.0, step=0.5, key="fp_score", help="Score (điểm kỹ thuật) tối thiểu: điểm kỹ thuật tổng hợp xu hướng MA, RS, khối lượng, MACD và khoảng cách đỉnh 52 tuần. 0 = không lọc. Không phải điểm FA.")
-            a2.number_input("RS tối thiểu (20 phiên)", min_value=0.80, max_value=1.50, step=0.01, format="%.2f", key="fp_rs", help="RS đo sức mạnh giá tương đối với VN-Index trong 20 phiên. Trên 1 = vượt trội, dưới 1 = yếu hơn, bằng 1 = ngang chỉ số. 0.80 = không lọc.")
-            a3.number_input("KL / TB10 tối thiểu (x)", min_value=0.0, max_value=5.0, step=0.1, key="fp_vol", help="Vol/Avg10 = khối lượng phiên gần nhất chia trung bình khối lượng 10 phiên trước đó. Ví dụ 1.2 = cao hơn 20%. 0 = không lọc.")
-            a4, a5 = st.columns(2, gap="small")
-            a4.number_input("GTGD TB20 tối thiểu (tỷ)", min_value=0.0, step=1.0, format="%.0f", key="fp_gtgd", help="Giá trị giao dịch bình quân tối đa 20 phiên gần nhất, ước tính từ giá đóng cửa nhân khối lượng khớp lệnh, đơn vị tỷ đồng. 0 = không lọc thanh khoản.")
-            a5.number_input("R:R tối thiểu (vùng gom)", min_value=0.0, step=0.5, format="%.1f", key="fp_rr", help="Tỷ lệ lợi nhuận kỳ vọng so với rủi ro từ vùng gom, mục tiêu và cắt lỗ theo phân tích đa khung. 0 = không lọc.")
+            for tf in ("D", "W", "M"):
+                st.caption({"D": "Ngày (D)", "W": "Tuần (W)", "M": "Tháng (M)"}[tf])
+                for label, t, n, key in _PRICE_MA_RULES:
+                    if tf == t:
+                        unit = {"D": "phiên giao dịch", "W": "tuần", "M": "tháng"}[tf]
+                        ma_help = (f"Chỉ lấy mã có giá đóng cửa EOD cao hơn trung bình giá đóng cửa {n} {unit} (MA{n}). "
+                                   "Chọn nhiều điều kiện = thỏa tất cả; thiếu MA bị loại.")
+                        if tf != "D":
+                            ma_help += " MA gồm nến kỳ đang chạy theo giá EOD mới nhất."
+                        st.checkbox(f"Giá > {label}", key=key, help=ma_help)
+            st.number_input("Điểm KT tối thiểu (0–10)", min_value=0.0, max_value=10.0, step=0.5, key="fp_score", help="Score (điểm kỹ thuật) tối thiểu: điểm kỹ thuật tổng hợp xu hướng MA, RS, khối lượng, MACD và khoảng cách đỉnh 52 tuần. 0 = không lọc. Không phải điểm FA.")
+            st.number_input("RS tối thiểu (20 phiên)", min_value=0.80, max_value=1.50, step=0.01, format="%.2f", key="fp_rs", help="RS đo sức mạnh giá tương đối với VN-Index trong 20 phiên. Trên 1 = vượt trội, dưới 1 = yếu hơn, bằng 1 = ngang chỉ số. 0.80 = không lọc.")
+            st.number_input("KL / TB10 tối thiểu (x)", min_value=0.0, max_value=5.0, step=0.1, key="fp_vol", help="Vol/Avg10 = khối lượng phiên gần nhất chia trung bình khối lượng 10 phiên trước đó. Ví dụ 1.2 = cao hơn 20%. 0 = không lọc.")
+            st.number_input("GTGD TB20 tối thiểu (tỷ)", min_value=0.0, step=1.0, format="%.0f", key="fp_gtgd", help="Giá trị giao dịch bình quân tối đa 20 phiên gần nhất, ước tính từ giá đóng cửa nhân khối lượng khớp lệnh, đơn vị tỷ đồng. 0 = không lọc thanh khoản.")
+            st.number_input("R:R tối thiểu (vùng gom)", min_value=0.0, step=0.5, format="%.1f", key="fp_rr", help="Tỷ lệ lợi nhuận kỳ vọng so với rủi ro từ vùng gom, mục tiêu và cắt lỗ theo phân tích đa khung. 0 = không lọc.")
         with st.expander("Biến động giá & chuỗi phiên · Vượt đỉnh, thủng đáy, đảo chiều", expanded=False):
-            st.markdown("**Giá vượt đỉnh / thủng đáy**")
-            bh, bl = st.columns(2, gap="small")
-            period_help = "Kỳ quy đổi theo số phiên: " + "; ".join(f"{k} = {v} phiên" for k,v in BO.PERIODS.items()) + ". Không tính phiên EOD hiện tại vào đỉnh/đáy. Thiếu phiên hoặc giá không hợp lệ thì không đạt."
-            bh.selectbox("Giá tăng vượt đỉnh", BO.OPTIONS, key="fp_break_high", help="Giá đóng cửa EOD lớn hơn giá cao nhất của các phiên trước. " + period_help)
-            bl.selectbox("Giá giảm thủng đáy", BO.OPTIONS, key="fp_break_low", help="Giá đóng cửa EOD nhỏ hơn giá thấp nhất của các phiên trước. " + period_help)
-            st.caption("Giá đóng cửa vượt đỉnh hoặc thủng đáy của kỳ đã chọn. Chọn cả hai = hoặc (OR); kết hợp FA, MA, vốn hóa = và (AND).")
-            st.markdown("**Số phiên tăng / giảm giá liên tục**")
-            for side in SF.SIDES:
-                c1, c2, c3 = st.columns([2,1,1], gap="small")
-                prefix = f"fp_streak_{side}_"
-                mode = c1.selectbox(SF.LABELS[side], SF.OPTIONS, key=prefix+"mode",
-                    help="Đếm các phiên liên tiếp kết thúc tại EOD mới nhất, so giá đóng cửa với phiên trước. Giá bằng nhau dừng chuỗi; thiếu lịch sử không xác định được chuỗi. Từ (≥) bao gồm ngưỡng; Trên (>) không bao gồm ngưỡng.")
-                c2.number_input("Số phiên" if mode != "Khoảng" else "Từ phiên", min_value=0, max_value=10000, step=1, key=prefix+"n", disabled=mode==SF.OFF)
-                c3.number_input("Đến phiên", min_value=0, max_value=10000, step=1, key=prefix+"end", disabled=mode!="Khoảng")
-            st.caption("Từ (≥) gồm cả ngưỡng; Trên (>) không gồm ngưỡng. Chọn cả tăng và giảm = hoặc (OR); kết hợp nhóm điều kiện khác = và (AND).")
-            st.markdown("**Chuỗi phiên trước khi đảo chiều giá**")
-            for side in RF.SIDES:
-                c1, c2, c3 = st.columns([3,1,1], gap="small")
-                prefix = f"fp_reverse_{side}_"
-                mode = c1.selectbox(RF.LABELS[side], RF.OPTIONS, key=prefix+"mode",
-                    help="Phiên EOD mới nhất phải đổi hướng so với chuỗi ngay trước đó. Ví dụ tăng 5 phiên rồi giảm hôm nay: tăng trước đó = 5. Phiên đứng giá ngắt chuỗi; thiếu lịch sử không xác định được độ dài chính xác. Từ (≥) gồm ngưỡng, Trên (>) không gồm ngưỡng.")
-                c2.number_input("Số phiên trước đó" if mode != "Khoảng" else "Từ phiên", min_value=1, max_value=10000, step=1, key=prefix+"n", disabled=mode==RF.OFF)
-                c3.number_input("Đến phiên", min_value=1, max_value=10000, step=1, key=prefix+"end", disabled=mode!="Khoảng")
-            st.caption("Chỉ lấy mã vừa đổi hướng giá trong phiên EOD mới nhất. Chọn cả hai chiều = hoặc (OR); kết hợp các nhóm khác = và (AND).")
+            period_help = "Kỳ quy đổi theo số phiên: " + "; ".join(f"{k} = {v} phiên" for k,v in BO.PERIODS.items()) + ". Không tính phiên hiện tại. Thiếu lịch sử không đạt. Chọn cả hai = OR."
+            with st.popover("Giá tăng vượt đỉnh", use_container_width=True):
+                st.selectbox("Giá tăng vượt đỉnh", BO.OPTIONS, key="fp_break_high", help="Giá đóng cửa vượt giá cao nhất kỳ trước. " + period_help)
+            if ss["fp_break_high"] != BO.OFF:
+                st.caption("✓ " + ss["fp_break_high"])
+            with st.popover("Giá giảm thủng đáy", use_container_width=True):
+                st.selectbox("Giá giảm thủng đáy", BO.OPTIONS, key="fp_break_low", help="Giá đóng cửa thấp hơn giá thấp nhất kỳ trước. " + period_help)
+            if ss["fp_break_low"] != BO.OFF:
+                st.caption("✓ " + ss["fp_break_low"])
+            for module, prefix_name, title, help_text, minimum in (
+                (SF, "streak", "Chuỗi phiên đang chạy", "Đếm chuỗi đến EOD mới nhất. Đứng giá ngắt chuỗi. Từ (≥) gồm ngưỡng; Trên (>) không gồm ngưỡng. Hai chiều = OR.", 0),
+                (RF, "reverse", "Chuỗi trước đảo chiều", "Phiên EOD mới nhất phải đổi hướng ngay sau chuỗi. Đứng giá ngắt chuỗi. Từ (≥) gồm ngưỡng; Trên (>) không gồm ngưỡng. Hai chiều = OR.", 1),
+            ):
+                st.markdown("**" + title + "**")
+                for side in module.SIDES:
+                    prefix = f"fp_{prefix_name}_{side}_"
+                    with st.popover(module.LABELS[side], use_container_width=True):
+                        mode = st.selectbox(module.LABELS[side], module.OPTIONS, key=prefix+"mode", help=help_text)
+                        if mode == "Khoảng":
+                            c1, c2 = st.columns(2, gap="small")
+                            c1.number_input("Từ phiên", min_value=minimum, max_value=10000, step=1, key=prefix+"n")
+                            c2.number_input("Đến phiên", min_value=minimum, max_value=10000, step=1, key=prefix+"end")
+                        elif mode != module.OFF:
+                            st.number_input("Số phiên", min_value=minimum, max_value=10000, step=1, key=prefix+"n")
+                    if ss[prefix+"mode"] != module.OFF:
+                        m = ss[prefix+"mode"]
+                        n = ss[prefix+"n"]
+                        end = ss[prefix+"end"]
+                        st.caption("✓ " + (f"{n}–{end} phiên" if m == "Khoảng" else f"{m} {n} phiên"))
         _n_adv = sum(ss[k_] != (list(_FP_DEFAULTS[k_]) if isinstance(_FP_DEFAULTS[k_], list) else _FP_DEFAULTS[k_]) for k_ in _FP_ADV)
-        with st.expander("⚙️ Nâng cao" + (f" · đang bật {_n_adv}" if _n_adv else ""), expanded=False):
-            c1, c2, c3 = st.columns(3)
-            alerts = c1.multiselect("Cảnh báo / Tín hiệu", ALERT_OPTS, key="fp_alerts",
+        with st.expander("⚙️ Nâng cao", expanded=False):
+            if _n_adv:
+                st.caption(f"Đang bật {_n_adv} điều kiện")
+            alerts = st.multiselect("Cảnh báo / Tín hiệu", ALERT_OPTS, key="fp_alerts",
                                     help="MUA/BÁN: giá + khối lượng · Crossover: MACD/Fisher vừa cắt lên (3 phiên) · "
                                          "Đáy KT: WaveTrend quá bán + RS ổn định")
-            zones = c2.multiselect("Zone", ["High", "Mid-Sell", "Low"], key="fp_zones")
-            wy = c3.multiselect("Wyckoff (pha / cấu trúc)", WY_OPTS, placeholder="Tất cả", key="fp_wy",
+            zones = st.multiselect("Zone", ["High", "Mid-Sell", "Low"], key="fp_zones")
+            wy = st.multiselect("Wyckoff (pha / cấu trúc)", WY_OPTS, placeholder="Tất cả", key="fp_wy",
                                 help="Chọn nhiều = khớp bất kỳ mục nào. Pha C/D/E = đã có Spring/UT hoặc SOS/SOW.")
-            d1, d2, d3 = st.columns(3)
-            align = d1.selectbox("MA Alignment (MA10>20>50>100>200)", ["Tất cả", "Đã align", "Chưa align"], key="fp_align")
-            ma_trend = d2.selectbox("Khung cấu trúc - MA", MA_OPTS, key="fp_ma")
-            pos52 = d3.selectbox("Vị trí giá so với 52 tuần", ["Tất cả", "Gần Đỉnh 52 tuần (≤ 5%)", "Gần Đáy 52 tuần (≤ 10%)"], key="fp_pos52")
+            align = st.selectbox("MA Alignment (MA10>20>50>100>200)", ["Tất cả", "Đã align", "Chưa align"], key="fp_align")
+            ma_trend = st.selectbox("Khung cấu trúc - MA", MA_OPTS, key="fp_ma")
+            pos52 = st.selectbox("Vị trí giá so với 52 tuần", ["Tất cả", "Gần Đỉnh 52 tuần (≤ 5%)", "Gần Đáy 52 tuần (≤ 10%)"], key="fp_pos52")
             flow = st.multiselect("Dòng tiền sớm & nén biến động", list(FLOW_OPTS), placeholder="Tất cả", key="fp_flow",
                                   help="Chọn nhiều mục = phải thoả tất cả")
-        draft = _fp21_params(ss)
-        status, action = st.columns([3, 1], gap="small")
-        clicked = action.button("Áp dụng bộ lọc", key="fp21_apply", type="primary", **_btn)
-        requested = bool(ss.pop("_fp21_apply_requested", False)) or clicked
-        applied, valid = _fp21_select_applied(ss, draft, requested)
-        if not valid:
-            status.warning("Khoảng vốn hóa không hợp lệ; giữ nguyên kết quả đã áp dụng." if SF.valid(draft) and RF.valid(draft) else "Khoảng số phiên không hợp lệ; giữ nguyên kết quả đã áp dụng.")
-        elif draft != applied:
-            status.caption("Có thay đổi chưa áp dụng. Nhấn Áp dụng bộ lọc để cập nhật kết quả.")
-        else:
-            status.caption("Đang hiển thị kết quả đã áp dụng.")
+    draft = _fp21_params(ss)
+    requested = bool(ss.pop("_fp21_apply_requested", False)) or clicked
+    applied, valid = _fp21_select_applied(ss, draft, requested)
+    if not valid:
+        st.warning("Khoảng vốn hóa không hợp lệ; giữ nguyên kết quả đã áp dụng." if SF.valid(draft) and RF.valid(draft) else "Khoảng số phiên không hợp lệ; giữ nguyên kết quả đã áp dụng.")
+    elif draft != applied:
+        st.caption("Có thay đổi chưa áp dụng. Nhấn Áp dụng bộ lọc để cập nhật kết quả.")
+    else:
+        st.caption("Đang hiển thị kết quả đã áp dụng.")
     return applied
 
 
@@ -1933,11 +1933,58 @@ def _fp21_result(p):
     return f, notes
 
 
+def _fp26_extra_view(b, p, mode):
+    """Read-only views of the same filtered and searched result set."""
+    if mode == "Cơ bản":
+        t = kq_table(b, raw=True, p=p, full_status=True)
+        cols = [c for c in ("Mã CK", "Giá", _CAP_COL, _CAP_GROUP_COL, FAF.SCORE, FAF.GRADE, FAF.STATUS) if c in t.columns]
+        st.caption(f"Cơ bản · {len(b)} mã; điểm tham khảo giữ nguyên trạng thái FA.")
+        st.dataframe(t[cols], hide_index=True, column_config=_kq_columns_config(), **_STRETCH_DF)
+    elif mode == "Thống kê":
+        rows = []
+        for label, col in (("Ngắn hạn", "Trend_NganHan"), ("Trung hạn", "Trend_TrungHan"), ("Dài hạn", "Trend_DaiHan")):
+            counts = b[col].value_counts() if col in b.columns else {}
+            up, down, mixed = (int(counts.get(x, 0)) for x in ("TĂNG", "GIẢM", "LẪN LỘN"))
+            rows.append({"Khung": label, "Tăng": up, "Giảm": down, "Lẫn lộn": mixed, "Chưa đủ dữ liệu": len(b)-up-down-mixed})
+        st.caption(f"Thống kê trên {len(b)} mã đang hiển thị, không phải toàn thị trường.")
+        st.dataframe(pd.DataFrame(rows), hide_index=True, **_STRETCH_DF)
+    elif mode == "Bản đồ nhiệt":
+        st.caption("Mỗi ô một mã, kích thước bằng nhau; màu theo % thay đổi phiên EOD, không theo vốn hóa.")
+        tiles = []
+        palette = TH.palette()
+        for _, row in b.iterrows():
+            code = htmllib.escape(str(row["Mã"]))
+            try:
+                change = float(row.get("Chg_%"))
+            except (ValueError, TypeError):
+                change = float("nan")
+            known = math.isfinite(change)
+            color = palette["green"] if known and change > 0 else palette["red"] if known and change < 0 else palette["muted"]
+            text = f"{change:+.2f}%" if known else "—"
+            tiles.append(f'<div style="background:var(--card2);border:1px solid {color};border-radius:5px;padding:8px;text-align:center;color:{color};font-size:12px"><b>{code}</b><div>{text}</div></div>')
+        st.markdown('<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:5px">'+"".join(tiles)+"</div>", unsafe_allow_html=True)
+
+
 def page_filter():
     st.subheader("🔍 Bộ lọc cổ phiếu")
     quality = header(compact=True)
     st.markdown(f"<style>{WB.card_css(TH.is_dark())}</style>", unsafe_allow_html=True)      # CSS khối Vùng mua - Cắt lỗ - Mục tiêu (wb-*)
-    _p = filter_panel()
+    for key in ("kq_view", "kq_show_ma", "kq_page", "fp26_result_mode"):
+        if key in st.session_state:
+            st.session_state[key] = st.session_state[key]
+    visible = st.checkbox("Hiện bộ lọc", value=True, key="fp26_show_controls")
+    if visible:
+        left, right = st.columns([1.15, 3], gap="medium")
+        with left:
+            _p = filter_panel()
+        with right:
+            _fp26_results(_p, quality)
+    else:
+        _p = filter_panel(show_controls=False)
+        _fp26_results(_p, quality)
+
+
+def _fp26_results(_p, quality):
     f, notes = _fp21_result(_p)
     if quality or notes:
         with st.expander(f"Chất lượng dữ liệu · {len(quality) + len(notes)} lưu ý", expanded=False):
@@ -1963,11 +2010,22 @@ def page_filter():
     if f.empty:
         st.info("Không có mã nào thỏa bộ lọc hiện tại. Hãy nới lỏng một vài điều kiện.")
         return
-    t1, t2, t3 = st.columns([2, 3.6, 1.8])
+    t1, t3 = st.columns([1, 1], gap="small")
+    t2 = st.container()
     t1.text_input("Tìm mã", placeholder="🔍 Tìm mã...", key="kq_search", label_visibility="collapsed", on_change=_kq_reset_page)
     with t2:
         st.segmented_control("Lọc theo thời hạn", list(KQ_TERMS), default="Tất cả", key="kq_term", label_visibility="collapsed", on_change=_kq_reset_page)
     t3.selectbox("Sắp xếp", KQ_SORTS, key="kq_sort", label_visibility="collapsed", on_change=_kq_reset_page)
+    result_mode = st.radio("Góc nhìn kết quả", ["Kết quả", "Thống kê", "Cơ bản", "Bản đồ nhiệt"],
+                           horizontal=True, key="fp26_result_mode", label_visibility="collapsed")
+    if b.empty:
+        st.info("Không có mã nào khớp tìm kiếm / bộ lọc thời hạn.")
+        return
+    if result_mode != "Kết quả":
+        st.download_button(f"Tải CSV · {len(b)} mã", kq_table(b, show_ma=True, full_status=True, raw=True, p=_p).to_csv(index=False).encode("utf-8-sig"),
+                           file_name=f"MIN_Trading_loc_{latest_date:%Y%m%d}.csv", mime="text/csv", key="kq_download_csv")
+        _fp26_extra_view(b, _p, result_mode)
+        return
     v1, v2, v3 = st.columns([2, 3.6, 1.8])
     with v1:
         st.segmented_control("Kiểu hiển thị", ["Thẻ", "Bảng"], default="Bảng", key="kq_view", label_visibility="collapsed", on_change=_kq_reset_page)
@@ -1975,9 +2033,6 @@ def page_filter():
         st.number_input("Trang", min_value=1, max_value=n_pages, step=1, key="kq_page", label_visibility="collapsed", disabled=n_pages == 1)
     lo, hi = (ss["kq_page"] - 1) * per_page, min(ss["kq_page"] * per_page, len(b))
     v2.caption(f"Hiển thị {lo + 1 if len(b) else 0}–{hi} / {len(b)} mã · trang {ss['kq_page']}/{n_pages}")
-    if b.empty:
-        st.info("Không có mã nào khớp tìm kiếm / bộ lọc thời hạn. Chọn \"Tất cả\" hoặc xóa từ khóa để xem lại toàn bộ kết quả lọc.")
-        return
     page_df = b.iloc[lo:hi]
     tools_left, tools_right = st.columns([3,1])
     with tools_right:
@@ -2016,7 +2071,7 @@ def page_filter():
         _wb_map = {}
     CHIP_ONLY_GOOD = False                        # True: chỉ chip xanh "Tốt"; False: đủ 3 màu Tốt/Xấu/Chưa rõ
     # Số thẻ trên một hàng: 3; nhưng chỉ có 1–2 mã trên trang (ví dụ tìm đúng 1 mã) thì thẻ giãn ra hết khung.
-    per_row = len(page_df) if len(page_df) <= 2 else 3
+    per_row = min(len(page_df), 2)
     rows = [page_df.iloc[i:i + per_row] for i in range(0, len(page_df), per_row)]
     for chunk in rows:
         cols = st.columns(per_row)
