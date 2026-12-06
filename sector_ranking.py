@@ -468,7 +468,7 @@ def _heat_bg(v: float) -> str:
     if pd.isna(v) or abs(v) < 1:
         return ""
     a = 0.12 + 0.50 * min(abs(v) / _LNST_SCALE, 1.0)
-    return f"background:rgba({'45,212,167' if v > 0 else '255,107,129'},{a:.2f})"
+    return f"background:rgba({'22,163,74' if v > 0 else '220,38,38'},{a:.2f})"
 
 
 def lnst_sector_html(df: pd.DataFrame, sector: str) -> str:
@@ -786,3 +786,5 @@ def render(raw: pd.DataFrame, data_key: str, res_df: pd.DataFrame, wait_df: pd.D
             f"trung bình ngành từ {abs(CFG['weak_gap']):.0f} điểm % trở lên khi giá dưới MA20.\n\n"
             "Một mã có thể xuất hiện ở nhiều góc nhìn. Ngưỡng nằm trong `CFG` của `sector_ranking.py`. "
             "Hiệu suất ngành là trung bình đều các mã, chưa theo vốn hóa.")
+
+# MIN_GLOBAL_UI_284: semantic market colors

@@ -182,7 +182,7 @@ _STRETCH_DF = ({"width": "stretch"} if "width" in inspect.signature(st.dataframe
 TF_LABEL = {"1H": "Giờ (1H)", "D": "Ngày (1D)", "W": "Tuần (1W)", "M": "Tháng (1M)"}
 BARS_SHOWN = {"1H": 180, "D": 200, "W": 156, "M": 120}
 MA_LAYER = "Giá MA (D/W/M)"                              # lớp chỉ hiện GIÁ TRỊ MA20/MA50 ngày + tuần + tháng dưới dòng chỉ số, không vẽ đường
-CANDLE_UP, CANDLE_DN = "#089981", "#F23645"      # màu nến tăng / giảm (kiểu TradingView), đặt ngay trong app.py nên không phụ thuộc vnindex_view.py
+CANDLE_UP, CANDLE_DN = "#16A34A", "#F23645"      # màu nến tăng / giảm (kiểu TradingView), đặt ngay trong app.py nên không phụ thuộc vnindex_view.py
 MA20_COLOR = "#FF4FD8"          # đường MA20 + nhãn giá bên phải: hồng magenta, không trùng Ichimoku (xanh dương / cam / xanh lá nhạt / hồng cam), Supertrend, Hull, EMA, Bollinger, nến. Muốn đổi màu chỉ sửa dòng này
 LAYER_OPTS = ["Dự báo", "Tín hiệu quá khứ", "Dual Ichimoku", "Vùng giá", MA_LAYER, "MA20", "Bollinger",
               "Wyckoff", "EMA 50/200", "Supertrend", "Hull Suite", "Khối lượng", "VNINDEX", "RS vs VNINDEX", "MACD", "RSI", "StochRSI"]
@@ -472,7 +472,7 @@ import price_colors as PC
 def _min_price_text_color(state):
     if not TH.is_dark() and state.state == "flat":
         return "#95600F"
-    return "#2DD4A7" if TH.is_dark() and state.state == "up" else state.color
+    return TH.palette()["green"] if state.state == "up" else state.color
 
 PC.bind_daily(df, latest_date)
 # V1.9.3: explain inferred colors without calling them exchange-confirmed.
@@ -3836,7 +3836,7 @@ DATE_TICK_STOPS = [
     dict(dtickrange=[31000000000, None], value="%Y"),
 ]
 
-PX_UP, PX_DOWN, PX_FLAT = "#089981", "#F23645", "#F5C84C"     # giá tăng xanh / giảm đỏ / không đổi vàng
+PX_UP, PX_DOWN, PX_FLAT = "#16A34A", "#F23645", "#F5C84C"     # giá tăng xanh / giảm đỏ / không đổi vàng
 
 
 def _price_change(code: str) -> dict:
@@ -3985,9 +3985,9 @@ def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag=
         for z in a["zones"]:
             red = z["kind"] == "Kháng cự"
             fig.add_hrect(y0=z["lo"], y1=z["hi"], row=1, col=1, line_width=0,
-                          fillcolor="rgba(242,54,69,.10)" if red else "rgba(8,153,129,.12)",
+                          fillcolor="rgba(242,54,69,.10)" if red else "rgba(22,163,74,.12)",
                           annotation_text=f'{z["kind"]} {z["n"]}x', annotation_position="top left",
-                          annotation_font=dict(size=9, color="#F23645" if red else "#089981"))
+                          annotation_font=dict(size=9, color="#F23645" if red else "#16A34A"))
     if enough and "Elliott" in layers and a["elliott"]["points"]:
         pts = a["elliott"]["points"]
         fig.add_trace(go.Scatter(x=[g["Ngày"].iat[i] for i, _, _ in pts], y=[p for _, p, _ in pts],
@@ -3996,7 +3996,7 @@ def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag=
     wy = a.get("wy") if enough and "Wyckoff" in layers else None
     if wy and wy["tr"]["e_date"] >= x.iloc[0]:
         tr_ = wy["tr"]
-        wc = {"acc": "8,153,129", "dist": "242,54,69"}.get(wy["kind"], "107,114,128")
+        wc = {"acc": "22,163,74", "dist": "242,54,69"}.get(wy["kind"], "107,114,128")
         xs0 = max(tr_["s_date"], x.iloc[0])
         fig.add_shape(type="rect", x0=xs0, x1=tr_["e_date"], y0=tr_["bot"], y1=tr_["top"], row=1, col=1,
                       line=dict(width=1.3, color=f"rgb({wc})"), fillcolor=f"rgba({wc},0.07)", layer="below")
@@ -4014,7 +4014,7 @@ def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag=
                                      marker=dict(symbol="diamond", size=8, color=f"rgb({wc})"),
                                      hovertext=[f'{e["label"]}: {e["txt"]}' for e in evs], hoverinfo="text+x"), row=1, col=1)
     if "Tín hiệu quá khứ" in layers:
-        for d, sym, color, col, off, nm in ((1, "triangle-up", "#089981", "Giá thấp nhất", 0.985, "Mua T+"),
+        for d, sym, color, col, off, nm in ((1, "triangle-up", "#16A34A", "Giá thấp nhất", 0.985, "Mua T+"),
                                             (-1, "triangle-down", "#F23645", "Giá cao nhất", 1.015, "Bán T+")):
             s_ = t[t["PV_signal"] == d]
             if not s_.empty:
@@ -4026,9 +4026,9 @@ def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag=
                                                     for c, v in zip(s_["PV_code"], s_["Vol_vs_MA10"])],
                                          hoverinfo="text+x"), row=1, col=1)
     if fc:
-        lx, col_ = x.iloc[-1], ("#F23645" if fc["dir"] < 0 else "#089981")
+        lx, col_ = x.iloc[-1], ("#F23645" if fc["dir"] < 0 else "#16A34A")
         for name, y, color, dash in (("Vào lệnh", fc["entry"], "#6B7280", "dot"), ("Cắt lỗ", fc["sl"], "#F23645", "dash"),
-                                     ("Mục tiêu 1", fc["t1"], "#089981", "dash"), ("Mục tiêu 2", fc["t2"], "#089981", "dot")):
+                                     ("Mục tiêu 1", fc["t1"], "#16A34A", "dash"), ("Mục tiêu 2", fc["t2"], "#16A34A", "dot")):
             fig.add_trace(go.Scatter(x=[lx, fx], y=[y, y], mode="lines+text", text=["", f"{name} {y:,.2f}"],
                                      textposition="top left", textfont=dict(size=9, color=color),
                                      line=dict(width=1, dash=dash, color=color), showlegend=False, hoverinfo="skip"),
@@ -4060,7 +4060,7 @@ def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag=
         vol = vol_all.loc[t.index]
         up_ = (t["Giá đóng cửa"] >= t["Giá mở cửa"]).to_numpy()
         fig.add_trace(go.Bar(x=x, y=vol, name="Khối lượng", showlegend=False,
-                             marker_color=np.where(up_, "rgba(8,153,129,.5)", "rgba(242,54,69,.5)")), row=r, col=1)
+                             marker_color=np.where(up_, "rgba(22,163,74,.5)", "rgba(242,54,69,.5)")), row=r, col=1)
         fig.add_trace(go.Scatter(x=x, y=vol_ma20, name="MA20 KL", line=dict(width=1.4, color="#F59E0B")), row=r, col=1)
         fig.update_yaxes(title_text="Khối lượng · MA20", title_font_size=10, row=r, col=1)
         r += 1
@@ -4095,7 +4095,7 @@ def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag=
         rs_t, rs_ma = rs_t / _base * 100, rs_ma / _base * 100
         _above = (rs_t >= rs_ma).to_numpy()
         fig.add_hline(y=100, line_dash="dot", line_color="#9CA3AF", line_width=1, row=r, col=1)
-        fig.add_trace(go.Scatter(x=x, y=rs_t, name="RS vs VNINDEX", line=dict(width=1.6, color="#089981" if _above[-1] else "#F23645"),
+        fig.add_trace(go.Scatter(x=x, y=rs_t, name="RS vs VNINDEX", line=dict(width=1.6, color="#16A34A" if _above[-1] else "#F23645"),
                                  hovertemplate="RS %{y:.1f}<extra></extra>"), row=r, col=1)
         fig.add_trace(go.Scatter(x=x, y=rs_ma, name="MA20 RS", line=dict(width=1.2, color="#F59E0B"),
                                  hovertemplate="MA20 RS %{y:.1f}<extra></extra>"), row=r, col=1)
@@ -4103,7 +4103,7 @@ def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag=
         r += 1
     if "MACD" in subs:
         fig.add_trace(go.Bar(x=x, y=t["MACD_hist"], name="Hist", showlegend=False,
-                             marker_color=np.where(t["MACD_hist"] >= 0, "#089981", "#F23645")), row=r, col=1)
+                             marker_color=np.where(t["MACD_hist"] >= 0, "#16A34A", "#F23645")), row=r, col=1)
         fig.add_trace(line("MACD", "MACD", "#3B82F6", 1), row=r, col=1)
         fig.add_trace(line("MACD_sig", "Tín hiệu", "#F59E0B", 1), row=r, col=1)
         fig.update_yaxes(title_text="MACD 12-26-9", title_font_size=10, row=r, col=1)
@@ -4119,7 +4119,7 @@ def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag=
             for s_ in DV.detect(g, tf):
                 if pd.Timestamp(s_["d2"]) < x.iloc[0]:
                     continue
-                cl_ = "#089981" if s_["dir"] == "up" else "#F23645"
+                cl_ = "#16A34A" if s_["dir"] == "up" else "#F23645"
                 fig.add_trace(go.Scatter(x=[s_["d1"], s_["d2"]], y=[s_["r1"], s_["r2"]], mode="lines+markers", showlegend=False,
                                          line=dict(width=1.6, color=cl_), marker=dict(size=6, color=cl_),
                                          hovertext=s_["name"], hoverinfo="text"), row=r, col=1)
@@ -4142,7 +4142,7 @@ def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag=
     fig.update_yaxes(side="right", title_text=None)
     last_c = float(t["Giá đóng cửa"].iloc[-1])
     prev_c = float(t["Giá đóng cửa"].iloc[-2]) if len(t) > 1 else last_c
-    tag_col = "#089981" if last_c >= prev_c else "#F23645"
+    tag_col = "#16A34A" if last_c >= prev_c else "#F23645"
     fig.add_hline(y=last_c, line_dash="dot", line_color=tag_col, line_width=1, row=1, col=1)
     fig.add_annotation(xref="paper", yref="y", x=1, y=last_c, xanchor="left", yanchor="middle", showarrow=False,
                        text=f"<b>{last_c:,.2f}</b>", font=dict(size=11, color="#FFFFFF"), bgcolor=tag_col, borderpad=3)
@@ -4167,7 +4167,7 @@ def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag=
     if "Khối lượng" in subs:
         _hdr("Khối lượng", f'VOL: <b style="color:#CBD2DC">{_fv(vol.iloc[-1])}</b>  MA20: <span style="color:#F59E0B">{_fv(vol_ma20.iloc[-1])}</span>')
     if "VNINDEX" in subs:
-        _vcol = "#089981" if _vchg >= 0 else "#F23645"
+        _vcol = "#16A34A" if _vchg >= 0 else "#F23645"
         _hdr("VNINDEX", f'<b style="color:#CBD2DC">VNINDEX</b>  <b style="color:#CBD2DC">{_vlast:,.2f}</b>  <span style="color:{_vcol}">{_vchg:+.2f}%</span>' if _vlast == _vlast
              else "VNINDEX: chưa có dữ liệu trong vùng đang xem")
     if "RS vs VNINDEX" in subs:
@@ -5418,3 +5418,5 @@ def route():
 
 
 route()
+
+# MIN_GLOBAL_UI_284: semantic market colors

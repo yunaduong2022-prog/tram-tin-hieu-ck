@@ -39,7 +39,7 @@ INDEX_CODES = getattr(E, "INDEX_CODES", {"VNINDEX", "VN-INDEX", "VNI", "VN INDEX
 TF_LABEL = {"D": "Phiên", "W": "Tuần", "M": "Tháng", "Q": "Quý"}
 TF_NOUN = {"D": "phiên", "W": "tuần", "M": "tháng", "Q": "quý"}
 MA_SET = {"D": (20, 50, 200), "W": (10, 20, 50), "M": (6, 12, 24), "Q": (4, 8, 12)}      # đường MA theo khung
-UP, DN = "#089981", "#F23645"
+UP, DN = "#16A34A", "#F23645"
 MA_COLORS = ["#F5A623", "#6EA8FF", "#C792EA"]
 BAR_CHOICES = {"D": [60, 120, 250, 500], "W": [26, 52, 104, 260], "M": [24, 60, 120], "Q": [20, 40, 80]}      # số nến cho chọn, theo khung
 BAR_DEFAULT = {"D": 120, "W": 104, "M": 60, "Q": 40}          # số nến mặc định theo khung
@@ -207,7 +207,7 @@ def build_chart(P: dict, supertrend: bool = True, hull: bool = True, show_ma: bo
         for _an in SPT.annotations(list(g["Ngày"]), _stv):
             _an["x"] = _label(pd.Timestamp(_an["x"]), tf)
             fig.add_annotation(**_an, row=1, col=1)
-    fig.add_trace(go.Bar(x=x, y=g[V], marker=dict(color=np.where(up, "rgba(8,153,129,.5)", "rgba(242,54,69,.5)"), line=dict(width=0)), showlegend=False,
+    fig.add_trace(go.Bar(x=x, y=g[V], marker=dict(color=np.where(up, "rgba(22,163,74,.5)", "rgba(242,54,69,.5)"), line=dict(width=0)), showlegend=False,
                          hovertext=hover, hoverinfo="text"), row=2, col=1)
 
     last_c = float(g[C].iloc[-1])
@@ -797,7 +797,7 @@ def render_vnindex_editorial(d_all: pd.DataFrame, s: dict) -> None:
     background:linear-gradient(105deg,var(--vni-panel),var(--vni-panel2));color:var(--vni-ink);
     box-shadow:0 5px 18px rgba(20,51,40,.06);margin:3px 0 12px;max-width:1120px;width:100%;}
 .min-vni-story.dark{--vni-ink:#E6EDF5;--vni-muted:#A7B5C9;--vni-panel:#1D2432;--vni-panel2:#252E3E;--vni-line:#303B4D;
-    --vni-up:#2DD4A7;--vni-down:#FF6B81;--vni-flat:#F5B942;box-shadow:none;}
+    --vni-up:#4ADE80;--vni-down:#FF6B81;--vni-flat:#F5B942;box-shadow:none;}
 .min-vni-story .min-vni-kicker{font-family:Georgia,'Times New Roman',serif;font-size:17px;letter-spacing:1.5px;font-weight:800;}
 .min-vni-story .min-vni-points{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;line-height:1.05;margin:4px 0 2px;
     font-family:Georgia,'Times New Roman',serif;font-weight:700;}
@@ -1191,3 +1191,5 @@ def render(raw: pd.DataFrame | None = None, data_key: str = ""):
         if sec.get("name") not in known:
             _vnindex_card(sec)
     st.caption("Nhận định tự động tính theo luật cố định trên dữ liệu, mang tính tham khảo, không phải khuyến nghị đầu tư.")
+
+# MIN_GLOBAL_UI_284: semantic market colors

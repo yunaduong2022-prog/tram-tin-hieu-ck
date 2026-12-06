@@ -197,7 +197,7 @@ def plot_frame(tf, item):
     # Categorical bars skip nights, lunch and weekends without inventing missing 15m bars.
     x=stamps.dt.strftime('%d/%m %H:%M') if intraday else stamps
     rising = g['Giá đóng cửa'].ge(g['Giá mở cửa'])
-    colors=['#089981' if up else '#F23645' for up in rising]
+    colors=['#16A34A' if up else '#F23645' for up in rising]
     volume=pd.to_numeric(g['Khối lượng khớp lệnh'], errors='coerce').fillna(0)
     tips=[f'<b>{pd.Timestamp(t):%d/%m/%Y %H:%M}</b><br>'
           f'Mở: {o:,.2f} · Cao: {h:,.2f}<br>'
@@ -208,7 +208,7 @@ def plot_frame(tf, item):
     fig.add_trace(go.Candlestick(x=x,open=g['Giá mở cửa'],high=g['Giá cao nhất'],
             low=g['Giá thấp nhất'],close=g['Giá đóng cửa'],
             text=tips,hoverinfo='text',whiskerwidth=0,name='OHLC',
-            increasing=dict(line=dict(color='#089981',width=1),fillcolor='#089981'),
+            increasing=dict(line=dict(color='#16A34A',width=1),fillcolor='#16A34A'),
             decreasing=dict(line=dict(color='#F23645',width=1),fillcolor='#F23645')),
             row=1,col=1)
     for fld,col in [('MA9','#9333ea'),('MA20','#db2777'),('MA50','#0d9488'),('MA200','#64748b')]:
@@ -310,3 +310,5 @@ def render_six_frame_panel(code, selected_tf, historical_eod=None, show_chart=Tr
         st.caption(status)
         st.plotly_chart(plot_frame(selected_tf,item),use_container_width=True)
     st.caption('Nhãn Tạm tính không phải tín hiệu mua/bán được xác nhận. Các bộ lọc EOD và backtest hiện tại vẫn dùng nến đóng.')
+
+# MIN_GLOBAL_UI_284: semantic market colors

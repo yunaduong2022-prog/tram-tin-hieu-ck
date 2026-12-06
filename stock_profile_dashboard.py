@@ -92,7 +92,7 @@ def make_candle(d):
                         vertical_spacing=.045, row_heights=[.76, .24])
     fig.add_trace(go.Candlestick(x=x, open=d['Giá mở cửa'], high=d['Giá cao nhất'],
         low=d['Giá thấp nhất'], close=d['Giá đóng cửa'], name='OHLC',
-        increasing_line_color='#089981', decreasing_line_color='#F23645'), row=1, col=1)
+        increasing_line_color='#16A34A', decreasing_line_color='#F23645'), row=1, col=1)
     fig.add_trace(go.Bar(x=x, y=d['Khối lượng khớp lệnh'], name='Khối lượng',
                          marker_color='#b48329', opacity=.65), row=2, col=1)
     fig.update_layout(template=_min_chart_theme.plotly_template(), height=340,
@@ -230,3 +230,5 @@ def render_profile(g, code, fund):
         render_detail(code, d)
 
     st.caption('Thông tin phục vụ nghiên cứu cá nhân. Nguồn EOD / BCTC có thời điểm cập nhật khác nhau.')
+
+# MIN_GLOBAL_UI_284: semantic market colors

@@ -60,7 +60,7 @@ def _px(v: float) -> str:
 def _color(v):
     if v is None or (isinstance(v, float) and not np.isfinite(v)):
         return ""
-    return "color:#089981;font-weight:700" if v > 0 else "color:#F23645;font-weight:700" if v < 0 else "color:#E8C47C"
+    return "color:#15803D;font-weight:700" if v > 0 else "color:#F23645;font-weight:700" if v < 0 else "color:#E8C47C"
 
 
 def _tag_style(v):
@@ -230,3 +230,5 @@ def render(raw: pd.DataFrame, mkt: pd.Series, default_groups: dict, data_key: st
         st.plotly_chart(fig, **ND.stretch(st.plotly_chart))
     st.caption(f"Biến động dòng = trung vị % của các mã trong dòng (dòng dưới {ND.MIN_FOR_MEDIAN} mã dùng trung bình); giai đoạn tính trên {n} phiên. "
                f"Danh sách bên phải chỉ gồm các mã có trong dữ liệu của bạn. Chỉ để tham khảo, không phải khuyến nghị đầu tư.")
+
+# MIN_GLOBAL_UI_284: semantic market colors

@@ -184,7 +184,8 @@ def _cards_html(trend, breadth, liq, risk, fx) -> list[str]:
 
 def _tile(name: str, rs: float, n: int) -> str:
     a = min(0.14 + abs(rs) / 12 * 0.5, 0.64)
-    bg = f"rgba(45,212,167,{a:.2f})" if rs >= 0 else f"rgba(255,107,129,{a:.2f})"
+    rgb = "22,163,74" if rs > 0 else "220,38,38" if rs < 0 else "128,139,151"
+    bg = f"rgba({rgb},{a:.2f})"
     return f'<div class="ov-tile" style="background:{bg}"><b>{html.escape(name)}</b><span>{rs:+.1f} điểm · {n} mã</span></div>'
 
 
@@ -271,7 +272,7 @@ def render(raw, data_key: str, buy_n: int | None = None, wait_n: int | None = No
         m = metrics[(metrics["Số mã có dữ liệu"] > 0) & metrics[rs_col].notna()].sort_values(rs_col, ascending=False)
         bench, src = info["benchmark"][period]
         st.markdown(f'<div class="ov-cap">RS = hiệu suất {period} bình quân đều các mã trong ngành trừ hiệu suất tham chiếu '
-                    f'({html.escape(src)}). Xanh = mạnh hơn tham chiếu, đỏ = yếu hơn.</div>', unsafe_allow_html=True)
+                    f'({html.escape(src)}). Xanh lá = mạnh hơn tham chiếu, đỏ = yếu hơn, xám = ngang tham chiếu. Màu đậm hơn biểu thị chênh lệch lớn hơn; không phải giá trần/sàn.</div>', unsafe_allow_html=True)
         st.markdown('<div class="ov-map">' + "".join(_tile(r["Nhóm ngành"], r[rs_col], int(r["Số mã có dữ liệu"]))
                                                       for _, r in m.iterrows()) + "</div>", unsafe_allow_html=True)
         big = m[m["Số mã có dữ liệu"] >= MIN_SECTOR_STOCKS]
@@ -301,3 +302,5 @@ def render(raw, data_key: str, buy_n: int | None = None, wait_n: int | None = No
 @st.cache_data(show_spinner="Đang tính sức mạnh ngành...")
 def _sector_cached(_raw, key: str):
     return SD.calculate_sector_metrics(_raw)
+
+# MIN_GLOBAL_UI_284: semantic market colors

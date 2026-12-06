@@ -10,7 +10,7 @@ from pathlib import Path
 import csv
 import math
 
-COLORS = {'ceiling':'#D946EF','up':'#089981','flat':'#EAB308','down':'#F23645','floor':'#22D3EE','unknown':'#8B95A5'}
+COLORS = {'ceiling':'#D946EF','up':'#15803D','flat':'#EAB308','down':'#F23645','floor':'#22D3EE','unknown':'#8B95A5'}
 LABELS = {'ceiling':'Trần','up':'Tăng','flat':'Tham chiếu','down':'Giảm','floor':'Sàn','unknown':'Chưa đủ dữ liệu'}
 VERIFIED_LIMIT_SOURCES = frozenset({'SSI_IBOARD_PUBLIC','SSI_FASTCONNECT_DIRECT','SSI_V3_MASTERDATA'})
 PATH = Path(__file__).resolve().parent / 'data' / 'price_limits_daily.csv'
@@ -173,3 +173,5 @@ def display_frame(frame,code='Mã',price='Giá',chg='Chg_%'):
             v=display(r[code],r[price],r[chg])
             if v.verified: out.at[i,chg]=v.pct
     return out
+
+# MIN_GLOBAL_UI_284: semantic market colors

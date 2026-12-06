@@ -254,6 +254,11 @@ def _show_sector_detail(raw:pd.DataFrame,group_name:str,member_list:list[str],so
             st.rerun()
 
 
+def _min284_dark():
+    from theme import is_dark
+    return is_dark()
+
+
 def render_board(raw:pd.DataFrame,metrics:pd.DataFrame,info:dict):
     st.subheader('🔥 Xếp hạng sức mạnh nhóm ngành')
     st.caption('Bảng EOD xác nhận và bảng theo dõi nến 15 phút đã đóng. Bảng ngành chính không cộng chung các nhóm hệ sinh thái doanh nghiệp.')
@@ -300,7 +305,12 @@ def render_board(raw:pd.DataFrame,metrics:pd.DataFrame,info:dict):
     for which,(col,part) in enumerate(((col1,view.iloc[:half].reset_index(drop=True)),(col2,view.iloc[half:].reset_index(drop=True)))):
         with col:
             choice=st.dataframe(
-                part,hide_index=True,use_container_width=True,selection_mode='single-row',
+                part.style.apply(lambda col: [
+                    "color:" + ("#15803D" if not _min284_dark() else "#4ADE80") + ";font-weight:600"
+                    if pd.notna(v) and v > 0 else
+                    "color:" + ("#B91C1C" if not _min284_dark() else "#FB7185") + ";font-weight:600"
+                    if pd.notna(v) and v < 0 else "" for v in col
+                ], subset=["Hiệu suất (%)"]),hide_index=True,use_container_width=True,selection_mode='single-row',
                 on_select='rerun',key=f'slead_table_{which}_{mode}_{sort_by}_{period}',
                 column_config={
                     'Hiệu suất (%)':st.column_config.NumberColumn('Hiệu suất',format='%+.2f%%'),
@@ -328,3 +338,5 @@ def render_board(raw:pd.DataFrame,metrics:pd.DataFrame,info:dict):
         st.caption(f'Độ phủ: {record["Số mã hợp lệ"]}/{record["Số mã trong danh sách"]} mã có dữ liệu hợp lệ.')
         member_list=WL.GROUPS.get(focus,[])
         _show_sector_detail(raw,focus,member_list,mode,record['Thời điểm'])
+
+# MIN_GLOBAL_UI_284: semantic market colors

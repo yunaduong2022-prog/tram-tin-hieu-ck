@@ -9,11 +9,11 @@ DARK = {
     "bg": "#131720", "bg2": "#181D28", "card": "#1D2432",
     "card2": "#252E3E", "line": "#303B4D", "line2": "#293344",
     "txt": "#E6EDF5", "txt2": "#F3F6FA", "muted": "#A7B5C9",
-    "accent": "#2DD4A7", "red": "#FF6B81", "green": "#2DD4A7",
+    "accent": "#2DD4A7", "red": "#FF6B81", "green": "#4ADE80",
     "amber": "#F5B942", "gold": "#E0B565", "cream": "#FCF8DF",
     "hero": "#1A3B32", "tag-red-bg": "#3A1A22",
     "tag-green-bg": "#0F2E26", "tag-amber-bg": "#3A2E12",
-    "tag-gray-bg": "#262D38", "tag-green-fg": "#5EE6C0",
+    "tag-gray-bg": "#262D38", "tag-green-fg": "#86EFAC",
     "tag-amber-fg": "#F5B942", "tag-gray-fg": "#B1BAC4",
     "bar": "#303B4D", "shadow": "rgba(0,0,0,.5)",
 }
@@ -21,11 +21,11 @@ LIGHT = {
     "bg": "#EDF3EF", "bg2": "#E1EBE5", "card": "#FAFDFB",
     "card2": "#F0F6F2", "line": "#BED0C5", "line2": "#D5E2D9",
     "txt": "#19342C", "txt2": "#102820", "muted": "#4C665A",
-    "accent": "#0B6B53", "red": "#C2354A", "green": "#087A58",
+    "accent": "#0B6B53", "red": "#C2354A", "green": "#15803D",
     "amber": "#95600F", "gold": "#B48127", "cream": "#FCF8DF",
     "hero": "#163D31", "tag-red-bg": "#F8E6E9",
     "tag-green-bg": "#D9EDE2", "tag-amber-bg": "#F6EACF",
-    "tag-gray-bg": "#E4EBE6", "tag-green-fg": "#086A4A",
+    "tag-gray-bg": "#E4EBE6", "tag-green-fg": "#166534",
     "tag-amber-fg": "#89580F", "tag-gray-fg": "#405B4E",
     "bar": "#CCDDD2", "shadow": "rgba(17,47,35,.12)",
 }
@@ -274,3 +274,5 @@ def inject():
     css += '\n/* MIN_GLOBAL_UI_282: normal flow; native theme owns widget colors. */\n.stApp:not(:has(.st-key-min-screener27)) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.65rem!important;}\n.stApp:has(.st-key-min-screener27) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.65rem!important;}\n.stApp:has(.st-key-min-screener27 .min273-focus-marker) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.65rem!important;}\n.stApp .st-key-min272-brand-row{margin-bottom:8px!important;}\n.stApp .st-key-min272-brand-row [data-testid="stHorizontalBlock"]{align-items:center!important;}\n.stApp .st-key-min-theme-selector button{width:auto!important;min-width:42px!important;min-height:38px!important;}\n.stApp [data-testid="stMainBlockContainer"] [data-testid="stHeading"] h1{line-height:1.4!important;margin-bottom:4px!important;}\n.stApp [data-testid="stMainBlockContainer"] [data-testid="stCaptionContainer"] p{line-height:1.45!important;opacity:1!important;}\n.stApp .st-key-min-screener27 .st-key-min282-page-meta{padding:3px 0 8px!important;min-height:23px;}\n.stApp .st-key-min-screener27 .st-key-min282-page-meta p{font-size:12px!important;line-height:1.4!important;margin:0!important;}\n.stApp .st-key-min-screener27 .st-key-min282-coverage p{font-size:12px!important;line-height:1.45!important;}\n.stApp [data-testid="stMainBlockContainer"] [data-testid="stExpander"] summary:hover{background:var(--card2)!important;}\n'
     css += '\n/* MIN_GLOBAL_UI_283: keep probe mounted outside Focus Mode and out of normal layout. */\n.stApp .st-key-min283-probe-host{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;pointer-events:none!important;opacity:0!important;}\n.stApp :is(.stElementContainer,[data-testid="stElementContainer"]):has(> .st-key-min283-probe-host){position:absolute!important;height:1px!important;width:1px!important;margin:0!important;padding:0!important;overflow:hidden!important;}\n.stApp:not(:has(.st-key-min-screener27)) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.3rem!important;}\n.stApp:has(.st-key-min-screener27) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.3rem!important;}\n.stApp:has(.st-key-min-screener27 .min273-focus-marker) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.3rem!important;}\n.stApp .st-key-min283-data-legend [data-testid="stExpander"] summary{min-height:30px!important;padding:4px 8px!important;}\n'
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+
+# MIN_GLOBAL_UI_284: semantic market colors
