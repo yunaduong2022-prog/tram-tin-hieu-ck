@@ -7,10 +7,13 @@ NUM_LIMITS = {"fp_score": (0,10), "fp_rs": (.8,1.5), "fp_vol": (0,5), "fp_fa_min
 
 def validate(values, defaults, choices):
     defaults = {**defaults, **RESULT_DEFAULTS}
-    # Accept the exact previous schema; new breakout conditions default to disabled.
-    new_keys = {"fp_break_high", "fp_break_low"}
-    if isinstance(values, dict) and new_keys <= set(defaults) and set(values) == set(defaults) - new_keys:
-        values = {**values, **{k: defaults[k] for k in new_keys}}
+    # Accept complete older schemas only; newer conditions default to disabled.
+    breakout = {"fp_break_high", "fp_break_low"}
+    streak = {k for k in defaults if k.startswith("fp_streak_")}
+    if isinstance(values, dict):
+        missing = set(defaults) - set(values)
+        if missing in (breakout, streak, breakout | streak) and set(values) <= set(defaults):
+            values = {**values, **{k: defaults[k] for k in missing}}
     if not isinstance(values, dict) or set(values) != set(defaults):
         raise ValueError('Cấu hình không đúng phiên bản bộ lọc.')
     out = {}
@@ -23,7 +26,7 @@ def validate(values, defaults, choices):
             v = list(dict.fromkeys(v))
         elif isinstance(d, (int,float)):
             if type(v) not in (int,float) or not math.isfinite(v): raise ValueError(k)
-            lo,hi = NUM_LIMITS.get(k,(0,1e12))
+            lo,hi = (0,10000) if k.startswith("fp_streak_") else NUM_LIMITS.get(k,(0,1e12))
             if not lo <= v <= hi or (type(d) is int and v != int(v)): raise ValueError(k)
             v = type(d)(v)
         elif isinstance(d,str):
@@ -32,6 +35,10 @@ def validate(values, defaults, choices):
         out[k]=v
     if out['fp_cap_mode']=='Khoảng tùy chỉnh' and out['fp_cap_max']>0 and out['fp_cap_min']>out['fp_cap_max']:
         raise ValueError('Khoảng vốn hóa không hợp lệ.')
+    for side in ("up", "down"):
+        prefix = f"fp_streak_{side}_"
+        if out.get(prefix+"mode") == "Khoảng" and out[prefix+"n"] > out[prefix+"end"]:
+            raise ValueError("Khoảng số phiên không hợp lệ.")
     return out
 
 def snapshot(state, defaults, choices):
