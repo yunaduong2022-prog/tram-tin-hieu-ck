@@ -1959,6 +1959,64 @@ def _fp21_result(p):
     return f, notes
 
 
+# MIN_FILTER_UI_287: stock heatmap semantic colors
+def _fp287_heat_style(state, pct, dark):
+    # Presentation only: the price classifier, not a rounded percentage, chooses the state.
+    colors = {
+        "ceiling": ("#E28BF0", "#83249A", "192,76,209"),
+        "up": ("#91E6AB", "#166534", "34,139,74"),
+        "flat": ("#E7C45E", "#805B00", "198,151,37"),
+        "down": ("#F4A0AC", "#A52840", "192,68,92"),
+        "floor": ("#60D5EF", "#075E78", "25,150,183"),
+        "unknown": ("#A7B5C9", "#52675E", "128,139,151"),
+    }
+    fg_dark, fg_light, rgb = colors.get(state, colors["unknown"])
+    magnitude = min(abs(pct) / 7.0, 1.0) if pct is not None and math.isfinite(pct) else 0.0
+    if state in ("up", "down", "ceiling", "floor"):
+        alpha = (0.10 + 0.25 * magnitude) if dark else (0.08 + 0.20 * magnitude)
+    else:
+        alpha = 0.12 if dark else 0.10
+    fg = fg_dark if dark else fg_light
+    border = f"rgba({rgb},{0.72 if dark else 0.55:.2f})"
+    return fg, f"rgba({rgb},{alpha:.3f})", border
+
+
+def _fp287_heatmap(b):
+    dark = TH.is_dark()
+    legend = (("ceiling", "Trần"), ("up", "Tăng"), ("flat", "Tham chiếu"),
+              ("down", "Giảm"), ("floor", "Sàn"), ("unknown", "Thiếu dữ liệu"))
+    legend_html = []
+    for state, label in legend:
+        fg, bg, border = _fp287_heat_style(state, 4.0, dark)
+        legend_html.append(f'<span style="display:inline-flex;align-items:center;gap:5px;color:{fg}"><span aria-hidden="true" style="width:10px;height:10px;border-radius:3px;background:{fg}"></span>{label}</span>')
+    tiles = []
+    for _, row in b.iterrows():
+        code = str(row["Mã"])
+        price = PC.display(code, row.get("Giá"), row.get("Chg_%"))
+        state = price.state
+        pct = PC.number(price.pct)
+        if state not in ("ceiling", "up", "flat", "down", "floor", "unknown"):
+            state = "unknown"
+        fg, bg, border = _fp287_heat_style(state, pct, dark)
+        text = f"{pct:+.2f}%" if pct is not None else "—"
+        if state == "flat" and pct is not None and abs(pct) < 1e-8:
+            text = "0.00%"
+        estimated = state in ("ceiling", "floor") and not price.verified
+        if estimated:
+            text += "*"
+        label = dict(legend)[state] + (" (ước tính)" if estimated else "")
+        tip = htmllib.escape(f"{code}: {label} · {text}", quote=True)
+        tiles.append(f'<div data-price-state="{state}" title="{tip}" style="background:var(--card2);background-image:linear-gradient({bg},{bg});border:1px solid {border};border-radius:5px;padding:8px;text-align:center;color:{fg};font-size:12px"><b>{htmllib.escape(code)}</b><div>{text}</div></div>')
+    st.markdown(
+        '<div style="margin:6px 0 8px;line-height:1.5;font-size:12px;color:var(--muted)">'
+        'Mỗi ô một mã; kích thước bằng nhau, không theo vốn hóa. Màu theo trạng thái giá EOD; '
+        'nền đậm hơn theo độ biến động. Dấu *: trần/sàn ước tính, chưa xác minh chính thức.</div>'
+        '<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 10px;font-size:12px">'
+        + "".join(legend_html) + '</div>'
+        '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:5px">'
+        + "".join(tiles) + '</div>', unsafe_allow_html=True)
+
+
 def _fp26_extra_view(b, p, mode):
     """Read-only views of the same filtered and searched result set."""
     if mode == "Cơ bản":
@@ -1975,20 +2033,7 @@ def _fp26_extra_view(b, p, mode):
         st.caption(f"Thống kê trên {len(b)} mã đang hiển thị, không phải toàn thị trường.")
         st.dataframe(pd.DataFrame(rows), hide_index=True, **_STRETCH_DF)
     elif mode == "Bản đồ nhiệt":
-        st.caption("Mỗi ô một mã, kích thước bằng nhau; màu theo % thay đổi phiên EOD, không theo vốn hóa.")
-        tiles = []
-        palette = TH.palette()
-        for _, row in b.iterrows():
-            code = htmllib.escape(str(row["Mã"]))
-            try:
-                change = float(row.get("Chg_%"))
-            except (ValueError, TypeError):
-                change = float("nan")
-            known = math.isfinite(change)
-            color = palette["green"] if known and change > 0 else palette["red"] if known and change < 0 else palette["muted"]
-            text = f"{change:+.2f}%" if known else "—"
-            tiles.append(f'<div style="background:var(--card2);border:1px solid {color};border-radius:5px;padding:8px;text-align:center;color:{color};font-size:12px"><b>{code}</b><div>{text}</div></div>')
-        st.markdown('<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:5px">'+"".join(tiles)+"</div>", unsafe_allow_html=True)
+        _fp287_heatmap(b)
 
 
 # MIN_FILTER_UI_27: only presentation and session-local layout preferences.
