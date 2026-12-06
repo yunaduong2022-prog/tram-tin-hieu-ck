@@ -77,6 +77,9 @@ DARK_CSS = """
 .st-key-nav-sub{background:var(--bg);margin:0 -1rem;padding:2px 1rem;border-top:1px solid var(--line);
   animation:subslide .22s ease-out}
 .st-key-nav-sub button{font-size:13px;padding:8px 14px}
+/* MIN_NAV_UI_274: two controls in the same native row */
+.st-key-mega-nav:has(.st-key-nav-filter-groups) :is(.st-key-nav-filter-groups,.st-key-nav-sub){margin:0!important;padding:0!important;border-top:0!important;animation:none!important;}
+.st-key-mega-nav:has(.st-key-nav-filter-groups) [data-testid="stHorizontalBlock"]{align-items:center;gap:.5rem;}
 @keyframes subslide{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 </style>
 """
@@ -124,6 +127,7 @@ def goto(main: str, sub: str | None = None):
     st.rerun()
 
 
+# MIN_NAV_UI_274: two-row filter navigation; same routes
 def render_nav():
     st.markdown(DARK_CSS, unsafe_allow_html=True)
     pending = st.session_state.pop("_nav_pending", None)  # áp dụng yêu cầu goto() trước khi tạo widget
@@ -148,6 +152,7 @@ def render_nav():
         subs = MENU[main]
         sub = None
         if subs:
+            sub_parent = st
             if main == "Bộ lọc & Backtest":
                 current_sub = st.session_state.get("nav_sub")
                 # Follow an existing nav_sub, including direct internal navigation
@@ -158,15 +163,16 @@ def render_nav():
                     inferred = FILTER_DEFAULT
                 if st.session_state.get("nav_filter_group") not in FILTER_GROUPS or current_sub not in FILTER_GROUPS[st.session_state.get("nav_filter_group", "")]:
                     st.session_state["nav_filter_group"] = inferred
-                with st.container(key="nav-filter-groups"):
-                    group = st.segmented_control("Nhóm chức năng", list(FILTER_GROUPS),
-                                                 key="nav_filter_group", label_visibility="collapsed",
-                                                 on_change=_switch_filter_group)
+                sub_parent, group_parent = st.columns([3, 1.3], gap="small")
+                with group_parent.container(key="nav-filter-groups"):
+                    group = st.selectbox("Nhóm chức năng", list(FILTER_GROUPS),
+                                         key="nav_filter_group", label_visibility="collapsed",
+                                         on_change=_switch_filter_group)
                     group = group or st.session_state.get("nav_filter_group", FILTER_DEFAULT)
                     if group not in FILTER_GROUPS:
                         group = FILTER_DEFAULT
                     subs = FILTER_GROUPS[group]
-            with st.container(key="nav-sub"):
+            with sub_parent.container(key="nav-sub"):
                 if st.session_state.get("nav_sub") not in subs:
                     st.session_state["nav_sub"] = subs[0]
                 # MIN_ALERT_CLARITY_V2: display-only alias; preserve old nav_sub routing identity.
