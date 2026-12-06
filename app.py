@@ -773,6 +773,84 @@ FILTER_PRESETS = {
 _FP_ADV = ("fp_alerts", "fp_zones", "fp_align", "fp_ma", "fp_pos52", "fp_wy", "fp_flow")      # các ô nằm trong mục "Nâng cao"
 
 
+# MIN_PRICE_MA_FILTER_V1
+_PRICE_MA_RULES = (
+    ("MA20(D)", "D", 20, "fp_above20d"),
+    ("MA20(W)", "W", 20, "fp_above20w"),
+    ("MA20(M)", "M", 20, "fp_above20m"),
+    ("MA50(D)", "D", 50, "fp_above50d"),
+    ("MA50(W)", "W", 50, "fp_above50w"),
+    ("MA50(M)", "M", 50, "fp_above50m"),
+    ("MA200(D)", "D", 200, "fp_above200"),
+)
+_PRICE_MA_DISTANCE = "% so MA50(M)"
+_FP_DEFAULTS.update({key: False for _, _, _, key in _PRICE_MA_RULES})
+
+
+def _price_ma_values(data, frame_map):
+    """Bản sao kết quả lọc, lấy MA đã tính trên toàn lịch sử trong frames; không gọi mạng."""
+    out = data.copy()
+    codes = out["Mã"]
+    for label, _, _, _ in _PRICE_MA_RULES:
+        out[label] = np.nan
+    for tf in ("D", "W", "M"):
+        frame = frame_map.get(tf)
+        if frame is None or frame.empty or not {"Mã", "Ngày"}.issubset(frame.columns):
+            continue
+        rules = [(label, n) for label, t, n, _ in _PRICE_MA_RULES if t == tf and f"MA{n}" in frame.columns]
+        if not rules:
+            continue
+        cols = ["Mã", "Ngày"] + [f"MA{n}" for _, n in rules]
+        rows = frame.loc[frame["Mã"].isin(codes), cols].sort_values(["Mã", "Ngày"])
+        if tf == "M":
+            # Cùng quy tắc với _ma_row_html: nến tháng cuối (kể cả tháng đang chạy), n tháng liên tiếp.
+            maps = {label: {} for label, _ in rules}
+            for code, g in rows.groupby("Mã", sort=False):
+                months = pd.to_datetime(g["Ngày"], errors="coerce").dt.to_period("M")
+                for label, n in rules:
+                    tail = months.iloc[-n:]
+                    if len(tail) != n or tail.isna().any():
+                        continue
+                    ordinals = tail.astype("int64").to_numpy()
+                    if np.all(np.diff(ordinals) == 1):
+                        maps[label][code] = g[f"MA{n}"].iloc[-1]
+            for label, _ in rules:
+                out[label] = codes.map(maps[label])
+        else:
+            last = rows.drop_duplicates("Mã", keep="last").set_index("Mã")
+            for label, n in rules:
+                out[label] = codes.map(last[f"MA{n}"])
+    for label, _, _, _ in _PRICE_MA_RULES:
+        v = pd.to_numeric(out[label], errors="coerce").astype(float)
+        out[label] = v.where(np.isfinite(v) & (v > 0))
+    price = pd.to_numeric(out["Giá"], errors="coerce").astype(float)
+    price = price.where(np.isfinite(price) & (price > 0))
+    out[_PRICE_MA_DISTANCE] = (price / out["MA50(M)"] - 1) * 100
+    return out
+
+
+def _filter_price_ma(data, selected):
+    """Strict >, AND, dữ liệu không hợp lệ/thiếu bị loại chỉ khi bật điều kiện."""
+    if not selected:
+        return data
+    price = pd.to_numeric(data["Giá"], errors="coerce")
+    ok = np.isfinite(price) & (price > 0)
+    for label in selected:
+        if label not in data.columns:
+            return data.iloc[0:0]
+        ma = pd.to_numeric(data[label], errors="coerce")
+        ok &= np.isfinite(ma) & (ma > 0) & (price > ma)
+    return data.loc[ok]
+
+
+def _price_ma_missing_note(data, selected):
+    if not selected:
+        return ""
+    d = data.drop_duplicates("Mã")
+    missing = [f"{label}: {int(d[label].isna().sum())}" for label in selected if d[label].isna().any()]
+    return ("Trong rổ hiện tại, số mã thiếu MA (không đạt điều kiện tương ứng): " + " · ".join(missing)) if missing else ""
+
+
 def _fp_apply(preset):
     """Callback nút preset / xóa lọc: đặt lại mọi ô về mặc định rồi áp preset (chạy TRƯỚC khi các ô được vẽ lại)."""
     for k_, v_ in _FP_DEFAULTS.items():
@@ -800,11 +878,20 @@ def filter_panel():
         min_vol = a3.slider("Vol/Avg10 tối thiểu", 0.0, 5.0, step=0.1, key="fp_vol", help="Ví dụ 1.2 = bắt đầu có dòng tiền tăng")
         min_gtgd = a4.number_input("GTGD TB20 tối thiểu (tỷ đồng)", min_value=0.0, step=1.0, format="%.0f", key="fp_gtgd",
                                    help="Giá trị giao dịch trung bình 20 phiên. Mã kém thanh khoản khó mua bán đúng giá dù tín hiệu đẹp.")
-        b1, b2, b3 = st.columns([2, 1, 1])
+        b1, b2 = st.columns([2, 1])
         groups = b1.multiselect("Nhóm ngành", all_groups, placeholder="Tất cả nhóm", key="fp_groups",
                                 help="Một mã thuộc nhiều nhóm sẽ hiện nếu khớp bất kỳ nhóm nào được chọn.")
         search = b2.text_input("Tìm mã", key="fp_search").upper()
-        above200 = b3.checkbox("Chỉ lấy mã nằm trên MA200", key="fp_above200")
+        st.markdown("**Vị trí giá so với MA**")
+        ma_cols = st.columns(3)
+        price_ma = []
+        for j, tf in enumerate(("D", "W", "M")):
+            with ma_cols[j]:
+                st.caption({"D": "Ngày (D)", "W": "Tuần (W)", "M": "Tháng (M)"}[tf])
+                for label, t, n, key in _PRICE_MA_RULES:
+                    if tf == t and st.checkbox(f"Giá > {label}", key=key):
+                        price_ma.append(label)
+        st.caption("Chọn nhiều = thỏa tất cả (AND). Thiếu MA tương ứng sẽ bị loại. MA tuần/tháng gồm nến kỳ đang chạy.")
         e1, e2, e3, e4 = st.columns(4)
         min_cap = e1.number_input("Vốn hóa tối thiểu (tỷ đồng)", min_value=0.0, step=500.0, format="%.0f", key="fp_cap",
                                   help="0 = không lọc. Mã chưa có dữ liệu vốn hóa sẽ bị loại khi bật ô này.")
@@ -831,7 +918,7 @@ def filter_panel():
             flow = st.multiselect("Dòng tiền sớm & nén biến động", list(FLOW_OPTS), placeholder="Tất cả", key="fp_flow",
                                   help="Chọn nhiều mục = phải thoả tất cả")
     return dict(alerts=alerts, zones=zones, min_score=min_score, min_rs=min_rs, min_vol=min_vol, min_gtgd=min_gtgd, align=align,
-                min_cap=min_cap, min_roe=min_roe, max_pb=max_pb, min_rr=min_rr, ma_trend=ma_trend, pos52=pos52, groups=groups, wy=wy, flow=flow, search=search, above200=above200)
+                min_cap=min_cap, min_roe=min_roe, max_pb=max_pb, min_rr=min_rr, ma_trend=ma_trend, pos52=pos52, groups=groups, wy=wy, flow=flow, search=search, above200="MA200(D)" in price_ma, price_ma=price_ma)
 
 
 def _meta_series(codes: pd.Series, col: str) -> pd.Series:
@@ -902,8 +989,8 @@ def apply_filters(d: pd.DataFrame, p: dict) -> pd.DataFrame:
         f = f[f["Dist_High_52W"] <= 5.0]
     elif p["pos52"].startswith("Gần Đáy"):
         f = f[f["Dist_Low_52W"] <= 10.0]
-    if p["above200"]:
-        f = f[f["Giá"] > f["MA200"]]
+    selected_ma = p.get("price_ma", ["MA200(D)"] if p.get("above200") else [])
+    f = _filter_price_ma(f, selected_ma)
     for k in p["flow"]:
         f = f[f[FLOW_OPTS[k]]]
     if p["search"]:
@@ -1247,7 +1334,7 @@ def mtf_block(res: dict, code: str = "", parts: bool = False):
 
 # ------------------------------------------------------------------ KẾT QUẢ LỌC: thống kê · tìm kiếm · lọc thời hạn · sắp xếp · bảng
 KQ_TERMS = {"Tất cả": None, "Ngắn hạn": "Trend_NganHan", "Trung hạn": "Trend_TrungHan", "Dài hạn": "Trend_DaiHan"}
-KQ_SORTS = ["Mã A → Z", "Mã Z → A", "Score cao → thấp", "Gần hỗ trợ nhất", "Gần kháng cự nhất"]
+KQ_SORTS = ["Mã A → Z", "Mã Z → A", "Score cao → thấp", "Gần hỗ trợ nhất", "Gần kháng cự nhất", "Gần MA50(M) nhất", "Cách MA50(M) cao → thấp"]
 KQ_PER_PAGE = {"Thẻ": 12, "Bảng": 50}
 
 
@@ -1266,6 +1353,11 @@ def kq_apply(a: pd.DataFrame, query: str, term: str, sort_by: str, _frames=None,
         b = b.sort_values("Mã", key=lambda x: x.astype(str).str.upper(), ascending=False)
     elif sort_by == "Score cao → thấp" and "Score" in b.columns:
         b = b.sort_values("Score", ascending=False, kind="stable")
+    elif sort_by in ("Gần MA50(M) nhất", "Cách MA50(M) cao → thấp") and _PRICE_MA_DISTANCE in b.columns:
+        if sort_by == "Gần MA50(M) nhất":
+            b = b.sort_values(_PRICE_MA_DISTANCE, key=lambda x: x.abs(), na_position="last", kind="stable")
+        else:
+            b = b.sort_values(_PRICE_MA_DISTANCE, ascending=False, na_position="last", kind="stable")
     elif sort_by in ("Gần hỗ trợ nhất", "Gần kháng cự nhất") and _frames is not None:
         # Tất cả/Ngắn hạn dùng hỗ trợ-kháng cự Ngày; Trung hạn dùng Tuần; Dài hạn dùng Tháng.
         tf = {"Tất cả": "D", "Ngắn hạn": "D", "Trung hạn": "W", "Dài hạn": "M"}.get(term, "D")
@@ -1302,13 +1394,15 @@ def kq_stat_card(label: str, value, sub: str, up: bool = False) -> str:
 def kq_table(b: pd.DataFrame):
     """Bảng dữ liệu thật từ kết quả lọc; cột nào dự án không có thì bỏ qua, ô thiếu hiện —."""
     names = {"Mã": "Mã CK", "Giá": "Giá", "Chg_%": "Thay đổi (%)", "RS vs VNI": "RS",
-             "MA10": "MA10", "MA20": "MA20", "MA50": "MA50", "MA100": "MA100", "MA200": "MA200",
+             "MA10": "MA10(D)", "MA100": "MA100(D)",
+             **{label: label for label, _, _, _ in _PRICE_MA_RULES}, _PRICE_MA_DISTANCE: _PRICE_MA_DISTANCE,
              "Trend_NganHan": "Ngắn hạn", "Trend_TrungHan": "Trung hạn", "Trend_DaiHan": "Dài hạn"}
     t = PC.display_frame(b)[[c for c in names if c in b.columns]].rename(columns=names).copy()
     trend_cols = [c for c in ("Ngắn hạn", "Trung hạn", "Dài hạn") if c in t.columns]
     for c in trend_cols:
         t[c] = t[c].map({"TĂNG": "Tăng", "GIẢM": "Giảm", "LẪN LỘN": "Lẫn lộn"}).fillna("Chưa đủ dữ liệu")
-    fmt = {c: "{:,.2f}" for c in ("Giá", "MA10", "MA20", "MA50", "MA100", "MA200") if c in t.columns}
+    fmt = {c: "{:,.2f}" for c in ("Giá", "MA10(D)", "MA100(D)", *(r[0] for r in _PRICE_MA_RULES)) if c in t.columns}
+    if _PRICE_MA_DISTANCE in t.columns: fmt[_PRICE_MA_DISTANCE] = "{:+.2f}%"
     if "Thay đổi (%)" in t.columns: fmt["Thay đổi (%)"] = "{:+.2f}%"
     if "RS" in t.columns: fmt["RS"] = "{:.2f}"
     sty = t.style.format(fmt, na_rep="—")
@@ -1363,7 +1457,11 @@ def page_filter():
     _note = fund_filter_note(res_df, _p)
     if _note:
         st.caption(_note)
-    f = apply_filters(res_df, _p).sort_values("Score", ascending=False).drop_duplicates("Mã").reset_index(drop=True)   # Tập A
+    _ma_data = _price_ma_values(res_df, frames)
+    _ma_note = _price_ma_missing_note(_ma_data, _p["price_ma"])
+    if _ma_note:
+        st.caption(_ma_note)
+    f = apply_filters(_ma_data, _p).sort_values("Score", ascending=False).drop_duplicates("Mã").reset_index(drop=True)   # Tập A
     st.divider()
     st.subheader("📋 Kết quả lọc")
     # ---- Tập B = Tập A + tìm mã + lọc thời hạn + sắp xếp (đọc trạng thái từ session_state để thẻ thống kê hiện đúng ngay lượt này)
