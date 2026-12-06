@@ -3047,12 +3047,13 @@ def _brand_tag() -> str:
 
 
 def _ma_row_html(code, split=False) -> str:
-    """MA20/MA50 ngày, tuần, tháng từ toàn lịch sử; gồm nến kỳ đang chạy."""
+    """MA20/MA50 ngày, tuần, tháng và MA200 ngày từ toàn lịch sử; gồm nến kỳ đang chạy."""
     parts = []
     for col, tf_, nm, color in (("MA20", "D", "MA20(D)", "#F5A623"), ("MA20", "W", "MA20(W)", "#FF7A1A"),
                                 ("MA20", "M", "MA20(M)", "#E0B565"),
                                 ("MA50", "D", "MA50(D)", "#3B82F6"), ("MA50", "W", "MA50(W)", "#A78BFA"),
-                                ("MA50", "M", "MA50(M)", "#D946EF")):
+                                ("MA50", "M", "MA50(M)", "#D946EF"),
+                                ("MA200", "D", "MA200(D)", "#94A3B8")):
         v = float("nan")
         try:
             f_ = frames[tf_]
