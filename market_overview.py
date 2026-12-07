@@ -307,7 +307,7 @@ def render(raw, data_key: str, buy_n: int | None = None, wait_n: int | None = No
                "Nội dung chỉ mang tính tham khảo, không phải khuyến nghị đầu tư.")
 
 
-@st.cache_data(show_spinner="Đang tính sức mạnh ngành...")
+@st.cache_data(show_spinner="Đang tính sức mạnh ngành...", max_entries=2)
 def _sector_cached(_raw, key: str):
     return SD.calculate_sector_metrics(_raw)
 
