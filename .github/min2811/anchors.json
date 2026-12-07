@@ -1,0 +1,108 @@
+{
+  "app.py": {
+    "build_frames": {
+      "body": "0997dc077bc6295b5bd3922419eec942fede51bc0734b764317de1a6951cd8d2",
+      "decorator": "st.cache_resource(show_spinner='\u0110ang g\u1ed9p n\u1ebfn Ng\u00e0y/Tu\u1ea7n/Th\u00e1ng v\u00e0 t\u00ednh ch\u1ec9 b\u00e1o...', max_entries=2)"
+    },
+    "load_eod": {
+      "body": "62e4535da992f9f3b0be7beba001508a1933b3e45e0779cf6eaeacafbc2f244d",
+      "decorator": "st.cache_data(show_spinner='\u0110ang \u0111\u1ecdc d\u1eef li\u1ec7u cu\u1ed1i phi\u00ean...')"
+    },
+    "drop_small_caps": {
+      "body": "11e0a0c5265a5a89167f114ab57bc17e301166c28a8145259df254d85175ce22",
+      "decorator": ""
+    },
+    "load_raw": {
+      "body": "43a4c1b718a3fe343889a549be98a7669710101534674788c1c8b3bfbebfdff1",
+      "decorator": "st.cache_data(show_spinner='\u0110ang \u0111\u1ecdc file Excel...')"
+    },
+    "load_vnstock_history": {
+      "body": "5aca9d2ff60ee44be84d45c709265ef9da1f65eaadce72500a66c3eb3c7a65f4",
+      "decorator": "st.cache_data(ttl=3600, show_spinner='\u0110ang t\u1ea3i l\u1ecbch s\u1eed OHLCV t\u1eeb Vnstock...')"
+    },
+    "load_vnstock_quotes": {
+      "body": "1179ee4991ab2deac786e99a1801530b8d0728acff32938a04f55dcc0ae3de49",
+      "decorator": "st.cache_data(ttl=10, show_spinner=False)"
+    },
+    "load_vn30": {
+      "body": "9b95c47235f2a0b4474531ee060e44dd736d3ddf0b13e68a889d9bd2442b8f05",
+      "decorator": "st.cache_data(ttl=43200, show_spinner=False)"
+    },
+    "screener_cached": {
+      "body": "ceca996e3cd2354d4d7ee57603071c75ab0ff0359edca83ad7db8826d96f2ae0",
+      "decorator": "st.cache_resource(show_spinner='\u0110ang t\u00ednh Score, RS, MACD/Fisher, MA...', max_entries=2)"
+    },
+    "_wb_meta_maps_cached": {
+      "body": "dc7a9c3d96c3de9cc9454d4b2e92ce32b8464cddf216306cdeb9a30a4a12007b",
+      "decorator": "st.cache_data(show_spinner=False)"
+    },
+    "_t2_opportunities_cached": {
+      "body": "eacfb5a7523f820e990c344dfd2efa4512e5d2e76365d38e5e6d2cd7f3c95add",
+      "decorator": "st.cache_data(show_spinner='\u0110ang ph\u00e2n lo\u1ea1i MUA NGAY / CH\u1edc MUA T+2 theo EOD...', max_entries=3)"
+    },
+    "waiting_cached": {
+      "body": "233445fbcacdc496dcd6e4a1e1e784b92cf0b82ea713e9fbebb9bc78f0d099b9",
+      "decorator": "st.cache_data(show_spinner='\u0110ang nh\u1eadn di\u1ec7n tr\u1ea1ng th\u00e1i ch\u1edd mua cho c\u1ea3 r\u1ed5...', max_entries=3)"
+    },
+    "_native_hourly_symbol_cached": {
+      "body": "24051ff71f87a1c630c197c46b169b4585fff7b16e6962b3a0c3663add705682",
+      "decorator": "st.cache_data(show_spinner=False, max_entries=16)"
+    },
+    "_dnse_chart_cached": {
+      "body": "e2e9db44ed5fab581dd3e2e1d12fb1a296ad1955c548db543999de32694f4e60",
+      "decorator": "st.cache_data(ttl=600, max_entries=32, show_spinner='\u0110ang t\u1ea3i n\u1ebfn DNSE...')"
+    }
+  },
+  "nhom_nganh_data.py": {
+    "pivots": {
+      "body": "75099bbbabbaf89325609b456822e90134bf66ad3c5a97f5f19d83336f5750af",
+      "decorator": "st.cache_resource(show_spinner=False, max_entries=4)"
+    }
+  },
+  "market_view.py": {
+    "_load_eod": {
+      "body": "7fe5a074501ee3c8aa707f0976931ce5847da9b29621e30b9395aa0b27d7eb0c",
+      "decorator": "st.cache_data(show_spinner=False)"
+    },
+    "_daily": {
+      "body": "0d825d2900a7d36bffa88e859105f5e88b7315ff5b173be75257edb00365bc13",
+      "decorator": "st.cache_data(show_spinner=False)"
+    },
+    "_ff_csv": {
+      "body": "457a2b196966185c027fd7f451a349f390309bffa376f8e7af2427bd5b194e4d",
+      "decorator": "st.cache_data(show_spinner=False)"
+    }
+  },
+  "sector_ranking.py": {
+    "_sector_metrics": {
+      "body": "08b6b93fcdf0da08fa6aeb3fcf377a64b938536c224ad6d0af13edb7a144b132",
+      "decorator": "st.cache_data(show_spinner=False)"
+    },
+    "load_snapshots": {
+      "body": "262bea9c4caebd5cc4f4ab105c684edc6dfb10f4b5d7f9a6a430954ad365849c",
+      "decorator": "st.cache_data(show_spinner=False)"
+    }
+  },
+  "market_overview.py": {
+    "_sector_cached": {
+      "body": "3093b2dc8882c6e5b131e9ade052eab464dac03f5138d2c858cb65ba139beb30",
+      "decorator": "st.cache_data(show_spinner='\u0110ang t\u00ednh s\u1ee9c m\u1ea1nh ng\u00e0nh...')"
+    }
+  },
+  "vnindex_view.py": {
+    "_panel": {
+      "body": "2260658f317a97c40918ea3d411c7a690609df128869bc5c5a6046d4f7c7b286",
+      "decorator": "st.cache_data(show_spinner='\u0110ang t\u00ednh d\u00f2ng ti\u1ec1n theo nh\u00f3m ng\u00e0nh...')"
+    },
+    "_auto_view": {
+      "body": "4436379224939c942e30d48c6c7fc6db5fa7679c3c4a03d8dc16cc6328524182",
+      "decorator": "st.cache_data(show_spinner='\u0110ang t\u1ef1 so\u1ea1n nh\u1eadn \u0111\u1ecbnh...')"
+    }
+  },
+  "min_t2_swing.py": {
+    "_cached_scan_t2_ma20volume_v4": {
+      "body": "b5e5e1a1d537566787b5386ed8985499ea21213f2fbbb0c1391bd5b69c2cabde",
+      "decorator": "st.cache_data(show_spinner='\u0110ang t\u00ednh t\u00edn hi\u1ec7u l\u1ecbch s\u1eed EOD\u2026', ttl=3600)"
+    }
+  }
+}

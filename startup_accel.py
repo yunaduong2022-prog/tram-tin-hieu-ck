@@ -28,7 +28,7 @@ INPUTS = (
     'data/stock_metadata.csv', 'data/shares_outstanding.csv',
     'data/thong_tin_chung.csv', 'data/nhap_tay.csv',
     'app.py', 'engine.py', 'wyckoff.py', 'stock_tabs.py',
-    'cap_filter.py', 'fund_guard.py', 'watchlist.py', 'startup_accel.py',
+    'cap_filter.py', 'fund_guard.py', 'watchlist.py', 'startup_accel.py', 'min_memory_ui2811.py',
 )
 # Avoid expensive deserialization on every Streamlit rerun in the same process.
 _LAST_KEY = None

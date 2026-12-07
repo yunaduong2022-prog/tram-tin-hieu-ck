@@ -64,7 +64,7 @@ def load_groups(default: dict) -> tuple[dict, dict]:
     return (groups or {k: list(v) for k, v in default.items()}), meta
 
 
-@st.cache_resource(show_spinner=False, max_entries=4)
+@st.cache_resource(show_spinner=False, max_entries=1)
 def pivots(_raw: pd.DataFrame, key: str) -> dict:
     """Bảng pivot ngày x mã (đóng cửa 'c', khối lượng 'v'), dùng lại hàm của sector_rotation."""
     return SRT._prep(_raw)

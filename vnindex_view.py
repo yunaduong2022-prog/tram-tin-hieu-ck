@@ -444,7 +444,7 @@ def _auto_mods():
         return None, None
 
 
-@st.cache_data(show_spinner="Đang tính dòng tiền theo nhóm ngành...")
+@st.cache_data(show_spinner="Đang tính dòng tiền theo nhóm ngành...", max_entries=2)
 def _panel(_raw, data_key: str):
     A, _ = _auto_mods()
     if A is None:
@@ -461,7 +461,7 @@ def _entries():
         return [], None
 
 
-@st.cache_data(show_spinner="Đang tự soạn nhận định...")
+@st.cache_data(show_spinner="Đang tự soạn nhận định...", max_entries=8)
 def _auto_view(_raw, data_key: str, tf: str, use_news: bool, bucket: int, entries_stamp: float, sector_format_rev: str):
     """-> ({"title", "sections", "session"}, thông tin phụ) hoặc (None, lý do). Cache theo dữ liệu + khung + 30 phút."""
     A, WL = _auto_mods()

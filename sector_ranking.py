@@ -366,7 +366,7 @@ def _sig3(v: float) -> str:
     return ("−" if v < 0 and float(t.replace(",", "")) != 0 else "") + t
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, max_entries=2)
 def load_snapshots(path: str = SNAP_PATH, mtime: float = 0.0) -> pd.DataFrame:
     """data/xep_hang_nganh.csv: mỗi dòng một mã của một ngành ở một kỳ. Thiếu file hoặc sai định dạng thì trả bảng rỗng."""
     if not os.path.exists(path):
@@ -586,7 +586,7 @@ def _profit_section(sector: str, symbols: list[str]) -> None:
 
 
 # ------------------------------------------------------------------ GIAO DIỆN
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, max_entries=2)
 def _sector_metrics(_raw: pd.DataFrame, key: str):
     return SD.calculate_sector_metrics(_raw)
 

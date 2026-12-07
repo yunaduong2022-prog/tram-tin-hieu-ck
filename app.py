@@ -190,7 +190,7 @@ LAYER_DEFAULT = ["Dự báo", "Dual Ichimoku", MA_LAYER, "Bollinger", "Hull Suit
 
 
 # ------------------------------------------------------------------ DỮ LIỆU
-@st.cache_data(show_spinner="Đang đọc file Excel...")
+@st.cache_data(show_spinner="Đang đọc file Excel...", max_entries=1)
 def load_raw(source) -> pd.DataFrame:
     return E.clean_raw(pd.read_excel(source, sheet_name=0))
 
@@ -199,7 +199,7 @@ EOD_CSV, EOD_META = "data/eod_prices.csv", "data/eod_meta.json"
 MODE_EOD, MODE_XLS, MODE_LIVE = "Cuối phiên (tự cập nhật)", "Excel CafeF", "Vnstock tự động"
 
 
-@st.cache_data(show_spinner="Đang đọc dữ liệu cuối phiên...")
+@st.cache_data(show_spinner="Đang đọc dữ liệu cuối phiên...", max_entries=1)
 def load_eod(path: str, mtime: float) -> pd.DataFrame:
     return E.clean_raw(pd.read_csv(path, dtype={"Mã": str}))
 
@@ -284,7 +284,7 @@ def drop_small_caps(raw: pd.DataFrame, min_bn: float = MIN_CAP_BN) -> pd.DataFra
     """Bỏ các mã vốn hóa từ min_bn tỷ đồng trở xuống khỏi dữ liệu giá ngay từ đầu (đỡ tốn RAM). Chỉ số (VNINDEX...) và mã chưa có vốn hóa được giữ."""
     if not min_bn or raw.empty:
         return raw
-    last = raw.sort_values("Ngày").groupby("Mã")["Giá đóng cửa"].last()
+    last = raw[["Ngày", "Mã", "Giá đóng cửa"]].sort_values("Ngày").groupby("Mã")["Giá đóng cửa"].last()
     caps = market_cap_map({str(c).upper(): float(p) for c, p in last.items() if pd.notna(p)})
     small = {c for c in last.index
              if str(c).upper() not in E.INDEX_CODES and pd.notna(caps.get(str(c).upper())) and float(caps[str(c).upper()]) <= min_bn}
@@ -305,20 +305,11 @@ def _slim_f32(f_: pd.DataFrame) -> pd.DataFrame:
     return f_
 
 
-@st.cache_resource(show_spinner="Đang gộp nến Ngày/Tuần/Tháng và tính chỉ báo...", max_entries=2)
+@st.cache_resource(show_spinner="Đang gộp nến Ngày/Tuần/Tháng và tính chỉ báo...", max_entries=1)
 def build_frames(raw: pd.DataFrame, ver: str = "") -> dict:
-    parts = {"D": [], "W": [], "M": []}
-    for _, g in raw.groupby("Mã"):
-        base = g[["Mã", "Ngày"] + E.NUMERIC_COLS]
-        for tf in parts:
-            f_ = E.add_indicators(E.resample_ohlcv(base, tf))      # chỉ báo luôn tính trên TOÀN BỘ lịch sử (EMA200, Ichimoku... không đổi giá trị)
-            keep_ = DAILY_KEEP if tf == "D" else W_KEEP if tf == "W" else 0
-            parts[tf].append(_slim_f32(f_.tail(keep_).copy() if keep_ else f_))   # rồi chỉ giữ lại phần đuôi của khung Ngày / Tuần để đỡ tốn RAM
-    frames = {tf: pd.concat(p, ignore_index=True) for tf, p in parts.items()}
-    frames["D"] = E.mask_chg_gaps(frames["D"])     # % thay đổi chỉ tính so với phiên kề trước, thiếu phiên thì hiện "—"
-    for f_ in frames.values():                      # mask_chg_gaps có thể tạo lại cột float64
-        _slim_f32(f_)
-    return frames       # cache_resource: mọi phiên dùng chung MỘT bản này, KHÔNG được sửa trực tiếp (cần sửa thì .copy() trước)
+    # Same engine and retention; avoid duplicating the full daily frame.
+    from min_memory_ui2811 import build_frames_low_memory
+    return build_frames_low_memory(raw, E, _slim_f32, DAILY_KEEP, W_KEEP)
 
 
 @st.cache_data(show_spinner="Đang phân tích...", max_entries=30)
@@ -331,15 +322,15 @@ def analyze_cached(_frames: dict, code: str, tf: str, key: str) -> dict:
 import realtime_data as RD
 import eod_all_symbols as EAO
 
-@st.cache_data(ttl=3600, show_spinner="Đang tải lịch sử OHLCV từ Vnstock...")
+@st.cache_data(ttl=3600, show_spinner="Đang tải lịch sử OHLCV từ Vnstock...", max_entries=1)
 def load_vnstock_history(symbols_tuple: tuple[str, ...], start_date: str) -> pd.DataFrame:
     return RD.fetch_history(list(symbols_tuple), start=start_date)
 
-@st.cache_data(ttl=10, show_spinner=False)
+@st.cache_data(ttl=10, show_spinner=False, max_entries=2)
 def load_vnstock_quotes(symbols_tuple: tuple[str, ...]):
     return RD.fetch_quote_board(list(symbols_tuple))
 
-@st.cache_data(ttl=43200, show_spinner=False)
+@st.cache_data(ttl=43200, show_spinner=False, max_entries=1)
 def load_vn30():
     return WL.fetch_vn30()
 
@@ -361,7 +352,7 @@ MEMBER = WL.membership(VN30_LIST)
 
 HAS_EOD = os.path.exists(EOD_CSV)
 # Prepared data is trusted/local and verified against EOD + code/metadata versions.
-_PREPARED = SC.load_if_valid() if HAS_EOD else None
+_PREPARED = None
 
 with st.sidebar:
     st.caption(f"Engine {E.ENGINE_VERSION}")
@@ -415,6 +406,7 @@ with st.sidebar:
             st.warning("Chưa có streamlit-autorefresh. Cài dependencies trong requirements.txt để tự làm mới giao diện.")
 
 if data_mode == MODE_EOD:
+    _PREPARED = SC.load_if_valid() if HAS_EOD else None
     if not HAS_EOD:
         st.title("📈 Trạm Tín Hiệu Chứng Khoán Việt Nam")
         st.info("Chưa có dữ liệu cuối phiên. Vào GitHub → tab **Actions** → **Cập nhật dữ liệu cuối phiên** → "
@@ -458,7 +450,7 @@ try:
     if data_mode == MODE_EOD and _PREPARED is not None:
         frames = _PREPARED["frames"]
     else:
-        raw = drop_small_caps(E.clean_raw(raw))        # unchanged computation if no valid EOD cache
+        raw = drop_small_caps(raw if data_mode == MODE_EOD else E.clean_raw(raw))        # unchanged computation if no valid EOD cache
         frames = build_frames(raw, E.ENGINE_VERSION)
 except Exception as e:
     st.error(f"Lỗi khi xử lý dữ liệu: {e}")
@@ -557,8 +549,8 @@ latest_df = df[df["Ngày"] == latest_date]
 import hashlib as _cache_hashlib
 _cache_cols = ["Mã", "Ngày", "Giá mở cửa", "Giá cao nhất", "Giá thấp nhất",
                "Giá đóng cửa", "Khối lượng khớp lệnh"]
-_cache_last_bars = (df.sort_values(["Mã", "Ngày"])
-                    .drop_duplicates(subset=["Mã"], keep="last")[_cache_cols])
+_cache_last_bars = (df[_cache_cols].sort_values(["Mã", "Ngày"])
+                    .drop_duplicates(subset=["Mã"], keep="last"))
 _cache_bytes = _cache_last_bars.to_csv(
     index=False, date_format="%Y-%m-%d", float_format="%.8g").encode("utf-8")
 _cache_bar_id = _cache_hashlib.blake2s(_cache_bytes, digest_size=8).hexdigest()
@@ -579,7 +571,7 @@ def market_cached(_raw: pd.DataFrame, key: str):
     return E.market_series(_raw)
 
 
-@st.cache_resource(show_spinner="Đang tính Score, RS, MACD/Fisher, MA...", max_entries=2)
+@st.cache_resource(show_spinner="Đang tính Score, RS, MACD/Fisher, MA...", max_entries=1)
 def screener_cached(_frames: dict, mkt: pd.Series, key: str) -> pd.DataFrame:
     return E.build_screener(_frames, mkt)
 
@@ -593,8 +585,16 @@ if data_mode == MODE_EOD and _PREPARED is None:
     try:
         SC.save({"raw":raw, "frames":frames, "wy":WY_TABLE,
                  "market":(mkt,mkt_src), "screener":res_df.copy()})
+        load_eod.clear()  # prepared bundle owns raw; no redundant serialized EOD cache
     except (OSError, ValueError, TypeError) as _cache_exc:
         st.caption("Bộ nhớ đệm khởi động không sẵn sàng; tiếp tục tính toán bình thường.")
+# MIN_UI2811_MEMORY_V1
+from min_memory_ui2811 import rss_mb as _min_rss_mb, memory_event as _min_memory_event
+if data_mode == MODE_EOD and _PREPARED is None:
+    _min_memory_event("STARTUP_READY")
+_min_rss = _min_rss_mb()
+if _min_rss is not None:
+    st.sidebar.caption(f"UI 2.8.11 · RAM sau khởi tạo: {_min_rss:.0f} MiB")
 # MIN_FUND_RESEARCH_EXCLUDE_20261124
 _RESEARCH_EXCLUDED = frozenset({"CAG", "CPI", "DGT", "HID", "HTN", "POM", "PVE"})
 # Keep held positions in the screener for exit/risk management.
@@ -2019,7 +2019,7 @@ def _fp287_heatmap(b):
 
 # MIN_GLOBAL_UI_288: advanced stock heatmap
 def _fp288_view(b, market=False):
-    import advanced_heatmap_ui2810 as HM
+    import advanced_heatmap_ui2811 as HM
     key = "min288_market" if market else "min288_screener"
     if market:
         st.subheader("Bản đồ nhiệt cổ phiếu · EOD")
@@ -2041,7 +2041,7 @@ def _fp288_view(b, market=False):
 # MIN_GLOBAL_UI_2810: screener presentation
 def _fp26_extra_view(b, p, mode):
     """Read-only views of the same filtered and searched result set."""
-    import advanced_heatmap_ui2810 as HM
+    import advanced_heatmap_ui2811 as HM
     if mode == "Cơ bản":
         t = kq_table(b, raw=True, p=p, full_status=True)
         cols = [c for c in ("Mã CK", "Giá", _CAP_COL, _CAP_GROUP_COL, FAF.SCORE, FAF.GRADE, FAF.STATUS) if c in t.columns]
@@ -2435,7 +2435,7 @@ def _fp26_results(_p, quality):
                         NAV.goto("Cổ phiếu", "Biểu đồ")
 
 # ------------------------------------------------------------------ TRANG: CỔ PHIẾU CHỜ MUA TRONG TUẦN
-@st.cache_data(show_spinner="Đang nhận diện trạng thái chờ mua cho cả rổ...", max_entries=3)
+@st.cache_data(show_spinner="Đang nhận diện trạng thái chờ mua cho cả rổ...", max_entries=2)
 def waiting_cached(_frames: dict, _screener: pd.DataFrame, key: str) -> pd.DataFrame:
     return WB.build_waiting_buy(_frames, _screener)
 
@@ -2469,7 +2469,7 @@ def _wb_meta_maps(key: str) -> tuple[dict, dict]:
     return _wb_meta_maps_cached(f"{key}|{_meta_files_sig()}")
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, max_entries=2)
 def _wb_meta_maps_cached(key: str) -> tuple[dict, dict]:
     """Vốn hóa (SLCP bảng xếp hạng ngành x giá, thiếu thì stock_metadata.csv), tên/P/B/ROE (fundamentals.csv + bảng xếp hạng) và số nhập tay - dùng chung cho thẻ Bộ lọc, Chờ mua và các ô lọc."""
     _px = dict(zip(latest_df["Mã"].astype(str).str.upper(), pd.to_numeric(latest_df["Giá đóng cửa"], errors="coerce")))
@@ -2921,7 +2921,7 @@ def _buy_now_table(t: pd.DataFrame) -> pd.DataFrame:
 
 
 # MIN_T2_WAIT_CONFIRM_V1: shared data cache for TWO pages (one T+2 full market scan).
-@st.cache_data(show_spinner="Đang phân loại MUA NGAY / CHỜ MUA T+2 theo EOD...", max_entries=3)
+@st.cache_data(show_spinner="Đang phân loại MUA NGAY / CHỜ MUA T+2 theo EOD...", max_entries=2)
 def _t2_opportunities_cached(_daily: pd.DataFrame, _asof, key: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     # Key includes actual latest-bar digest; _daily not hashed to avoid rehashing all OHLCV.
     import min_t2_disk_cache as T2DISK
@@ -4580,12 +4580,12 @@ def _single_eod_symbol_cached(path, mtime_ns, code):
     return EAO.read_symbol(path, code)
 
 
-@st.cache_data(show_spinner=False, max_entries=16)
+@st.cache_data(show_spinner=False, max_entries=8)
 def _native_hourly_symbol_cached(path, mtime_ns, code):
     return NH.read_symbol(path, code)
 
 
-@st.cache_data(ttl=600, max_entries=32, show_spinner="Đang tải nến DNSE...")
+@st.cache_data(ttl=600, max_entries=16, show_spinner="Đang tải nến DNSE...")
 def _dnse_chart_cached(code, tf, api_key, api_secret):
     # Credentials are used solely for server-side authentication; never logged.
     return DC.fetch(code, tf, api_key, api_secret)

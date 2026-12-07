@@ -565,7 +565,7 @@ def render(daily, asof, groups=None, context_loader=None):  # MIN_3TAB_CONTEXT_V
     symbols = set(str(x).upper() for x in (groups or {}).get(sector, [])) if sector != "Toàn thị trường" else None
     # Versioned cache function: the previous release cached the old schema
     # without "Mục tiêu 1" / "Mục tiêu 2", causing a pandas KeyError in HTML.
-    @st.cache_data(show_spinner="Đang tính tín hiệu lịch sử EOD…", ttl=3600)
+    @st.cache_data(show_spinner="Đang tính tín hiệu lịch sử EOD…", ttl=3600, max_entries=2)
     def _cached_scan_t2_ma20volume_v4(df, date, schema_version):
         return scan(df, asof=date)
     _, hist = _cached_scan_t2_ma20volume_v4(d, str(pd.Timestamp(asof).date()), "t2_ma20volume_v4")

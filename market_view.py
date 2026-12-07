@@ -140,7 +140,7 @@ def _stamp() -> float:
     return max((os.path.getmtime(p) for p in files), default=0.0) + len(files)
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, max_entries=1)
 def _load_eod(mtime: float):
     """Tự đọc data/eod_prices.csv (chỉ các cột cần) khi app không truyền dữ liệu sang."""
     import pandas as pd
@@ -151,7 +151,7 @@ def _load_eod(mtime: float):
     return df.dropna(subset=["Mã", "Ngày", "Giá đóng cửa"])
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, max_entries=2)
 def _daily(_raw, key: str):
     return MS.daily_table(_raw)
 
@@ -169,7 +169,7 @@ def _cls(x) -> str:
     return "mv-up" if x and x > 0 else "mv-dn" if x and x < 0 else ""
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, max_entries=2)
 def _ff_csv(mtime: float):
     return MS.foreign_from_csv(FF_CSV)
 
