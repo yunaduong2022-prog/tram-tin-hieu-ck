@@ -5182,7 +5182,20 @@ def _route_inner():
     if main == "Livestream":
         return page_livestream()
     if main == "Cổ phiếu" and sub == "Biểu đồ":
-        return page_stock()
+        page_stock()
+        # MIN_RESEARCH_V301: retain every existing chart path and lazy-load only selected research.
+        _research_code = st.session_state.get("selected_code")
+        if _research_code and _research_code not in INDEX_LIST and _research_code not in E.INDEX_CODES:
+            try:
+                from stock_research_v301 import render as _render_research_v301
+                _rp = latest_df.loc[latest_df["Mã"].astype(str).str.upper().eq(_research_code), "Giá đóng cửa"]
+                # EOD prices use thousands of VND. Never compare Excel/intraday values or stale prices.
+                _research_px = float(_rp.iloc[-1]) * 1000 if data_mode == MODE_EOD and len(_rp) else None
+                _render_research_v301(_research_code, WL.GROUPS, _wb_meta(_research_code),
+                                      _research_px, str(latest_date)[:10] if _research_px is not None else None)
+            except (OSError, ValueError, KeyError, TypeError) as _research_error:
+                st.warning(f"Hồ sơ nghiên cứu chưa đọc được: {type(_research_error).__name__}. Biểu đồ phía trên không bị thay đổi.")
+        return
     if main == "Cổ phiếu" and sub in ST.TABS:
         return page_stock_tab(sub)
     NAV.placeholder(f"{NAV.ICON[main]} {main}" + (f" · {sub}" if sub else ""),
