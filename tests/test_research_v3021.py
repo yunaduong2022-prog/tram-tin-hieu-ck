@@ -60,6 +60,6 @@ class Compact321(unittest.TestCase):
 
 BASE_FN_HASHES={'mtf_card': 'aaf5ea00fd6624d43aa1cd96496835fbbe15f9a39a652b40776be4c106315ac4', 'setup_card': '1ce23f9e248d45c9077d1304193ab6fedba988a19ad7b5ccf483d27945c7ae4d', 'zones_card': '70cd4adfcc64e5af43f66e3d2aa4620dedf38edfa694583f428163487f08e950', 'signals_card': 'fa22d4cb1559bf727f4cd13b198e263948a0f8479c1585ca09c3e0aa95f785b2', 'make_chart': '37f1328f91d6908c67d669922b6991d32327d3c668ff53208b839299293cc8bf', 'range_bars': '25d6a18a7107b0d1053090856ada3b9039254105327c8dcc2b6bc77bec08df15', 'range_bar_ui': 'f88962b8713513c237a6ba44e3780ae0818269b6d3f875a08db1278903d52038', 'pick_layers': '7be256195d9516065d0003e479500177576fc5a1f04976c7172be2b7ed44cd9c', '_chart_metrics': 'a976108f61d655e02f4cedcec2d68955fe53abeee4f29a219f028dca6a6cfb10', 'page_stock_tab': '753b8fa40bc960f5e4b957cb3f0d9a9ba66303632f5283a4981d33c09a570c54'}
 
-SCORE_FN_HASHES={'compute_vip_scores': 'acbc8dd1913f96434cf3e66f2bb9a8b0c83651370d8ac9151d94039f9da7ba1d', 'bank_shared_display': 'b770fc2894ef4fb69204ef1a0283a320979ca153b5e16a4b254b318cf0ea0e32', 'render_vip_scores': 'dcb2a16823de666fef28496da614ea84bbc46fa75c94cd54e6cf8ef18853f5ca'}
+SCORE_FN_HASHES={'compute_vip_scores': 'acbc8dd1913f96434cf3e66f2bb9a8b0c83651370d8ac9151d94039f9da7ba1d', 'bank_shared_display': 'b770fc2894ef4fb69204ef1a0283a320979ca153b5e16a4b254b318cf0ea0e32', 'render_vip_scores': '93c6bbd8fc5a9b16da3901660a8256e8b88012c10074593714eaf88e887fc4fc'}
 
 if __name__=='__main__':unittest.main()

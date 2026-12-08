@@ -358,7 +358,7 @@ with st.sidebar:
     st.caption(f"Engine {E.ENGINE_VERSION}")
     try:                                    # đồng hồ RAM tạm thời để đo hiệu quả tối ưu; xóa khối này khi không cần
         import psutil
-        st.caption(f"🧠 RAM tiến trình: {psutil.Process(os.getpid()).memory_info().rss / 1e6:.0f} MB")
+        st.caption(f"🧠 RAM tiến trình: {psutil.Process(os.getpid()).memory_info().rss / 1048576:.0f} MiB")
     except Exception:  # noqa: BLE001
         pass
     st.header("📂 Dữ liệu")
@@ -594,7 +594,7 @@ if data_mode == MODE_EOD and _PREPARED is None:
     _min_memory_event("STARTUP_READY")
 _min_rss = _min_rss_mb()
 if _min_rss is not None:
-    st.sidebar.caption(f"UI 2.8.11 · RAM sau khởi tạo: {_min_rss:.0f} MiB")
+    st.sidebar.caption(f"V3.0.2.2 · RAM sau chuẩn bị dữ liệu: {_min_rss:.0f} MiB")
 # MIN_FUND_RESEARCH_EXCLUDE_20261124
 _RESEARCH_EXCLUDED = frozenset({"CAG", "CPI", "DGT", "HID", "HTN", "POM", "PVE"})
 # Keep held positions in the screener for exit/risk management.
@@ -4932,6 +4932,7 @@ def page_stock():
     d_chg = df[df["Mã"] == code]["Chg_%"].iloc[-1]
     chart_metrics = _chart_metrics(code, info, _stock_meta if not _is_index else None)
 
+    import stock_compact_v3021 as SC
     alert_banner(a, tf)
     col_main, col_side = st.columns([2.2, 1])
     with col_main:
@@ -4940,10 +4941,10 @@ def page_stock():
                        "và backtest. Hãy chọn khung nhỏ hơn hoặc tải dữ liệu lịch sử dài hơn.")
         _mob = is_mobile()
         _drag, _cfg, _bars = "pan", {"displayModeBar": True}, None
+        # MIN_RESEARCH_V3022: flow layout outside Plotly, independent of sidebar width.
+        st.html(SC.chart_header(code, _chart_name(code), chart_metrics, _brand_tag(),
+                               _ohlc_header(code, tf, a["g"]), _ma_row_html(code) if MA_LAYER in layers else ""))
         if _mob:
-            st.markdown(metrics_html(chart_metrics, code, _chart_name(code)), unsafe_allow_html=True)
-            if MA_LAYER in layers:
-                st.markdown(f'<div style="font-size:13px;margin:-4px 0 6px">{_ma_row_html(code)}</div>', unsafe_allow_html=True)
             _mode = st.radio("Thao tác trên biểu đồ", MOBILE_MODES, horizontal=True, key="mob_chart_mode",
                              help="Cuộn trang: vuốt để cuộn trang bình thường, biểu đồ không bị kéo/zoom ngoài ý muốn. "
                                   "Kéo & zoom: kéo ngang để xem, dùng nút +/- và nút nhà (đặt lại) trên thanh công cụ; chạm đúp để đặt lại.")
@@ -4953,15 +4954,14 @@ def page_stock():
             _drag, _cfg = mobile_chart_opts(_mode)
         if not _mob:
             _bars = range_bars(tf, len(a["g"]))
-        st.plotly_chart(make_chart(a, code, tf, layers, None if _mob else chart_metrics, _mob, _bars, _drag, sub_hdr_right=not _mob),
-                        config=_cfg, **_STRETCH)
+        _fig = make_chart(a, code, tf, layers, None, _mob, _bars, _drag, sub_hdr_right=not _mob)
+        st.plotly_chart(SC.responsive_figure(_fig, _brand_tag()), config=_cfg, **_STRETCH)
         if not _mob:
             range_bar_ui(tf, len(a["g"]))           # thanh 5D · 1M · 3M · 6M · 1Y · 2Y · 3Y · Tất cả ngay dưới biểu đồ
             CH.inject()                # đường gióng dọc/ngang + nhãn Thứ, Ngày Tháng Năm và nhãn giá khi rê chuột
             DT.inject(code, tf)        # thanh công cụ vẽ kiểu TradingView (đường, mũi tên, hình, đo giá/ngày, chữ...), lưu theo mã + khung
 
     # MIN_RESEARCH_V3021: reuse existing computed frames; presentation only.
-    import stock_compact_v3021 as SC
     _conc = E.mtf_conclusion(A)
     _bt_stats = E.backtest_stats(a["trades"], a["n"], include_short)
     _last = a["g"].iloc[-1] if not a["g"].empty else {}
@@ -4972,9 +4972,8 @@ def page_stock():
         st.markdown(SC.mtf_summary(_conc, A, _ma_states), unsafe_allow_html=True)
         _stock_score_panel_below_chart(side=True)
         st.markdown(SC.forecast_zones(a, _last.get("Giá đóng cửa"), E.TF_NAME[tf]), unsafe_allow_html=True)
-
-    st.markdown(SC.overview(a, _bt_stats, WYK.label, MAV.trend_state(_daily_last, "Ngắn hạn"),
-                            _last.get("RSI"), E.TF_NAME[tf]), unsafe_allow_html=True)
+        st.markdown(SC.overview(a, _bt_stats, WYK.label, MAV.trend_state(_daily_last, "Ngắn hạn"),
+                                _last.get("RSI"), E.TF_NAME[tf]), unsafe_allow_html=True)
     if (st.session_state.get("rt_focus") or {}).get("id") == "wyckoff-detail":
         st.session_state["min302_technical_detail"] = "Wyckoff & vùng giá"
     _detail = st.radio("Phân tích kỹ thuật chi tiết", ["Trạng thái & dự báo", "Backtest", "RSI", "Wyckoff & vùng giá", "Tín hiệu"],

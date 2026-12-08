@@ -256,6 +256,8 @@ def _panel_html(result, *, mode):
         .mvs-side .mvs-item{padding:5px 3px;border-right:1px solid var(--line);border-bottom:0}
         .mvs-side .mvs-item:last-child{border-right:0}
         .mvs-side .mvs-label{font-size:10px;min-height:26px;overflow-wrap:anywhere}
+        .mvs-side .mvs-item{overflow-wrap:anywhere}.mvs-side .mvs-score{white-space:nowrap}
+        .mvs-side{container-type:inline-size}@container(max-width:235px){.mvs-side .mvs-grid{grid-template-columns:1fr}.mvs-side .mvs-item{border-right:0;border-bottom:1px solid var(--line)}}
         .mvs-side .mvs-score{font-size:21px}.mvs-side .mvs-scale{font-size:10px}
         .mvs-side .mvs-badge{display:inline-block;margin-left:2px;padding:1px 4px;font-size:10px}
         .mvs-side .mvs-bar{height:5px;margin:5px auto}.mvs-side{margin:4px 0;padding:7px 8px}
@@ -393,7 +395,11 @@ def render_vip_scores(code, frames_d, screener, fundamentals, asof, *, key, mode
             result, research_rows, bank_web_review.current_prices(frames_d,asof), vip, frame)
     if str(code).upper().strip() in __import__("reference_fa").SYMBOLS:
         display.update(fa_label="Điểm cơ bản (FA)", total_label="Tổng điểm tham khảo", total=result.get("port_total_ref"), grade=None)
-    st.markdown(_panel_html(display, mode=mode), unsafe_allow_html=True)
+    # st.html bypasses Markdown parsing of the two style blocks and section.
+    if mode == 'stock_side':
+        st.html(_panel_html(display, mode=mode))
+    else:
+        st.markdown(_panel_html(display, mode=mode), unsafe_allow_html=True)
     if personal_bank and research is not None and result['fa'] is None:
         if research['Rủi ro']=='Cảnh báo':
             st.warning('Cảnh báo rủi ro tài chính theo ngưỡng BANK FA.')
