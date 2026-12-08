@@ -6,7 +6,7 @@ import research_data_v301 as R
 
 
 def fmt(v):
-    return '—' if v is None else f'{v:,.2f}'.rstrip('0').rstrip('.')
+    return '—' if v is None else f'{v:,.2f}'.rstrip('0').rstrip('.').translate(str.maketrans(',.','.,'))
 
 
 def source_line(block):
@@ -29,7 +29,7 @@ def evidence(items, empty):
     for r in items:
         st.text(r['text'])
         st.caption(r['source']+' · '+r['date'])
-        st.link_button('Xem tài liệu nguồn',r['url'])
+        st.link_button('Nguồn · '+r['text'][:55]+'…',r['url'])
 
 
 def load_evidence(code):
@@ -39,17 +39,18 @@ def load_evidence(code):
         return {k:[] for k in ('profile','thesis','risks','catalysts','targets')}
 
 
-def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None):
+def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, section=None, valuation_note=None):
     """Only active section reads its data. No OHLCV, no writes, no calls to vendor."""
     code=R.symbol(code)
     st.markdown('### Hồ sơ nghiên cứu doanh nghiệp')
-    st.caption('Stock Research Intelligence · V3.0.1 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
+    st.caption('Stock Research Intelligence · V3.0.2 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
     p=R.profile(code)
     label,_=R.peer_group(code,groups)
     st.markdown(f'**{code} · {p["name"]}**')
     st.caption(' · '.join(x for x in (label,p['exchange']) if x))
     # radio is conditional rendering, unlike Streamlit tabs executing every branch.
-    section=st.radio('Nội dung nghiên cứu', ['Tổng quan','Kết quả kinh doanh','Luận điểm & rủi ro','Định giá','So sánh ngành','Sự kiện & nguồn'],
+    if section is None:
+        section=st.radio('Nội dung nghiên cứu', ['Tổng quan','Kết quả kinh doanh','Luận điểm & rủi ro','Định giá','So sánh ngành','Sự kiện & nguồn'],
                      horizontal=True,key='min_research_v301_section',label_visibility='collapsed')
     if section=='Tổng quan':
         m=meta or {}
@@ -57,7 +58,7 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None):
             c=st.columns(4)
             for col,k in zip(c,('Vốn hóa','P/E','P/B','ROE')):
                 col.metric(k, R.clean(m.get(k)) or '—')
-            st.caption('Cùng bảng metadata với biểu đồ MIN Trading; ngày định giá có thể khác phiên giá.')
+            st.caption(valuation_note or 'Metadata tham chiếu; ngày định giá có thể khác phiên giá.')
         a,b=st.columns(2,gap='medium')
         with a:
             with st.container(border=True):
@@ -93,7 +94,8 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None):
                 st.dataframe(d,hide_index=True,use_container_width=True)
                 st.caption('Nguồn: lnst_quy.csv · số % so cùng kỳ, không phải lợi nhuận tuyệt đối; ô thiếu không nội suy.')
             else: st.caption('Chưa có chuỗi tăng trưởng quý của mã này.')
-            st.caption('Chưa có chuỗi doanh thu và lợi nhuận tuyệt đối theo quý đã chuẩn hóa trong adapter này.')
+        from stock_workspace_v302 import render_quarterly
+        render_quarterly(code)
     elif section=='Luận điểm & rủi ro':
         notes=load_evidence(code)
         a,b=st.columns(2)
@@ -116,18 +118,23 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None):
                 st.text(note)
                 st.caption(f'Nguồn: data/nhan_dinh_ma/{code}.md · ngày/nội dung chưa được xác minh lại.')
     elif section=='Định giá':
+        if meta:
+            st.caption(valuation_note or 'Metadata tham chiếu')
+            cols=st.columns(4)
+            for c,k in zip(cols,('P/E','P/B','ROE','Vốn hóa')):
+                c.metric(k,R.clean(meta.get(k)) or '—')
         with st.container(border=True):
             st.markdown('**Lịch sử định giá trong kho**')
             hist=R.history(code)
             if hist:
                 import pandas as pd
                 d=pd.DataFrame(hist).set_index('date')
-                cs=st.columns(2)
-                for c,k in zip(cs,('P/E','P/B')):
-                    with c:
-                        st.caption(k+' · các ngày chụp có dữ liệu')
-                        if k in d and d[k].notna().any(): st.line_chart(d[[k]],height=190)
-                        else: st.caption('Chưa có dữ liệu')
+                from stock_workspace_v302 import meaningful_history
+                for k in ('P/E','P/B'):
+                    if meaningful_history(hist,k):
+                        st.line_chart(d[[k]],height=180)
+                    else:
+                        st.caption(k+' · chưa đủ điểm biến động độc lập để vẽ biểu đồ hữu ích.')
                 st.dataframe(d.reset_index(),hide_index=True,use_container_width=True)
                 st.caption(f'fundamentals_history.csv · {len(hist)} ngày chụp; không gọi đây là lịch sử 3 năm nếu kho chưa đủ.')
             else: st.caption('Chưa có lịch sử định giá.')
@@ -155,5 +162,5 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None):
         evidence(load_evidence(code)['catalysts'],'Chưa có sự kiện riêng đã duyệt nguồn.')
         st.markdown('**Phạm vi dữ liệu**')
         st.caption('Danh mục: company_directory.csv; FA: bctc.csv và các bảng FA chuyên ngành; lịch sử định giá: fundamentals_history.csv; tăng trưởng LNST: lnst_quy.csv; nội dung nguồn đã duyệt: data/stock_research/<MÃ>.json.')
-        st.caption('Các module giá, TA, FA, RS, dòng tiền và backtest hiện hữu vẫn ở biểu đồ phía trên. Không thu thập API trực tiếp khi mở trang.')
+        st.caption('Các module giá, TA, FA, RS, dòng tiền và backtest hiện hữu vẫn ở nhóm Kỹ thuật và Dòng tiền. Không thu thập API trực tiếp khi mở trang.')
     st.caption('Nội dung phục vụ nghiên cứu, không phải khuyến nghị đầu tư.')
