@@ -308,7 +308,7 @@ def _panel_html(result, *, mode):
     ):
         scale = result.get('fa_scale',100) if not cells else 100
         cell_badge = grade_html if is_total else component_grade_badge(val, scale=scale, css_class="mvs-badge", grade=__import__("reference_fa").score_grade(val) if is_port and not cells else None)
-        if mode == 'live' and detail:
+        if mode in ('live', 'stock_compact') and detail:
             live_details.append(f'<details style="margin:6px 0;padding:5px 0;border-top:1px solid {line}"><summary style="cursor:pointer;font-size:12px;font-weight:700">Chi tiết {html.escape(label)}</summary>{detail}</details>')
             detail = ''
         cells.append('<div class="mvs-item">'

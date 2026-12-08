@@ -1,0 +1,62 @@
+{
+  "symbol": "VRE",
+  "unit": "VND",
+  "scope": "consolidated",
+  "frequency": "discrete_quarter",
+  "rows": [
+    {
+      "period": "2025-Q1",
+      "revenue_vnd": 2131424000000,
+      "parent_profit_vnd": 1177398000000,
+      "published": "2026-04-24",
+      "source": "Vincom Retail · BCTC hợp nhất Q1/2026 · B02-DN/HN, trang in 5–6, mã 10/61 · cột so sánh 2025",
+      "url": "https://ir.vincom.com.vn/wp-content/uploads/2026/04/1Q2026-Consolidated-Financial-Statements.pdf",
+      "reviewed": true
+    },
+    {
+      "period": "2025-Q2",
+      "revenue_vnd": 2142630000000,
+      "parent_profit_vnd": 1233261000000,
+      "published": "2026-07-29",
+      "source": "Vincom Retail · BCTC hợp nhất Q2/2026 · B02-DN/HN, trang in 5–6, mã 10/61 · cột so sánh 2025",
+      "url": "https://ir.vincom.com.vn/wp-content/uploads/2026/07/2Q2026-Consolidated-Financial-Statements.pdf",
+      "reviewed": true
+    },
+    {
+      "period": "2025-Q3",
+      "revenue_vnd": 2251000000000,
+      "parent_profit_vnd": 1376430000000,
+      "published": "2026-10-29",
+      "source": "Vincom Retail · BCTC hợp nhất Q3/2026 · B02-DN/HN, trang in 5–6, mã 10/61 · cột so sánh 2025",
+      "url": "https://ir.vincom.com.vn/wp-content/uploads/2026/10/Consolidated-Financial-Statement-Q3-2026.pdf",
+      "reviewed": true
+    },
+    {
+      "period": "2026-Q1",
+      "revenue_vnd": 2293618000000,
+      "parent_profit_vnd": 1606257000000,
+      "published": "2026-04-24",
+      "source": "Vincom Retail · BCTC hợp nhất Q1/2026 · B02-DN/HN, trang in 5–6, mã 10/61",
+      "url": "https://ir.vincom.com.vn/wp-content/uploads/2026/04/1Q2026-Consolidated-Financial-Statements.pdf",
+      "reviewed": true
+    },
+    {
+      "period": "2026-Q2",
+      "revenue_vnd": 2373871000000,
+      "parent_profit_vnd": 1608531000000,
+      "published": "2026-07-29",
+      "source": "Vincom Retail · BCTC hợp nhất Q2/2026 · B02-DN/HN, trang in 5–6, mã 10/61",
+      "url": "https://ir.vincom.com.vn/wp-content/uploads/2026/07/2Q2026-Consolidated-Financial-Statements.pdf",
+      "reviewed": true
+    },
+    {
+      "period": "2026-Q3",
+      "revenue_vnd": 2373798000000,
+      "parent_profit_vnd": 1522067000000,
+      "published": "2026-10-29",
+      "source": "Vincom Retail · BCTC hợp nhất Q3/2026 · B02-DN/HN, trang in 5–6, mã 10/61",
+      "url": "https://ir.vincom.com.vn/wp-content/uploads/2026/10/Consolidated-Financial-Statement-Q3-2026.pdf",
+      "reviewed": true
+    }
+  ]
+}

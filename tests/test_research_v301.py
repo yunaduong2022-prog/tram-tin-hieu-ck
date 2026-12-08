@@ -63,9 +63,10 @@ class TestResearch(unittest.TestCase):
         self.assertIsNone(R.consensus([t('A',100,'2026-11-01'),t('a',120,'2026-11-01')],100,date(2026,12,8))['median'])
     def test_integrated_chart_dispatch(self):
         src=(ROOT/'app.py').read_text(encoding='utf-8')
-        ast.parse(src); self.assertEqual(src.count('MIN_RESEARCH_V301:'),1)
+        ast.parse(src); self.assertEqual(src.count('MIN_RESEARCH_V301:'),0)
         self.assertIn('UI 2.8.11 · RAM sau khởi tạo',src)
-        self.assertIn('page_stock()\n        # MIN_RESEARCH_V301:',src)
+        self.assertIn('if main == "Cổ phiếu" and sub == "Biểu đồ":\n        return page_stock()',src)
+        self.assertIn('render_research(_view, code',src)
         self.assertIn('if main == "Livestream":\n        return page_livestream()',src)
     def test_peer_snapshot(self):
         with tempfile.TemporaryDirectory() as tmp:
