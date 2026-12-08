@@ -3643,7 +3643,7 @@ def mtf_card(conc, A, code="", price=None, chg=None):
     return f'<div class="card" id="mtf-conclusion">{"".join(html)}</div>'
 
 
-def rsi_card(a, tf, code):
+def rsi_card(a, tf, code, *, compact=False):
     """Thẻ Phân tích RSI: giá trị RSI(14) khung đang xem + phân kỳ RSI/giá khung M, W và D (cùng quy tắc thẻ ở mục Lọc tất cả CP)."""
     rsi = DV.rsi14(a["g"]["Giá đóng cửa"]).dropna()
     if rsi.empty:
@@ -3661,6 +3661,9 @@ def rsi_card(a, tf, code):
             'Phân kỳ thường (giá HH/RSI LH, giá LL/RSI HL) và phóng đại (2 đỉnh/đáy bằng nhau) là cảnh báo đảo chiều; '
             'phân kỳ ẩn (giá HL/RSI LL, giá LH/RSI HH) là xác nhận tiếp diễn. Tín hiệu hết hạn khi giá vượt đỉnh / thủng đáy của pivot sau; '
             'pivot cần vài nến để xác nhận nên luôn trễ. Hiển thị cả khung M, W và D; chỉ để tham khảo, không phải khuyến nghị đầu tư.</div>')
+    if compact:
+        import stock_compact_v3021 as SC
+        return SC.box("Phân tích RSI", head + body + SC.method("Phương pháp phân kỳ RSI", note))
     return card("Phân tích RSI", head + body + note)
 
 
@@ -3752,7 +3755,7 @@ def setup_card(g_day):
     return card("Phân loại trạng thái · khung Ngày", "".join(html))
 
 
-def forecast_card(a, tf):
+def forecast_card(a, tf, *, compact=False):
     d, bias, total, fc = a["dir"], a["bias"], a["total"], a["fc"]
     last_ts = a["g"]["Ngày"].iat[-1]
     word = "nghiêng tăng" if d > 0 else "nghiêng giảm" if d < 0 else "đi ngang / chưa rõ"
@@ -3773,6 +3776,7 @@ def forecast_card(a, tf):
                     'của các chỉ báo (cắt lỗ = 1,5 ATR), chưa phải kết quả đã xảy ra; giá có thể đi ngược dự báo nên luôn cần cắt lỗ.</div>')
     else:
         html.append('<div class="box">Độ nghiêng dưới ngưỡng ±1.0: chưa có lợi thế rõ ràng, nên đứng ngoài và chờ.</div>')
+    _detail_start = len(html)
     html.append('<div class="ct" style="margin-top:12px">Các chỉ báo đang nghiêng thế nào</div>')
     for name, s, mx, txt in a["items"]:
         ck = "green" if s > 0.04 else "red" if s < -0.04 else "gray"
@@ -3780,11 +3784,14 @@ def forecast_card(a, tf):
         html.append(f'<div class="item"><span class="chip chip-{ck}">{val}</span><b>{name}</b>'
                     f'<div class="muted" style="margin-left:50px">{txt}</div></div>')
     html.append(row("Tổng độ nghiêng", f'<span class="c-{k}">{total:+.1f} / {E.MAX_SCORE}</span>'))
+    if compact:
+        import stock_compact_v3021 as SC
+        return SC.box("Dự báo", "".join(html[:_detail_start]) + SC.method("Chi tiết độ nghiêng từng chỉ báo", "".join(html[_detail_start:])))
     return card("Dự báo", "".join(html))
 
 
-def backtest_card(a, tf, code, include_short):
-    s = E.backtest_stats(a["trades"], a["n"], include_short)
+def backtest_card(a, tf, code, include_short, *, compact=False, stats=None):
+    s = stats if compact else E.backtest_stats(a["trades"], a["n"], include_short)
     title = f"Backtest {code} khung {E.TF_NAME[tf]}"
     if s is None:
         return card(title, '<div class="muted">Chưa có lệnh mô phỏng nào đã đóng ở khung này.</div>')
@@ -3816,6 +3823,11 @@ def backtest_card(a, tf, code, include_short):
             'dương ở cả phần dữ liệu mới nhất mới đáng tin. Tín hiệu Mua theo giá + khối lượng; vào ở giá mở cửa phiên kế tiếp, cắt lỗ 1,5 ATR, chốt 2R, giữ tối đa '
             '20 nến. Đã tính phí môi giới 0,15%/chiều, thuế bán 0,1%, trượt giá 0,1%/chiều, bước giá, T+2 (khung Ngày), gap qua cắt lỗ và phiên khóa trần/sàn '
             '(chỉnh ở BT_COST trong engine.py). Chưa tính thanh khoản thực tế và thiên lệch sống sót của rổ mã.' + ('' if include_short else ' Chỉ tính lệnh Mua (thị trường VN không bán khống).') + '</div>']
+    if compact:
+        import stock_compact_v3021 as SC
+        method = '<details class="min321-method"><summary>Phương pháp, chi phí và giới hạn Backtest</summary>' + html[-1] + '</details>'
+        return SC.box(title, badge + SC.backtest_tiles(s) + row("Cơ cấu lệnh", cnt)
+                      + row("30% dữ liệu mới nhất", rec) + "".join(extra) + method)
     return card(title, "".join(html))
 
 
@@ -3824,7 +3836,7 @@ def elliott_card(a):
     return card("Sóng Elliott", tag(e["title"], e["tag"]) + f'<div class="muted" style="margin-top:8px">{e["text"]}</div>')
 
 
-def wyckoff_card(a):
+def wyckoff_card(a, *, compact=False):
     w = a.get("wy")
     if not w:
         return card("Phân tích Wyckoff", '<div class="muted">Chưa thấy vùng đi ngang đủ rõ (tối thiểu 30 nến trong khung biên độ không quá 10%, chạm cả hai biên từ 2 lần). '
@@ -3845,6 +3857,9 @@ def wyckoff_card(a):
     html.append('<div class="muted" style="margin-top:6px">Wyckoff đọc cấu trúc giá và volume nên mang tính chủ quan. Vùng đi ngang chỉ tính khi biên độ không quá 10%; phiên đóng cửa vượt khung rồi quay lại khung cũ được ghi là breakout giả. '
                 'Vùng còn cần biên chạm nhiều lần và giá cắt đường giữa nhiều lần; sự kiện dò theo volume và biên độ nến. Máy có thể gắn nhãn khác cách bạn đọc, '
                 'và vẫn có thể thấy "cấu trúc" ngay trên dữ liệu ngẫu nhiên, nên chỉ dùng để quan sát cùng các chỉ báo khác, không tính vào điểm tín hiệu và backtest.</div>')
+    if compact:
+        import stock_compact_v3021 as SC
+        html[-1] = SC.method("Phương pháp và giới hạn Wyckoff", html[-1])
     return card("Phân tích Wyckoff", "".join(html)).replace('<div class="card">', '<div class="card" id="wyckoff-detail">', 1)
 
 
@@ -4626,6 +4641,7 @@ def page_stock():
     if not _is_index:
         if st.session_state.get("rt_focus"):
             st.session_state["min302_workspace"] = "Kỹ thuật"
+        st.caption("Hồ sơ từng mã · các mục Cổ phiếu phía trên vẫn có bảng và công cụ toàn thị trường.")
         _view = st.radio("Không gian phân tích", SECTIONS, horizontal=True, key="min302_workspace", label_visibility="collapsed")
         if _view != "Kỹ thuật":
             c2.markdown(f"**{_chart_name(code)}**")
@@ -4646,9 +4662,9 @@ def page_stock():
     # MIN_VIP_SCORE_CARDS_BELOW_CHART_V2_20261124
     from vip_score_bridge import render_vip_scores as _render_vip_scores_chart
 
-    def _stock_score_panel_below_chart():
+    def _stock_score_panel_below_chart(side=False):
         _render_vip_scores_chart(code, frames["D"], res_df, _wb_meta_maps(WY_KEY)[1], latest_date,
-                                 key="vip_scores_stock_chart", mode="stock_compact")
+                                 key="vip_scores_stock_chart", mode="stock_compact" if not side else "stock_side")
 
     # Chart-only DNSE mode: leave EOD/VCI scanners, VIP, forecasts, Backtest,
     # index pages, Redis, and R2 workflows untouched. Fail closed on DNSE errors.
@@ -4944,27 +4960,46 @@ def page_stock():
             CH.inject()                # đường gióng dọc/ngang + nhãn Thứ, Ngày Tháng Năm và nhãn giá khi rê chuột
             DT.inject(code, tf)        # thanh công cụ vẽ kiểu TradingView (đường, mũi tên, hình, đo giá/ngày, chữ...), lưu theo mã + khung
 
+    # MIN_RESEARCH_V3021: reuse existing computed frames; presentation only.
+    import stock_compact_v3021 as SC
+    _conc = E.mtf_conclusion(A)
+    _bt_stats = E.backtest_stats(a["trades"], a["n"], include_short)
+    _last = a["g"].iloc[-1] if not a["g"].empty else {}
+    _daily_last = A["D"]["g"].iloc[-1] if not A["D"]["g"].empty else {}
+    st.markdown(SC.CSS, unsafe_allow_html=True)
+    _ma_states = [(h + " · MA", MAV.trend_state(_daily_last, h), "neutral") for h in ("Ngắn hạn", "Trung hạn", "Dài hạn")]
     with col_side:
-        st.markdown(mtf_card(E.mtf_conclusion(A), A, code, info["Giá"], d_chg), unsafe_allow_html=True)
+        st.markdown(SC.mtf_summary(_conc, A, _ma_states), unsafe_allow_html=True)
+        _stock_score_panel_below_chart(side=True)
+        st.markdown(SC.forecast_zones(a, _last.get("Giá đóng cửa"), E.TF_NAME[tf]), unsafe_allow_html=True)
 
-    _stock_score_panel_below_chart()
+    st.markdown(SC.overview(a, _bt_stats, WYK.label, MAV.trend_state(_daily_last, "Ngắn hạn"),
+                            _last.get("RSI"), E.TF_NAME[tf]), unsafe_allow_html=True)
+    if (st.session_state.get("rt_focus") or {}).get("id") == "wyckoff-detail":
+        st.session_state["min302_technical_detail"] = "Wyckoff & vùng giá"
     _detail = st.radio("Phân tích kỹ thuật chi tiết", ["Trạng thái & dự báo", "Backtest", "RSI", "Wyckoff & vùng giá", "Tín hiệu"],
                        horizontal=True, key="min302_technical_detail")
     if _detail == "Trạng thái & dự báo":
-        try:
-            st.markdown(setup_card(A["D"]["g"]), unsafe_allow_html=True)
-        except Exception as _e:        # thẻ phụ không được làm hỏng cả trang
-            st.caption(f"Không tính được phân loại trạng thái: {_e}")
-        if a["enough"]:
-            st.markdown(forecast_card(a, tf), unsafe_allow_html=True)
+        _left, _right = st.columns(2)
+        with _left:
+            with st.expander("Kết luận đa khung · cấu trúc MA & quy tắc", expanded=False):
+                st.markdown(mtf_card(_conc, A, code, info["Giá"], d_chg).replace('id="mtf-conclusion"', 'id="mtf-conclusion-full"'), unsafe_allow_html=True)
+            try:
+                st.markdown(setup_card(A["D"]["g"]), unsafe_allow_html=True)
+            except Exception as _e:        # thẻ phụ không được làm hỏng cả trang
+                st.caption(f"Không tính được phân loại trạng thái: {_e}")
+        with _right:
+            if a["enough"]:
+                st.markdown(forecast_card(a, tf, compact=True), unsafe_allow_html=True)
     elif _detail == "Backtest":
-        st.markdown(backtest_card(a, tf, code, include_short), unsafe_allow_html=True)
+        st.markdown(backtest_card(a, tf, code, include_short, compact=True, stats=_bt_stats), unsafe_allow_html=True)
     elif _detail == "RSI":
-        st.markdown(rsi_card(a, tf, code), unsafe_allow_html=True)
+        st.markdown(rsi_card(a, tf, code, compact=True), unsafe_allow_html=True)
     elif _detail == "Wyckoff & vùng giá":
         if a["enough"]:
-            st.markdown(wyckoff_card(a), unsafe_allow_html=True)
-            st.markdown(zones_card(a), unsafe_allow_html=True)
+            _left, _right = st.columns([1.5, 1])
+            _left.markdown(wyckoff_card(a, compact=True), unsafe_allow_html=True)
+            _right.markdown(zones_card(a), unsafe_allow_html=True)
         else:
             st.caption("Chưa đủ nến cho Wyckoff và vùng giá.")
     else:

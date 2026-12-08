@@ -250,6 +250,17 @@ def _panel_html(result, *, mode):
     if mode == 'live':
         style += "<style>.mvs-vip .mvs-item{padding:5px 4px}.mvs-vip .mvs-label{min-height:29px;font-size:10px}.mvs-vip .mvs-score{font-size:24px}.mvs-vip .mvs-badge{margin-left:3px;padding:2px 4px}.mvs-vip .mvs-tags{font-size:12px}</style>"
 
+    if mode == 'stock_side':
+        style += """<style>
+        .mvs-side .mvs-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+        .mvs-side .mvs-item{padding:5px 3px;border-right:1px solid var(--line);border-bottom:0}
+        .mvs-side .mvs-item:last-child{border-right:0}
+        .mvs-side .mvs-label{font-size:10px;min-height:26px;overflow-wrap:anywhere}
+        .mvs-side .mvs-score{font-size:21px}.mvs-side .mvs-scale{font-size:10px}
+        .mvs-side .mvs-badge{display:inline-block;margin-left:2px;padding:1px 4px;font-size:10px}
+        .mvs-side .mvs-bar{height:5px;margin:5px auto}.mvs-side{margin:4px 0;padding:7px 8px}
+        </style>"""
+
     is_bds = str(result.get('code','')).upper() in __import__('bds_fa').SYMBOLS
     is_ck = str(result.get('code','')).upper() in __import__('ck_fa').SYMBOLS
     is_port = str(result.get('code','')).upper() in __import__('reference_fa').SYMBOLS
@@ -308,14 +319,15 @@ def _panel_html(result, *, mode):
     ):
         scale = result.get('fa_scale',100) if not cells else 100
         cell_badge = grade_html if is_total else component_grade_badge(val, scale=scale, css_class="mvs-badge", grade=__import__("reference_fa").score_grade(val) if is_port and not cells else None)
-        if mode in ('live', 'stock_compact') and detail:
+        if mode in ('live', 'stock_compact', 'stock_side') and detail:
             live_details.append(f'<details style="margin:6px 0;padding:5px 0;border-top:1px solid {line}"><summary style="cursor:pointer;font-size:12px;font-weight:700">Chi tiết {html.escape(label)}</summary>{detail}</details>')
             detail = ''
         cells.append('<div class="mvs-item">'
                      f'<div class="mvs-label" style="color:{muted}">{html.escape(label)}</div>'
                      f'<div style="color:{text_color}">{score_text(val, total=is_total, scale=scale, exact=(is_bds or is_ck or is_port) and not cells)}{cell_badge}</div>'
                      + bar(val*100/scale if _finite(val) is not None else None) + detail + '</div>')
-    return (style + f'<section class="mvs-vip" style="background:{bg};border:1px solid {line};color:{text_color}">'
+    side_class = ' mvs-side' if mode == 'stock_side' else ''
+    return (style + f'<section class="mvs-vip{side_class}" style="background:{bg};border:1px solid {line};color:{text_color}">'
             '<div class="mvs-grid">' + ''.join(cells) + '</div>' + ''.join(live_details) + '</section>')
 
 
