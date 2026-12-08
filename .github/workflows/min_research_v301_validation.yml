@@ -1,0 +1,45 @@
+name: MIN Research V3.0.1
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'app.py'
+      - 'research_data_v301.py'
+      - 'stock_research_v301.py'
+      - 'tests/test_research_v301.py'
+      - '.github/workflows/min_research_v301_validation.yml'
+permissions:
+  contents: read
+jobs:
+  research:
+    if: startsWith(github.head_ref, 'validate/min-research301-')
+    name: Research data and integration validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Source and data validation
+        run: |
+          python -m py_compile app.py research_data_v301.py stock_research_v301.py
+          python -m unittest discover -s tests -p test_research_v301.py -v
+      - name: Install UI test dependencies
+        run: python -m pip install 'streamlit>=1.51,<2' 'pandas>=2,<3'
+      - name: Exercise the Streamlit research workspace
+        run: |
+          python - <<'PY'
+          from streamlit.testing.v1 import AppTest
+          for code in ('VRE','HPG','FPT','MBB','SSI','MWG','VHM','KBC','GAS','GMD'):
+              source = f"from stock_research_v301 import render\nrender({code!r}, {{'Bất động sản':['VRE','VHM','KBC'], 'Thép':['HPG','HSG']}}, {{'P/E':'7.1'}})"
+              app=AppTest.from_string(source, default_timeout=30).run()
+              assert not app.exception, (code, app.exception)
+              for section in app.radio[0].options:
+                  app.radio[0].set_value(section).run()
+                  assert not app.exception, (code, section, app.exception)
+          print('PASS: ten actual symbols, six research views each')
+          PY

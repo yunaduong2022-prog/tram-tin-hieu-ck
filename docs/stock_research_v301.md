@@ -1,0 +1,7 @@
+# MIN Trading V3.0.1 — Stock Research Foundation
+
+- Chart unchanged; new panel after the existing Cổ phiếu → Biểu đồ screen. Only selected research view runs. Indices do not get company research.
+- No new market data downloads, no global cache or full OHLCV copy introduced. Does not fix global startup memory or EOD errors. Existing FA, TA, RS, watchlist, backtest and bot untouched.
+- Data uses existing local CSV files. `lnst_quy.csv` is YoY growth (%) not absolute profit. Financial blocks remain separated by file and reporting period. No source fields are assumed audited. Peer comparison is same snapshot date; VRE is not paired with housing developers. Other groups are reference baskets, not certified peers. No synthetic data included.
+- Optional `data/stock_research/VRE.json` (not shipped with fictitious figures): object with `symbol`, arrays `profile`, `thesis`, `risks`, `catalysts`, `targets`. Each entry requires `reviewed: true`, `source`, HTTPS `url`, `date` ISO YYYY-MM-DD, and `text`; targets require `broker`, `rating`, `target_vnd` (positive VND per share) instead of text. Set reviewed only after human/source verification. Unreviewed, future-dated, invalid records are excluded. Broker consensus uses most recent target per broker within 180 days, excludes conflicting same-day targets; not internal advice. No automated ingestion yet.
+- Local unit tests stdlib only. GitHub Actions exercises the six research views separately; merge only after green check. Full app/Cloud memory still requires acceptance testing.
