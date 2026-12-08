@@ -43,7 +43,7 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
     """Only active section reads its data. No OHLCV, no writes, no calls to vendor."""
     code=R.symbol(code)
     st.markdown('### Hồ sơ nghiên cứu doanh nghiệp')
-    st.caption('Stock Research Intelligence · V3.0.2 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
+    st.caption('Stock Research Intelligence · V3.0.2.1 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
     p=R.profile(code)
     label,_=R.peer_group(code,groups)
     st.markdown(f'**{code} · {p["name"]}**')
