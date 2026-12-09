@@ -101,7 +101,7 @@ LABEL={'FA':'Số liệu FA','report':'Đã duyệt','public_reported':'Số li�
 
 def render(code,groups,notes,root=R.ROOT):
     import streamlit as st
-    from client_presentation_v30553 import item_label,date_label,admin_panel,download,research_export_model
+    from client_presentation_v30553 import client_body,source_footer,date_label,admin_panel,download,research_export_model
     m=build(code,groups,notes,root,client=True);sec=m['sections']; name,topics=m['lens']
     st.caption('Trọng tâm: '+name)
     v=m['valuation']
@@ -116,8 +116,7 @@ def render(code,groups,notes,root=R.ROOT):
         for i,(topic,items) in enumerate(sec[side].items(),1):
             st.markdown(f'**{i:02d} · '+md(topic)+'**')
             for item in items:
-                st.markdown(md(item['text']))
-                st.caption(item_label(item))
+                st.markdown(md(client_body(item)))
         if not sec[side]:st.caption('Chưa có thông tin phân tích phù hợp.')
     for col,side,title in zip(st.columns(2),('thesis','risks'),('🟢 Luận điểm & động lực tăng trưởng','🔴 Rủi ro cần theo dõi')):
         with col:
@@ -139,13 +138,11 @@ def render(code,groups,notes,root=R.ROOT):
                 st.markdown('**Dự phóng '+f['label']+' · '+md(f['source'])+'**')
                 for col,(year,val,status) in zip(st.columns(len(f['values'])),f['values']):
                     with col:st.caption(str(year)+'F');st.markdown('**'+fmt(val)+' tỷ**');st.caption("Ước tính theo dự phóng" if status.startswith("Tính") else status)
-                st.caption(date_label(f['date'])+' · Dự phóng, không phải kết quả thực tế. Giá trị ước tính là xấp xỉ.')
+                st.caption('Dự phóng, không phải kết quả thực tế. Giá trị ước tính là xấp xỉ.')
     if sec['watch']:
         with st.expander('Chỉ tiêu FA & yếu tố cần đối chiếu'):
             display('watch')
-    links=sources(m,notes)
-    parts=[f'[{md(label)}]({quote(u,safe=":/?&=%#@+-._")})' for u,label in links]
-    if growth or v or m['sector'] or sec['watch']:parts.append('Dữ liệu tài chính MIN Trading')
+    parts=source_footer(m,notes,linked=True)
     st.caption('Nguồn tổng hợp: '+(' · '.join(parts) if parts else 'chưa có nguồn phù hợp')+'.')
     download(st,research_export_model(m,notes,R.profile(code,root)['name'],C.today()),'research')
     admin_panel(st,code,notes,groups,root)

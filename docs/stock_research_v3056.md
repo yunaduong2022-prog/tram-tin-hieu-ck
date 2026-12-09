@@ -1,0 +1,6 @@
+# V3.0.5.6 – Consolidated sources (phase 1)
+
+- Research web and research PNG use the same presentation-only `client_body` and `source_footer` helpers. No source/date captions per item. Financial periods remain in prose when not present. Forecasts keep their attribution and forecast status. Reports are grouped by source, preserving dates and distinct original links, including same-day different documents. FA periods and snapshot dates appear in the footer. Source text can wrap on narrow screens or PNG.
+- Approved evidence, allowlisted public summaries, pending report controls and admin access checks are unchanged. No modifications to FA input files, data collectors, app.py, TA engine, events or backtest.
+- This is phase 1 of V3.0.5.6, not the full data automation release. Live collector and corporate calendar outputs are still required before assessing automation, AlphaStock access, quarterly FA coverage, and long-term storage. No new reports are automatically approved.
+- Validation: complete research unit suite, real Pillow rendering, Streamlit AppTest in GitHub Actions, technical D/W/M regression. Windows standard-library-only tests may skip dependency-specific cases; GitHub with dependencies must succeed before merge.
