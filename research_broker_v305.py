@@ -45,7 +45,7 @@ def render_evidence(notes):
             with st.container(border=True):
                 st.markdown('**'+label+'**')
                 items=sorted(notes.get(key,[]),key=lambda x:x['date'],reverse=True)
-                if not items: st.info('Chưa có nội dung riêng đã duyệt nguồn.')
+                if not items: st.info('Chưa có thông tin phân tích phù hợp.')
                 for i,r in enumerate(items,1):
                     st.markdown(f'**{i:02d}**')
                     st.text(r['text'])
@@ -63,7 +63,7 @@ def render_targets(targets,price,price_date):
     with st.container(border=True):
         st.markdown('**Định giá của các CTCK · báo cáo đã đối chiếu**')
         if not s['rows']:
-            st.info('Chưa có giá mục tiêu đã duyệt nguồn trong 180 ngày gần nhất.'); return
+            st.info('Chưa có giá mục tiêu được xác minh trong 180 ngày gần nhất.'); return
         c=st.columns(4)
         c[0].metric('Giá EOD (đ)',fmt(s['price']))
         c[1].metric('Trung vị mẫu (đ)',fmt(s['median']))
@@ -76,4 +76,4 @@ def render_targets(targets,price,price_date):
         table=[{'CTCK':t['broker'],'Ngày báo cáo':t['date'],'Khuyến nghị':t.get('rating') or 'Chưa rõ','Mục tiêu (đ)':fmt(t['target_vnd']),'So với EOD':pct(t['gap']),'Phương pháp':t.get('method') or '—','Kỳ hạn':t.get('horizon') or '—'} for t in s['rows']]
         st.dataframe(table,hide_index=True,use_container_width=True)
         st.caption('Nguồn tổng hợp: '+ '; '.join(f"{t['broker']} ({t['date']})" for t in s['rows'])+'. Xem báo cáo gốc tại Sự kiện & nguồn.')
-        st.caption('Mỗi CTCK chỉ lấy một mục tiêu gần nhất trong 180 ngày từ kho đã duyệt. Chưa bảo đảm thu đủ báo cáo mới nhất toàn thị trường. Mục tiêu gốc chưa tự điều chỉnh cổ tức, chia tách hay quyền mua; chênh lệch số học chỉ để tham khảo, không phải lợi nhuận dự kiến. Không phải khuyến nghị của MIN Trading.')
+        st.caption('Mỗi CTCK chỉ lấy một mục tiêu gần nhất trong 180 ngày từ các báo cáo đã đối chiếu. Chưa bảo đảm thu đủ báo cáo mới nhất toàn thị trường. Mục tiêu gốc chưa tự điều chỉnh cổ tức, chia tách hay quyền mua; chênh lệch số học chỉ để tham khảo, không phải lợi nhuận dự kiến. Không phải khuyến nghị của MIN Trading.')

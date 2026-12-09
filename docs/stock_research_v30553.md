@@ -1,0 +1,9 @@
+# V3.0.5.5.3 – Client Presentation
+
+Default customer presentation: approved research, FA with periods, and the three previously source-checked GVR public summaries (exact text/source/date/URL fingerprints, attributed; not a formal MIN Trading recommendation). New candidate reports and legacy unverified notes never enter customer rendering/export. Other public context requires explicit editorial verification before adding a fingerprint. Existing approvals, data and collectors are unchanged. Missing research stays missing, not filled with invented content.
+
+Internal data: continue review and approval through GitHub Actions artifacts and the existing local staging/PR tool. Optional read-only internal panel works only with existing Streamlit OIDC login, a verified email claim, and server environment variable `MIN_RESEARCH_ADMIN_EMAILS` (comma-separated). Not configured by default. It does not create an authentication system; do not place private records in a public repository. No role via URL or checkbox. No public publishing actions.
+
+PNG: click Tạo ảnh phân tích or Tạo ảnh sự kiện then Tải PNG. Exports the same eligible facts, dates, source names, explicit forecast/estimate labels, brand logo if available, financial growth chart and disclaimer. Data generated on demand, one image per type per session, cleared on content/code change. Max 10 items/side or 12 events in an image with explicit overflow notice; no collector/internal fields. System Unicode fonts (DejaVu/Noto/Arial), Pillow via Streamlit; packages.txt adds fonts-dejavu-core on Streamlit Cloud. If unavailable, export fails gracefully. The source UI has clickable report links; PNG is a static image.
+
+No changes to app.py, engine.py, data, collector workflows or technical calculations. Two prior UI smoke workflows updated to verify legacy notes still exist on disk but are not rendered for public users. Actual GitHub/Streamlit validation required before acceptance.

@@ -33,10 +33,13 @@ jobs:
               assert not any('Hồ sơ có lỗi' in w.value for w in a.warning),(code,a.warning)
               assert any('Luận điểm & động lực tăng trưởng' in x.value for x in a.markdown),code
               assert not any('Chưa đọc được giao diện tổng hợp' in x.value for x in a.caption),code
-              if code=='GVR':assert any('Nhận định đầu tư riêng trước đây' in x.value for x in a.markdown)
+              if code=='GVR':
+                  from research_context_v30551 import legacy_note
+                  assert legacy_note('GVR')
+                  assert not any('Nhận định đầu tư riêng trước đây' in x.value for x in a.markdown)
               b=AppTest.from_string(f'from stock_events_v3055 import render; render({code!r})',default_timeout=40).run()
               assert not b.exception,(code,b.exception)
-              assert any('Sự kiện sắp tới' in x.value for x in b.markdown),code
+              assert any('sự kiện sắp tới' in x.value.casefold() for x in b.markdown),code
               print(code,'PASS')
           PY
       - name: Technical dashboard regression
