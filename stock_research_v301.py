@@ -43,7 +43,7 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
     """Only active section reads its data. No OHLCV, no writes, no calls to vendor."""
     code=R.symbol(code)
     st.markdown('### Hồ sơ nghiên cứu doanh nghiệp')
-    st.caption('Stock Research Intelligence · V3.0.5.3 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
+    st.caption('Stock Research Intelligence · V3.0.5.4 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
     p=R.profile(code)
     label,_=R.peer_group(code,groups)
     st.markdown(f'**{code} · {p["name"]}**')
@@ -117,6 +117,7 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
         render_targets(targets,eod_price_vnd,eod_date)
         st.caption("Nguồn bổ sung AlphaStock: dữ liệu ứng viên cần đối chiếu báo cáo gốc trước khi đưa vào định giá. Không tự nhập giá mục tiêu chưa duyệt.")
         st.link_button("Tra cứu báo cáo tại AlphaStock", "https://ai.alphastock.vn/tong-hop-bao-cao-phan-tich")
+        st.link_button("Kiểm tra kho báo cáo và dashboard (GitHub Actions)", "https://github.com/yunaduong2022-prog/tram-tin-hieu-ck/actions")
         from research_intelligence_v3052 import target_history
         history=target_history(targets)
         with st.expander('Lịch sử thay đổi giá mục tiêu CTCK (đã duyệt)'):

@@ -8,10 +8,14 @@ on:
         description: 'Optional tickers, comma separated'
         default: ''
       pages:
-        description: 'ACBS archive pages (1-6)'
-        default: '6'
+        description: 'ACBS archive pages (1-12)'
+        default: '10'
       alpha_public:
         description: 'AlphaStock public HTML probe ONLY if authorized (no private API)'
+        type: boolean
+        default: false
+      alpha_csv:
+        description: 'Optional authorized CSV at data/research_import/alphastock.csv'
         type: boolean
         default: false
       ai_draft:
@@ -27,7 +31,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v6
         with:
@@ -52,14 +56,16 @@ jobs:
       - name: Collect and validate candidate evidence
         env:
           SYMBOLS: ${{ inputs.symbols || '' }}
-          PAGES: ${{ inputs.pages || '6' }}
+          PAGES: ${{ inputs.pages || '10' }}
           ALPHA: ${{ inputs.alpha_public || vars.ALPHASTOCK_PUBLIC_AUTHORIZED == 'true' }}
+          ALPHA_CSV: ${{ inputs.alpha_csv || false }}
         run: |
           set -euo pipefail
           args=()
           if [ -f previous.json ]; then args+=(--previous previous.json); fi
           if [ "$ALPHA" = 'true' ]; then args+=(--alpha-public); fi
-          python research_pipeline_v3053.py --out research_queue --symbols "$SYMBOLS" --pages "$PAGES" "${args[@]}"
+          if [ "$ALPHA_CSV" = 'true' ]; then args+=(--alpha-csv data/research_import/alphastock.csv); fi
+          python research_pipeline_v3054.py --out research_queue --symbols "$SYMBOLS" --pages "$PAGES" "${args[@]}"
       - name: Optional paid AI draft (never published)
         if: github.event_name == 'workflow_dispatch' && inputs.ai_draft
         env:
@@ -69,7 +75,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: research-candidates-v3053-${{ github.run_id }}
-          path: research_queue/*.json
+          name: research-candidates-v3054-${{ github.run_id }}
+          path: research_queue/*
           if-no-files-found: error
           retention-days: 90
