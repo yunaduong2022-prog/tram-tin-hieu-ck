@@ -1,0 +1,12 @@
+{
+  "symbol": "QTP",
+  "reports": [
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-qtp-mua",
+      "broker": "ACBS",
+      "title": "Cập nhật QTP – MUA",
+      "date": "2026-10-27",
+      "quality": "candidate"
+    }
+  ]
+}

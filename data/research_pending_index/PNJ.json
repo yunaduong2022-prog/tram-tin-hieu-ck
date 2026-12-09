@@ -1,0 +1,19 @@
+{
+  "symbol": "PNJ",
+  "reports": [
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-nhanh-pnj-khong-danh-gia-4",
+      "broker": "ACBS",
+      "title": "Cập nhật nhanh PNJ – KHÔNG ĐÁNH GIÁ",
+      "date": "2026-10-23",
+      "quality": "candidate"
+    },
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-nhanh-pnj-khong-danh-gia-3",
+      "broker": "ACBS",
+      "title": "Cập nhật nhanh PNJ – KHÔNG ĐÁNH GIÁ",
+      "date": "2026-08-21",
+      "quality": "candidate"
+    }
+  ]
+}

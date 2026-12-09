@@ -1,0 +1,12 @@
+{
+  "symbol": "BID",
+  "reports": [
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-bid-kha-quan",
+      "broker": "ACBS",
+      "title": "Cập nhật BID – Khả quan",
+      "date": "2026-11-11",
+      "quality": "candidate"
+    }
+  ]
+}

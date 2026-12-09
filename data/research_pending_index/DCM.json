@@ -1,0 +1,12 @@
+{
+  "symbol": "DCM",
+  "reports": [
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/dcm_cap-nhat-nhanh-17-11-2026",
+      "broker": "ACBS",
+      "title": "DCM_Cập nhật nhanh 17.11.2026",
+      "date": "2026-11-17",
+      "quality": "candidate"
+    }
+  ]
+}

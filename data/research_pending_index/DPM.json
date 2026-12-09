@@ -1,0 +1,12 @@
+{
+  "symbol": "DPM",
+  "reports": [
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/dpm_cap-nhat-nhanh-10-11-2026",
+      "broker": "ACBS",
+      "title": "DPM_Cập nhật nhanh 10.11.2026",
+      "date": "2026-11-10",
+      "quality": "candidate"
+    }
+  ]
+}

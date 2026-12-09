@@ -1,0 +1,12 @@
+{
+  "symbol": "KBC",
+  "reports": [
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-kbc-kha-quan-4",
+      "broker": "ACBS",
+      "title": "Cập nhật KBC – KHẢ QUAN",
+      "date": "2026-10-26",
+      "quality": "candidate"
+    }
+  ]
+}

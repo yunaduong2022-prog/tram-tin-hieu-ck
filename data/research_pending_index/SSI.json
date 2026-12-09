@@ -1,0 +1,19 @@
+{
+  "symbol": "SSI",
+  "reports": [
+    {
+      "url": "https://www.dsc.com.vn/bao-cao-phan-tich/ssi-capnhat26q3",
+      "broker": "DSC",
+      "title": "SSI (Q3/2026): Giảm từ mức nền cao cùng kỳ",
+      "date": "2026-12-04",
+      "quality": "candidate"
+    },
+    {
+      "url": "https://www.vietcap.com.vn/en/research-center/ssi-buy-37-3-solid-buy-given-improving-market-outlook-attractive-valuation-update",
+      "broker": "Vietcap",
+      "title": "SSI - tài liệu đã lưu",
+      "date": null,
+      "quality": "candidate"
+    }
+  ]
+}

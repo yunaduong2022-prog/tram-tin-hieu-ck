@@ -1,0 +1,73 @@
+name: MIN Corporate Events daily collection
+on:
+  schedule:
+    - cron: '25 12 * * *'
+  workflow_dispatch:
+    inputs:
+      lookback:
+        description: 'Record-date history days (1-120)'
+        default: '60'
+      forward:
+        description: 'Future record-date days (0-60)'
+        default: '30'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: min-corporate-events-main
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Collect primary corporate notices
+        id: events
+        continue-on-error: true
+        env:
+          LOOKBACK: ${{ inputs.lookback || '60' }}
+          FORWARD: ${{ inputs.forward || '30' }}
+        run: python corporate_events_v30551.py --lookback "$LOOKBACK" --forward "$FORWARD" --out events_queue
+      - name: Refresh pending report index (metadata only)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=$(gh run list --workflow min_research_collect_v3051.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$run" ]; then
+            gh run download "$run" --pattern 'research-candidates-*' --dir latest_research
+            archive=$(find latest_research -name archive.json -type f -print -quit)
+            if [ -n "$archive" ]; then python research_context_v30551.py --archive "$archive"; fi
+          fi
+      - name: Validate and commit data only
+        run: |
+          set -euo pipefail
+          python -S -X utf8 validate_calendar_data_v30551.py
+          for d in data/stock_events_auto data/research_pending_index; do
+            if [ -d "$d" ]; then git add -- "$d"; fi
+          done
+          if git diff --cached --quiet; then echo 'No validated data changes'; exit 0; fi
+          git diff --cached --name-only | python -c 'import re,sys; paths=sys.stdin.read().splitlines(); assert paths and all(re.fullmatch(r"data/(stock_events_auto|research_pending_index)/[A-Z0-9]{1,12}\.json",p) for p in paths), paths'
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update verified corporate calendar and pending report metadata'
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: corporate-events-v30551-${{ github.run_id }}
+          path: events_queue/*
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Report source failure
+        if: steps.events.outcome == 'failure'
+        run: exit 1

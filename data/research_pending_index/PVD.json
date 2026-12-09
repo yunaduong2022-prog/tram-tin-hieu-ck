@@ -1,0 +1,12 @@
+{
+  "symbol": "PVD",
+  "reports": [
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/pvd_cap-nhat-nhanh-03-11-2026",
+      "broker": "ACBS",
+      "title": "PVD_Cập nhật nhanh 03.11.2026",
+      "date": "2026-11-03",
+      "quality": "candidate"
+    }
+  ]
+}

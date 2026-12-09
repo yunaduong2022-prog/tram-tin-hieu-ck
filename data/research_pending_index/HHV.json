@@ -1,0 +1,12 @@
+{
+  "symbol": "HHV",
+  "reports": [
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-nhanh-hhv",
+      "broker": "ACBS",
+      "title": "Cập nhật nhanh HHV",
+      "date": "2026-10-23",
+      "quality": "quarantined"
+    }
+  ]
+}

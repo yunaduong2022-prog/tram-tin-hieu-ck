@@ -42,7 +42,9 @@ class Preserve(unittest.TestCase):
 class UpcomingEvents(unittest.TestCase):
  def test_verified_seed_and_dates(self):
   from stock_events_v3055 import upcoming
-  a=upcoming('VFS',asof=ASOF);self.assertEqual(len(a),2);self.assertEqual(a[0]['start'],date(2026,12,14));self.assertEqual(a[-1]['end'],date(2027,1,5));self.assertFalse(upcoming('VFS',asof=date(2027,1,6)));self.assertFalse(upcoming('VRE',asof=ASOF))
+  with tempfile.TemporaryDirectory() as t:
+   root=Path(t);d=root/'stock_events';d.mkdir();(d/'VFS.json').write_bytes((R.ROOT/'stock_events/VFS.json').read_bytes())
+   a=upcoming('VFS',root,ASOF);self.assertEqual(len(a),2);self.assertEqual(a[0]['start'],date(2026,12,14));self.assertEqual(a[-1]['end'],date(2027,1,5));self.assertFalse(upcoming('VFS',root,date(2027,1,6)));self.assertFalse(upcoming('VRE',root,ASOF))
  def test_no_future_announcement_cancel_or_wrong_symbol(self):
   from stock_events_v3055 import upcoming
   with tempfile.TemporaryDirectory() as t:

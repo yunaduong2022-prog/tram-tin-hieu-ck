@@ -1,0 +1,19 @@
+{
+  "symbol": "GMD",
+  "reports": [
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-gmd-trung-lap-3",
+      "broker": "ACBS",
+      "title": "Cập nhật GMD – Trung lập",
+      "date": "2026-11-16",
+      "quality": "candidate"
+    },
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-gmd-trung-lap-2",
+      "broker": "ACBS",
+      "title": "Cập nhật GMD – TRUNG LẬP",
+      "date": "2026-08-24",
+      "quality": "candidate"
+    }
+  ]
+}
