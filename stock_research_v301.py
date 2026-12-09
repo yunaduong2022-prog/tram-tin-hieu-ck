@@ -43,7 +43,7 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
     """Only active section reads its data. No OHLCV, no writes, no calls to vendor."""
     code=R.symbol(code)
     st.markdown('### Hồ sơ nghiên cứu doanh nghiệp')
-    st.caption('Stock Research Intelligence · V3.0.5 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
+    st.caption('Stock Research Intelligence · V3.0.5.1 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
     p=R.profile(code)
     label,_=R.peer_group(code,groups)
     st.markdown(f'**{code} · {p["name"]}**')
@@ -98,20 +98,14 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
         render_quarterly(code)
     elif section=='Luận điểm & rủi ro':
         notes=load_evidence(code)
-        from research_broker_v305 import render_evidence
-        render_evidence(notes)
-        st.markdown('**Động lực và yếu tố theo dõi có sẵn trong kho**')
-        d=R.drivers(code,groups)
-        if not d: st.caption('Chưa có nội dung phù hợp với nhóm nghiên cứu này.')
-        for r in d:
-            st.text(f"{r.get('Phạm vi','')} · {r.get('Loại','')}: {r.get('Nội dung','')}")
-            st.caption(' · '.join(x for x in (r.get('Giá trị'),r.get('Đơn vị'),r.get('Cập nhật'),r.get('Nguồn') or 'Ghi chú nội bộ, chưa có nguồn xác minh') if x))
+        from research_sector_v3051 import render_sector
+        summary=render_sector(code,groups,notes,R.drivers(code,groups))
         note=R.archived_note(code)
         if note:
             with st.expander('Nhận định lưu trữ (không coi là nhận định hiện tại)'):
-                st.warning('Tài liệu nội bộ cũ, có thể chứa giá hoặc khuyến nghị đã hết hiệu lực. Không dùng làm tín hiệu hiện tại.')
+                st.warning('Tài liệu nội bộ cũ, chưa xác minh lại.')
                 st.text(note)
-                st.caption(f'Nguồn: data/nhan_dinh_ma/{code}.md · ngày/nội dung chưa được xác minh lại.')
+        st.caption(summary)
     elif section=='Định giá':
         if meta:
             st.caption(valuation_note or 'Metadata tham chiếu')
@@ -145,6 +139,20 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
     else:
         st.markdown('**Sự kiện và chất xúc tác**')
         evidence(load_evidence(code)['catalysts'],'Chưa có sự kiện riêng đã duyệt nguồn.')
+        notes=load_evidence(code)
+        st.markdown('**Danh mục tài liệu đã duyệt · truy xuất nguồn từng ý**')
+        for key,label in [('thesis','Luận điểm'),('risks','Rủi ro'),('targets','Định giá'),('profile','Hồ sơ')]:
+            if notes[key]:
+                with st.expander(label):
+                    for x in notes[key]:
+                        st.text(x.get('text') or f"{x['broker']} · {x['target_vnd']:,.0f} đ")
+                        st.caption(x['source']+' · '+x['date'])
+                        st.markdown('[Xem tài liệu gốc]('+x['url']+')')
+        from research_sector_v3051 import sector_facts
+        _,facts=sector_facts(code,groups)
+        if facts:
+            with st.expander('Nguồn số liệu chuyên ngành'):
+                for x in facts: st.caption(x['title']+' · '+x['period']+' · '+x['source'])
         st.markdown('**Phạm vi dữ liệu**')
         st.caption('Danh mục: company_directory.csv; FA: bctc.csv và các bảng FA chuyên ngành; lịch sử định giá: fundamentals_history.csv; tăng trưởng LNST: lnst_quy.csv; nội dung nguồn đã duyệt: data/stock_research/<MÃ>.json.')
         st.caption('Các module giá, TA, FA, RS, dòng tiền và backtest hiện hữu vẫn ở nhóm Kỹ thuật và Dòng tiền. Không thu thập API trực tiếp khi mở trang.')

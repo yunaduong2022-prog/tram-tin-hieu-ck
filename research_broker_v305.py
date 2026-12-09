@@ -75,8 +75,5 @@ def render_targets(targets,price,price_date):
         st.caption('Phiên giá: '+str(s['price_date'] or 'chưa rõ')+' · '+str(s['asof'])+' là ngày lọc báo cáo. Giá quá 7 ngày hoặc trước ngày báo cáo không dùng tính chênh lệch.')
         table=[{'CTCK':t['broker'],'Ngày báo cáo':t['date'],'Khuyến nghị':t.get('rating') or 'Chưa rõ','Mục tiêu (đ)':fmt(t['target_vnd']),'So với EOD':pct(t['gap']),'Phương pháp':t.get('method') or '—','Kỳ hạn':t.get('horizon') or '—'} for t in s['rows']]
         st.dataframe(table,hide_index=True,use_container_width=True)
-        with st.expander('Nguồn và tuổi báo cáo',expanded=True):
-            for t in s['rows']:
-                st.caption(f"{t['broker']} · {t['date']} · {t['age_days']} ngày")
-                st.markdown('[Xem báo cáo gốc]('+t['url']+')')
+        st.caption('Nguồn tổng hợp: '+ '; '.join(f"{t['broker']} ({t['date']})" for t in s['rows'])+'. Xem báo cáo gốc tại Sự kiện & nguồn.')
         st.caption('Mỗi CTCK chỉ lấy một mục tiêu gần nhất trong 180 ngày từ kho đã duyệt. Chưa bảo đảm thu đủ báo cáo mới nhất toàn thị trường. Mục tiêu gốc chưa tự điều chỉnh cổ tức, chia tách hay quyền mua; chênh lệch số học chỉ để tham khảo, không phải lợi nhuận dự kiến. Không phải khuyến nghị của MIN Trading.')
