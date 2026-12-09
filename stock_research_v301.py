@@ -43,7 +43,7 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
     """Only active section reads its data. No OHLCV, no writes, no calls to vendor."""
     code=R.symbol(code)
     st.markdown('### Hồ sơ nghiên cứu doanh nghiệp')
-    st.caption('Stock Research Intelligence · V3.0.5.1 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
+    st.caption('Stock Research Intelligence · V3.0.5.2 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
     p=R.profile(code)
     label,_=R.peer_group(code,groups)
     st.markdown(f'**{code} · {p["name"]}**')
@@ -98,7 +98,7 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
         render_quarterly(code)
     elif section=='Luận điểm & rủi ro':
         notes=load_evidence(code)
-        from research_sector_v3051 import render_sector
+        from research_intelligence_v3052 import render_sector
         summary=render_sector(code,groups,notes,R.drivers(code,groups))
         note=R.archived_note(code)
         if note:
@@ -113,7 +113,14 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
             for c,k in zip(cols,('P/E','P/B','ROE','Vốn hóa')):
                 c.metric(k,R.clean(meta.get(k)) or '—')
         from research_broker_v305 import render_targets
-        render_targets(load_evidence(code)['targets'],eod_price_vnd,eod_date)
+        targets=load_evidence(code)['targets']
+        render_targets(targets,eod_price_vnd,eod_date)
+        from research_intelligence_v3052 import target_history
+        history=target_history(targets)
+        with st.expander('Lịch sử thay đổi giá mục tiêu CTCK (đã duyệt)'):
+            if history: st.dataframe(history,hide_index=True,use_container_width=True)
+            else: st.caption('Chưa có báo cáo đã duyệt nguồn.')
+            st.caption('Chỉ thay đổi giữa các mức mục tiêu gốc cùng CTCK; chưa điều chỉnh sự kiện doanh nghiệp. Không có báo cáo trước thì không tính thay đổi.')
         with st.container(border=True):
             st.markdown('**Lịch sử định giá trong kho**')
             hist=R.history(code)
