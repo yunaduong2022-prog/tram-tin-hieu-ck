@@ -23,6 +23,71 @@ def item_label(item):
     prefix='Dự phóng ' if item['kind']=='public_forecast' else 'Theo '
     return prefix+source_name(item.get('source'))+' · '+date_label(item['date'])
 
+def client_body(item):
+    """Display attribution/period in the prose, never a separate source caption.
+
+    Preserve the underlying evidence and approval state. No inference or rewriting of numbers.
+    """
+    text=str(item['text']); kind=item.get('kind'); period=str(item.get('date') or '')
+    if kind=='FA':
+        # The quarterly series already spells out its periods; other FA values need an explicit period.
+        if period and period.casefold() not in text.casefold():
+            text=f'{period}: {text}'
+        return text
+    name=source_name(item.get('source')).strip()
+    if kind=='public_forecast' and not re.search(r'dự (?:phóng|báo|kiến)|kỳ vọng|ước tính',text,re.I):
+        return (f'Dự phóng {name}: ' if name else 'Dự phóng: ')+text
+    if name and name.casefold() not in text.casefold():
+        return f'Theo {name}: {text}'
+    return text
+
+
+def source_groups(model,notes):
+    """Group dated report links and FA periods once, for both web and image.
+
+    Only data already present in the client model is included. No pending/legacy lookup.
+    """
+    import research_data_v301 as R
+    groups={}
+    for r in [x for side in ('thesis','risks') for x in notes.get(side,[])]+model['public']:
+        name=source_name(r.get('source')).strip();u=R.source_url(r.get('url'))
+        if name and u:
+            entry=(str(r.get('date') or ''),u)
+            if entry not in groups.setdefault(name,[]):groups[name].append(entry)
+    periods=set()
+    for block in (model.get('growth'),model.get('valuation')):
+        if block and block.get('period'):periods.add(str(block['period']))
+    for side in model['sections'].values():
+        for items in side.values():
+            for item in items:
+                if item.get('kind')=='FA' and item.get('date'):periods.add(str(item['date']))
+    return [(name,sorted(entries)) for name,entries in groups.items()], sorted(periods)
+
+
+def source_footer(model,notes,linked=False):
+    from urllib.parse import quote
+    from research_ui_v30552 import md
+    groups,periods=source_groups(model,notes); parts=[]
+    for name,entries in groups:
+        if linked:
+            # Distinct documents on the same day retain separate links.
+            counts={d:sum(x[0]==d for x in entries) for d,_ in entries}; seen={};labels=[]
+            for stamp,u in entries:
+                seen[stamp]=seen.get(stamp,0)+1
+                label=(date_label(stamp) or 'Báo cáo')+(f' ({seen[stamp]})' if counts[stamp]>1 else '')
+                labels.append(f'[{md(label)}]({quote(u,safe=":/?&=%#@+-._")})')
+            parts.append(md(name)+' ('+', '.join(labels)+')')
+        else:
+            dates=list(dict.fromkeys(date_label(d) or 'Báo cáo' for d,_ in entries))
+            parts.append(name+' ('+', '.join(dates)+')')
+    if periods:
+        fa='Dữ liệu tài chính MIN Trading ('+', '.join(date_label(d) for d in periods)+')'
+        parts.append(md(fa) if linked else fa)
+    elif model.get('sector'):
+        parts.append('Dữ liệu tài chính MIN Trading')
+    return parts
+
+
 def admin_allowed(st):
     # Optional preconfigured Streamlit OIDC identity. No password or roles in client state/URL.
     allowed={e.strip().casefold() for e in os.environ.get('MIN_RESEARCH_ADMIN_EMAILS','').split(',') if e.strip()}
@@ -54,13 +119,12 @@ def research_export_model(m,notes,name,asof):
     for side,title in [('thesis','LUẬN ĐIỂM & ĐỘNG LỰC TĂNG TRƯỞNG'),('risks','RỦI RO CẦN THEO DÕI')]:
         rows=[]
         for topic,items in m['sections'][side].items():
-            for item in items:rows.append((topic,item['text'],item_label(item)))
+            for item in items:rows.append((topic,client_body(item)))
         sections.append((title,rows))
     metrics=[];v=m['valuation']
     if v:
         metrics=[(k,U.fmt(v['values'][k])+('x' if k in ('P/E','P/B') else '%' if k=='ROE (%)' else '')) for k in ('P/E','P/B','ROE (%)','Điểm FA') if k in v['values']]
-    sources=[label for _,label in U.sources(m,notes)]
-    if m['growth'] or v or m['sector'] or m['sections']['watch']:sources.append('Dữ liệu tài chính MIN Trading')
+    sources=source_footer(m,notes)
     forecasts=[(f['source'],date_label(f['date']),[(str(y)+'F',U.fmt(val)+' tỷ'+(' (ước tính)' if status.startswith('Tính') else '')) for y,val,status in f['values']]) for f in U.forecast_rows(m['public'])]
     growth=list(m['growth']['values'].items()) if m['growth'] else []
     return dict(code=m['code'],name=name,asof=str(asof),subtitle=m['lens'][0],sections=sections,metrics=metrics,metric_date=date_label(v['period']) if v else '',sources=sources,forecasts=forecasts,growth=growth)
@@ -134,10 +198,10 @@ def png(model,logo=None):
             x=40+i*568;z=text(x,y,heading,'head',green if i==0 else red,540)+10
             if not rows:z=text(x,z,'Chưa có thông tin phân tích phù hợp.','body',muted,540)+10
             prev=None
-            for topic,body,source in rows[:10]:
+            for topic,body,*_legacy_source in rows[:10]:
                 if topic!=prev:z=text(x,z,topic,'head',fg,540)+4;prev=topic
                 if len(body)>850:body=body[:850]+'… (xem đầy đủ trên web)'
-                z=text(x,z,body,'body',fg,540)+2;z=text(x,z,source,'small',muted,540)+15
+                z=text(x,z,body,'body',fg,540)+12
             if len(rows)>10:z=text(x,z,'Còn nội dung trên web.','small',muted,540)
             ends.append(z)
         y=max(ends)+15
@@ -151,7 +215,7 @@ def png(model,logo=None):
                 text(x, max(y,int(other)-25) if v>=0 else int(other)+1, f'{v:g}%'.replace('.',','),'small',fg,w+50);text(x,top+h+27,label,'small',muted,w+40)
             y=top+h+65
         for broker,stamp,rows in model['forecasts'][:4]:
-            y=text(40,y,'Dự phóng LNST · '+broker+' · '+stamp,'head',fg)+5
+            y=text(40,y,'Dự phóng LNST · '+broker,'head',fg)+5
             y=text(40,y,'   |   '.join(k+': '+v for k,v in rows),'body',fg)+12
     y=text(40,y,'Nguồn: '+(' · '.join(model['sources']) or 'Chưa có nguồn phù hợp'),'small',muted,1120)+8
     y=text(40,y,DISCLAIMER,'small',muted,1120)+28
