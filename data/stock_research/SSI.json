@@ -1,0 +1,61 @@
+{
+  "symbol": "SSI",
+  "profile": [],
+  "thesis": [
+    {
+      "source": "Vietcap · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-11-12",
+      "url": "https://www.vietcap.com.vn/en/research-center/ssi-buy-37-3-solid-buy-given-improving-market-outlook-attractive-valuation-update",
+      "reviewed": true,
+      "text": "Vietcap kỳ vọng giao dịch thị trường phục hồi hỗ trợ hoạt động môi giới; P/B mục tiêu trong báo cáo là 1,9 lần."
+    },
+    {
+      "source": "DSC · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-12-04",
+      "url": "https://www.dsc.com.vn/bao-cao-phan-tich/ssi-capnhat26q3",
+      "reviewed": true,
+      "text": "DSC ghi nhận LNTT lũy kế 9 tháng tăng 10,6%, đạt 77% kế hoạch năm."
+    }
+  ],
+  "risks": [
+    {
+      "source": "Vietcap · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-11-12",
+      "url": "https://www.vietcap.com.vn/en/research-center/ssi-buy-37-3-solid-buy-given-improving-market-outlook-attractive-valuation-update",
+      "reviewed": true,
+      "text": "Vietcap nêu nguy cơ thanh khoản thị trường và tăng trưởng dư nợ margin thấp hơn dự kiến."
+    },
+    {
+      "source": "DSC · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-12-04",
+      "url": "https://www.dsc.com.vn/bao-cao-phan-tich/ssi-capnhat26q3",
+      "reviewed": true,
+      "text": "DSC ghi nhận LNTT quý 3 giảm 24% YoY, trong bối cảnh chi phí tài chính tăng."
+    }
+  ],
+  "targets": [
+    {
+      "source": "Vietcap · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-11-12",
+      "url": "https://www.vietcap.com.vn/en/research-center/ssi-buy-37-3-solid-buy-given-improving-market-outlook-attractive-valuation-update",
+      "reviewed": true,
+      "broker": "Vietcap",
+      "target_vnd": 26800,
+      "rating": "MUA",
+      "method": "",
+      "horizon": "Cuối 2027"
+    },
+    {
+      "source": "DSC · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-12-04",
+      "url": "https://www.dsc.com.vn/bao-cao-phan-tich/ssi-capnhat26q3",
+      "reviewed": true,
+      "broker": "DSC",
+      "target_vnd": 24600,
+      "rating": "",
+      "method": "",
+      "horizon": ""
+    }
+  ],
+  "catalysts": []
+}

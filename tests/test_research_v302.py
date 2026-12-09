@@ -14,7 +14,7 @@ class Research302(unittest.TestCase):
         self.assertEqual(sum(r['parent_profit_vnd'] for r in q if r['period'].startswith('2026')),4736855000000)
         self.assertNotIn('2025-Q4',[r['period'] for r in q])
     def test_vre_evidence(self):
-        notes=R.research_notes('VRE',asof=date(2026,12,8));self.assertTrue(notes['profile']);self.assertEqual(len(notes['risks']),3);self.assertEqual(notes['targets'],[])
+        notes=R.research_notes('VRE',asof=date(2026,12,8));self.assertTrue(notes['profile']);self.assertEqual(len(notes['risks']),5);self.assertEqual(sum('BCTC hợp nhất' in x['source'] for x in notes['risks']),3);self.assertEqual(sorted(x['target_vnd'] for x in notes['targets']),[29600,33000,35600])
     def test_no_future_or_missing(self):
         self.assertEqual(W.quarterly('VRE',asof=date(2026,4,23)),[])
         self.assertEqual(W.quarterly('FPT'),[])

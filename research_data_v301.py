@@ -203,7 +203,7 @@ def research_notes(code, root=ROOT, asof=None):
             if k=='targets':
                 target=number(item.get('target_vnd')); broker=clean(item.get('broker')); rec=clean(item.get('rating'))
                 if not broker or target is None or target<=0: continue
-                empty[k].append(dict(broker=broker,target_vnd=target,rating=rec,date=stamp,source=src,url=url))
+                empty[k].append(dict(broker=broker,target_vnd=target,rating=rec,date=stamp,source=src,url=url,method=clean(item.get('method')),horizon=clean(item.get('horizon'))))
             elif clean(item.get('text')):
                 empty[k].append(dict(text=clean(item['text']),date=stamp,source=src,url=url))
     return empty
