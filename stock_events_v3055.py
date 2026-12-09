@@ -52,33 +52,16 @@ def upcoming(code,root=R.ROOT,asof=None,days=90):
 
 def render(code):
     import streamlit as st
+    from events_ui_v30552 import render_rows
     with st.container(border=True):
         st.markdown('**📅 Sự kiện sắp tới · '+R.symbol(code)+'**')
-        st.caption('90 ngày tới · lịch công bố và lịch dự kiến có nguồn · giờ Việt Nam')
         try:
             state=read_state(R.ROOT/'stock_events_auto'/f'{R.symbol(code)}.json',R.symbol(code))
-            if state['holds']:st.warning('Có thông báo điều chỉnh/hủy hoặc mâu thuẫn lịch; sự kiện liên quan được tạm ẩn để kiểm chứng.')
+            if state['holds']:st.warning('Có thông báo điều chỉnh/hủy hoặc mâu thuẫn lịch; sự kiện liên quan tạm ẩn để kiểm chứng.')
         except (OSError,ValueError,TypeError,KeyError):st.caption('Chưa đọc được trạng thái kiểm chứng lịch tự động.')
         try:rows=upcoming(code)
         except (OSError,ValueError,TypeError,KeyError) as exc:
             st.caption('Chưa đọc được lịch sự kiện: '+type(exc).__name__);return
         from earnings_calendar_v30551 import estimate
         predicted=[] if any(r['kind']==KINDS['earnings'] for r in rows) else estimate(code)
-        if not rows:
-            st.caption('Chưa có sự kiện sắp tới được xác minh trong kho. Không đồng nghĩa doanh nghiệp không có sự kiện.')
-        def show(r):
-            start=r['start'].strftime('%d/%m/%Y');end=r['end'].strftime('%d/%m/%Y')
-            when=start if start==end else start+' – '+end
-            st.text(when+' · '+r['kind']+' · '+r['title'])
-            st.caption(('Đã công bố' if r['status']=='confirmed' else 'Dự kiến theo nguồn')+(' · Đối chiếu tự động VSDC' if r.get('auto') else '')+' · '+r['detail']+' · '+r['source']+' '+r['published'].strftime('%d/%m/%Y'))
-            st.link_button('Thông báo gốc · '+r['title'],r['url'])
-        for r in rows[:3]:show(r)
-        if len(rows)>3:
-            with st.expander(f'Xem thêm {len(rows)-3} sự kiện'):
-                for r in rows[3:]:show(r)
-        for r in predicted:
-            st.text(r['date'].strftime('%d/%m/%Y')+f' · Dự kiến công bố KQKD Q{r["quarter"]}/{r["year"]}')
-            st.caption('ƯỚC TÍNH · trung vị độ trễ sau cuối quý từ các công bố cùng quý đã xác minh; có thể sớm/muộn hơn.')
-            for b in r['basis']:st.link_button('Công bố lịch sử '+b['date'].isoformat(),b['url'])
-        if not predicted and not any(r['kind']==KINDS['earnings'] for r in rows):st.caption('Chưa đủ dữ liệu ngày công bố KQKD lịch sử đã xác minh để ước tính.')
-        st.caption('Ngày đăng ký cuối cùng, ngày không hưởng quyền và ngày thanh toán là các mốc khác nhau. Kiểm tra thông báo mới trước khi sử dụng.')
+        render_rows(rows,predicted)
