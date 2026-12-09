@@ -1,0 +1,40 @@
+name: MIN Research V3.0.5.5.1
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  research:
+    name: Corporate calendar and research continuity validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile app.py stock_research_v301.py stock_events_v3055.py corporate_events_v30551.py earnings_calendar_v30551.py research_context_v30551.py
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_research_v30*.py' -v
+      - run: python -m pip install 'streamlit>=1.51,<2' 'pandas>=2,<3' 'plotly>=5.20,<7' 'pypdf>=5,<7'
+      - run: python -m unittest discover -s tests -p 'test_research_v305*.py' -v
+      - name: Research and event UI smoke
+        run: |
+          python - <<'PY'
+          from streamlit.testing.v1 import AppTest
+          for code in ('GVR','AAA','VRE','VFS','FPT','SSI'):
+              a=AppTest.from_string(f'''from stock_research_v301 import render
+          from watchlist import GROUPS
+          render({code!r},GROUPS,section='Luận điểm & rủi ro')''',default_timeout=40).run()
+              assert not a.exception,(code,a.exception)
+              assert not any('Hồ sơ có lỗi' in w.value for w in a.warning),(code,a.warning)
+              if code=='GVR':assert any('Nhận định đầu tư riêng trước đây' in x.value for x in a.markdown)
+              b=AppTest.from_string(f'from stock_events_v3055 import render; render({code!r})',default_timeout=40).run()
+              assert not b.exception,(code,b.exception)
+              print(code,'PASS')
+          PY
+      - name: Technical dashboard regression
+        run: python tests/research321_engine_smoke.py

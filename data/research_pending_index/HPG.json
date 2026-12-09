@@ -1,0 +1,19 @@
+{
+  "symbol": "HPG",
+  "reports": [
+    {
+      "url": "https://www.vietcap.com.vn/trung-tam-phan-tich/hpg-mua-58-6-trien-vong-loi-nhuan-tich-cuc-duoc-duy-tri-dinh-gia-van-hap-dan-cap-nhat",
+      "broker": "Vietcap",
+      "title": "HPG - tài liệu đã lưu",
+      "date": "2026-09-11",
+      "quality": "candidate"
+    },
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/bao-cao-cap-nhat-hpg",
+      "broker": "ACBS",
+      "title": "Báo cáo cập nhật HPG",
+      "date": null,
+      "quality": "quarantined"
+    }
+  ]
+}

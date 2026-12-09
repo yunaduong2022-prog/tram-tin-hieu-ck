@@ -1,0 +1,19 @@
+{
+  "symbol": "KDH",
+  "reports": [
+    {
+      "url": "https://www.dsc.com.vn/bao-cao-phan-tich/kdh-capnhat26q3",
+      "broker": "DSC",
+      "title": "KDH (Q3/2026): Định giá rẻ nhất lịch sử",
+      "date": "2026-11-24",
+      "quality": "candidate"
+    },
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/74190",
+      "broker": "ACBS",
+      "title": "Cập nhật KDH – MUA",
+      "date": "2026-11-13",
+      "quality": "candidate"
+    }
+  ]
+}

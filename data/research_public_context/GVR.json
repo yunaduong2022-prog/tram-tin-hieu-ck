@@ -1,0 +1,26 @@
+{
+  "symbol": "GVR",
+  "items": [
+    {
+      "type": "reported",
+      "text": "Theo Vietcap, lợi nhuận thuộc cổ đông công ty mẹ 9 tháng 2026 tăng 68% so cùng kỳ; thu nhập đền bù đất đóng góp 2.700 tỷ đồng.",
+      "source": "Vietcap",
+      "date": "2026-10-30",
+      "url": "https://www.vietcap.com.vn/trung-tam-phan-tich/gvr-lnst-sau-loi-ich-cdts-9-thang-dau-nam-tang-68-yoy-vuot-du-bao-ca-nam-cua-chung-toi-nho-thu-nhap-den-bu-cao-bao-cao-kqkd"
+    },
+    {
+      "type": "forecast",
+      "text": "Vietcap dự báo lợi nhuận thuộc cổ đông công ty mẹ khoảng 9.500 tỷ đồng cho từng năm 2026 và 2027; năm 2028 giảm 11% khi nguồn thu đền bù suy giảm.",
+      "source": "Vietcap",
+      "date": "2026-12-04",
+      "url": "https://www.vietcap.com.vn/trung-tam-phan-tich/gvr-kha-quan-14-4-thu-nhap-tu-den-bu-dat-du-kien-se-duy-tri-loi-nhuan-nam-2027-cap-nhat"
+    },
+    {
+      "type": "risk",
+      "text": "Dự báo cho thuê đất KCN năm 2026/2027/2028 giảm xuống 25/40/70 ha; cần theo dõi pháp lý, hạ tầng, bàn giao đất và thời điểm nhận tiền đền bù.",
+      "source": "Vietcap",
+      "date": "2026-12-04",
+      "url": "https://www.vietcap.com.vn/trung-tam-phan-tich/gvr-kha-quan-14-4-thu-nhap-tu-den-bu-dat-du-kien-se-duy-tri-loi-nhuan-nam-2027-cap-nhat"
+    }
+  ]
+}

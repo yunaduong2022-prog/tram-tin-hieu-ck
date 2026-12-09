@@ -1,0 +1,19 @@
+{
+  "symbol": "VIB",
+  "reports": [
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-vib-kha-quan-2",
+      "broker": "ACBS",
+      "title": "Cập nhật VIB – Khả quan",
+      "date": "2026-11-03",
+      "quality": "candidate"
+    },
+    {
+      "url": "https://www.dsc.com.vn/bao-cao-phan-tich/vib-capnhat26q3",
+      "broker": "DSC",
+      "title": "VIB (Q3/2026): Kế hoạch lợi nhuận gặp thách thức",
+      "date": "2026-11-02",
+      "quality": "candidate"
+    }
+  ]
+}

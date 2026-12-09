@@ -1,0 +1,19 @@
+{
+  "symbol": "VCB",
+  "reports": [
+    {
+      "url": "https://www.dsc.com.vn/bao-cao-phan-tich/vcb-capnhat26q3",
+      "broker": "DSC",
+      "title": "VCB (Q3/2026): Thận trọng trong mở rộng tín dụng",
+      "date": "2026-12-04",
+      "quality": "candidate"
+    },
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-vcb-kha-quan-3",
+      "broker": "ACBS",
+      "title": "Cập nhật VCB – Khả quan",
+      "date": "2026-11-12",
+      "quality": "candidate"
+    }
+  ]
+}

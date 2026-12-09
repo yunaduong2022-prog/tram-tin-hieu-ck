@@ -47,7 +47,7 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
     """Only active section reads its data. No OHLCV, no writes, no calls to vendor."""
     code=R.symbol(code)
     st.markdown('### Hồ sơ nghiên cứu doanh nghiệp')
-    st.caption('Stock Research Intelligence · V3.0.5.5 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
+    st.caption('Stock Research Intelligence · V3.0.5.5.1 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
     p=R.profile(code)
     label,_=R.peer_group(code,groups)
     st.markdown(f'**{code} · {p["name"]}**')
@@ -104,12 +104,13 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
         notes=load_evidence(code)
         from research_publish_v3055 import render_center
         from research_intelligence_v3052 import render_sector
+        from research_context_v30551 import render_context
+        # Keep old notes visible, even when the approved boxes are empty.
+        try:
+            render_context(code,notes,groups)
+        except (OSError,ValueError,TypeError,KeyError) as exc:
+            st.caption('Chưa đọc được ngữ cảnh nghiên cứu bổ sung: '+type(exc).__name__)
         summary=render_sector(code,groups,notes,R.drivers(code,groups))
-        note=R.archived_note(code)
-        if note:
-            with st.expander('Luận điểm / nhận định đầu tư trước đây (lưu trữ, chưa xác minh lại)',expanded=not bool(notes['thesis'])):
-                st.warning('Tài liệu nội bộ cũ, chưa xác minh lại.')
-                st.text(note)
         st.caption(summary)
         render_center(code,notes)
     elif section=='Định giá':

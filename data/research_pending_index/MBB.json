@@ -1,0 +1,19 @@
+{
+  "symbol": "MBB",
+  "reports": [
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-mbb-mua",
+      "broker": "ACBS",
+      "title": "Cập nhật MBB – MUA",
+      "date": "2026-11-19",
+      "quality": "candidate"
+    },
+    {
+      "url": "https://www.vietcap.com.vn/en/research-center/mbb-buy-57-5-sustaining-top-tier-roe-despite-rising-risk-costs-update",
+      "broker": "Vietcap",
+      "title": "MBB - tài liệu đã lưu",
+      "date": null,
+      "quality": "candidate"
+    }
+  ]
+}

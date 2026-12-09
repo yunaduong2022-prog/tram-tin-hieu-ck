@@ -1,0 +1,35 @@
+{
+  "symbol": "GVR",
+  "events": [
+    {
+      "symbol": "GVR",
+      "kind": "dividend",
+      "id": "GVR-20261111-payment",
+      "start": "2026-12-10",
+      "end": "2026-12-10",
+      "published": "2026-10-30",
+      "url": "https://vsdc.vn/vi/ad/202019",
+      "source": "VSDC",
+      "reviewed": true,
+      "title": "Chi trả cổ tức năm 2025 bằng tiền",
+      "detail": "400 đồng/cổ phiếu (4% mệnh giá); dành cho cổ đông có tên trong danh sách chốt quyền 11/11/2026.",
+      "record_date": "2026-11-11",
+      "status": "confirmed"
+    },
+    {
+      "symbol": "GVR",
+      "kind": "meeting",
+      "id": "GVR-20261127-meeting",
+      "start": "2026-12-29",
+      "end": "2026-12-29",
+      "published": "2026-11-12",
+      "url": "https://vsdc.vn/vi/ad/202572",
+      "source": "VSDC",
+      "reviewed": true,
+      "title": "ĐHĐCĐ bất thường năm 2026",
+      "detail": "Ngày ĐKCC 27/11/2026; thời gian dự kiến theo thông báo VSDC.",
+      "record_date": "2026-11-27",
+      "status": "tentative"
+    }
+  ]
+}

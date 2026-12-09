@@ -1,0 +1,19 @@
+{
+  "symbol": "CTG",
+  "reports": [
+    {
+      "url": "https://www.dsc.com.vn/bao-cao-phan-tich/ctg_capnhat26q3",
+      "broker": "DSC",
+      "title": "CTG (Q3/2026): Dư địa tiếp tục cải thiện NIM hạn chế",
+      "date": "2026-12-02",
+      "quality": "candidate"
+    },
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-ctg-mua-3",
+      "broker": "ACBS",
+      "title": "Cập nhật CTG – MUA",
+      "date": "2026-11-04",
+      "quality": "candidate"
+    }
+  ]
+}
