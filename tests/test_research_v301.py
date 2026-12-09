@@ -64,7 +64,7 @@ class TestResearch(unittest.TestCase):
     def test_integrated_chart_dispatch(self):
         src=(ROOT/'app.py').read_text(encoding='utf-8')
         ast.parse(src); self.assertEqual(src.count('MIN_RESEARCH_V301:'),0)
-        self.assertIn('V3.0.2.2 · RAM sau chuẩn bị dữ liệu',src)
+        self.assertIn('V3.0.3 · RAM sau chuẩn bị dữ liệu',src)
         self.assertIn('if main == "Cổ phiếu" and sub == "Biểu đồ":\n        return page_stock()',src)
         self.assertIn('render_research(_view, code',src)
         self.assertIn('if main == "Livestream":\n        return page_livestream()',src)
