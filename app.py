@@ -308,8 +308,8 @@ def _slim_f32(f_: pd.DataFrame) -> pd.DataFrame:
 @st.cache_resource(show_spinner="Đang gộp nến Ngày/Tuần/Tháng và tính chỉ báo...", max_entries=1)
 def build_frames(raw: pd.DataFrame, ver: str = "") -> dict:
     # Same engine and retention; avoid duplicating the full daily frame.
-    from min_data_center_v303 import build_frames as _assemble_frames
-    return _assemble_frames(raw, E, _slim_f32, DAILY_KEEP, W_KEEP)
+    from min_memory_ui2811 import build_frames_low_memory
+    return build_frames_low_memory(raw, E, _slim_f32, DAILY_KEEP, W_KEEP)
 
 
 @st.cache_data(show_spinner="Đang phân tích...", max_entries=30)
@@ -336,15 +336,14 @@ def load_vn30():
 
 @st.cache_data(show_spinner="Đang nhận diện cấu trúc Wyckoff cho cả rổ...", max_entries=2)
 def wyckoff_table(_df: pd.DataFrame, key: str) -> dict:
-    from min_data_center_v303 import wyckoff_table as compute
-    return compute(_df, key)
-
-
-def _build_eod_bundle_v303():
-    from min_data_center_v303 import prepare_bundle, build_frames as assemble, wyckoff_table as wy
-    raw = drop_small_caps(E.clean_raw(pd.read_csv(EOD_CSV, dtype={"Mã": str})))
-    return prepare_bundle(raw, E, lambda r: assemble(r, E, _slim_f32, DAILY_KEEP, W_KEEP), wy)
-
+    out = {}
+    for code, g in _df.groupby("Mã"):
+        try:
+            w = WYK.analyze(g.reset_index(drop=True))
+        except Exception:
+            w = None
+        out[code] = WYK.compact(w)
+    return out
 
 # KHÔNG gọi vnstock lúc khởi động (nạp thư viện này tốn RAM, dễ vượt giới hạn Streamlit Cloud). Dùng danh sách VN30 trong watchlist.py
 # (cần đối chiếu mỗi kỳ cơ cấu); chỉ ở chế độ "Vnstock tự động" mới lấy rổ VN30 từ nguồn.
@@ -354,7 +353,6 @@ MEMBER = WL.membership(VN30_LIST)
 HAS_EOD = os.path.exists(EOD_CSV)
 # Prepared data is trusted/local and verified against EOD + code/metadata versions.
 _PREPARED = None
-_PREPARED_KEY = ""
 
 with st.sidebar:
     st.caption(f"Engine {E.ENGINE_VERSION}")
@@ -408,6 +406,7 @@ with st.sidebar:
             st.warning("Chưa có streamlit-autorefresh. Cài dependencies trong requirements.txt để tự làm mới giao diện.")
 
 if data_mode == MODE_EOD:
+    _PREPARED = SC.load_if_valid() if HAS_EOD else None
     if not HAS_EOD:
         st.title("📈 Trạm Tín Hiệu Chứng Khoán Việt Nam")
         st.info("Chưa có dữ liệu cuối phiên. Vào GitHub → tab **Actions** → **Cập nhật dữ liệu cuối phiên** → "
@@ -415,9 +414,7 @@ if data_mode == MODE_EOD:
                 "Hoặc chọn **Excel CafeF** ở thanh bên.")
         st.stop()
     try:
-        with st.spinner("Đang chuẩn bị kho EOD (dùng chung giữa các phiên)..."):
-            _PREPARED, _PREPARED_KEY = SC.prepare_once(_build_eod_bundle_v303)
-        raw = _PREPARED["raw"]
+        raw = _PREPARED["raw"] if _PREPARED is not None else load_eod(EOD_CSV, os.path.getmtime(EOD_CSV))
     except Exception as e:
         st.error(f"Không đọc được data/eod_prices.csv: {e}")
         st.stop()
@@ -557,7 +554,7 @@ _cache_last_bars = (df[_cache_cols].sort_values(["Mã", "Ngày"])
 _cache_bytes = _cache_last_bars.to_csv(
     index=False, date_format="%Y-%m-%d", float_format="%.8g").encode("utf-8")
 _cache_bar_id = _cache_hashlib.blake2s(_cache_bytes, digest_size=8).hexdigest()
-DATA_KEY = f"{latest_date:%Y%m%d}-{len(df)}-{_cache_bar_id}" + ("-" + _PREPARED_KEY if _PREPARED_KEY else "")
+DATA_KEY = f"{latest_date:%Y%m%d}-{len(df)}-{_cache_bar_id}"
 WY_KEY = f"{DATA_KEY}-{float(latest_df['Giá đóng cửa'].sum()):.2f}"
 WY_TABLE = _PREPARED["wy"] if data_mode == MODE_EOD and _PREPARED is not None else wyckoff_table(df, WY_KEY)
 if data_mode == "Vnstock tự động":
@@ -582,14 +579,22 @@ def screener_cached(_frames: dict, mkt: pd.Series, key: str) -> pd.DataFrame:
 mkt, mkt_src = _PREPARED["market"] if data_mode == MODE_EOD and _PREPARED is not None else market_cached(raw, WY_KEY)
 res_df = (_PREPARED["screener"].copy() if data_mode == MODE_EOD and _PREPARED is not None
           else screener_cached(frames, mkt, WY_KEY + "|" + E.ENGINE_VERSION).copy())
-# MIN_V303: one EOD bundle, no second Streamlit frame/raw cache and no web pickle write.
+# Opportunistic fallback: if cache is missing (e.g. fresh Cloud instance),
+# retain the result locally for subsequent launches. Never alters EOD CSV.
+if data_mode == MODE_EOD and _PREPARED is None:
+    try:
+        SC.save({"raw":raw, "frames":frames, "wy":WY_TABLE,
+                 "market":(mkt,mkt_src), "screener":res_df.copy()})
+        load_eod.clear()  # prepared bundle owns raw; no redundant serialized EOD cache
+    except (OSError, ValueError, TypeError) as _cache_exc:
+        st.caption("Bộ nhớ đệm khởi động không sẵn sàng; tiếp tục tính toán bình thường.")
+# MIN_UI2811_MEMORY_V1
 from min_memory_ui2811 import rss_mb as _min_rss_mb, memory_event as _min_memory_event
+if data_mode == MODE_EOD and _PREPARED is None:
+    _min_memory_event("STARTUP_READY")
 _min_rss = _min_rss_mb()
 if _min_rss is not None:
-    st.sidebar.caption(f"V3.0.3 · RAM sau chuẩn bị dữ liệu: {_min_rss:.0f} MiB")
-if data_mode == MODE_EOD:
-    from data_quality_v303 import render_sidebar as _render_quality
-    _render_quality(st, raw, read_eod_meta(), latest_date)
+    st.sidebar.caption(f"V3.0.2.2 · RAM sau chuẩn bị dữ liệu: {_min_rss:.0f} MiB")
 # MIN_FUND_RESEARCH_EXCLUDE_20261124
 _RESEARCH_EXCLUDED = frozenset({"CAG", "CPI", "DGT", "HID", "HTN", "POM", "PVE"})
 # Keep held positions in the screener for exit/risk management.
