@@ -28,6 +28,6 @@ class Hotfix322(unittest.TestCase):
         self.assertIn('st.html(SC.chart_header(',p);self.assertIn('SC.responsive_figure(_fig, _brand_tag())',p)
         self.assertIn('DT.inject(code, tf)',p);self.assertIn('_ma_row_html(code) if MA_LAYER in layers else ""',p)
     def test_ram_units(self):
-        s=(ROOT/'app.py').read_text();self.assertIn('rss / 1048576:.0f} MiB',s);self.assertIn('V3.0.2.2 · RAM sau chuẩn bị dữ liệu',s)
+        s=(ROOT/'app.py').read_text();self.assertIn('rss / 1048576:.0f} MiB',s);self.assertIn('V3.0.3 · RAM sau chuẩn bị dữ liệu',s)
         self.assertNotIn('rss / 1e6:.0f} MB',s)
 if __name__=='__main__':unittest.main()

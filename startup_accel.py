@@ -15,24 +15,26 @@ import platform
 import sys
 import tempfile
 import time
+import threading
 
 import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent
 CACHE_DIR = ROOT / 'data' / '.startup_cache'
-CACHE_FILE = CACHE_DIR / 'eod_startup_v1.pkl'
-VERSION = 'eod-startup-v1'
+CACHE_FILE = CACHE_DIR / 'eod_startup_v303.pkl'
+VERSION = 'eod-startup-v303'
 INPUTS = (
     'data/eod_prices.csv',
     'data/stock_metadata.csv', 'data/shares_outstanding.csv',
     'data/thong_tin_chung.csv', 'data/nhap_tay.csv',
     'app.py', 'engine.py', 'wyckoff.py', 'stock_tabs.py',
-    'cap_filter.py', 'fund_guard.py', 'watchlist.py', 'startup_accel.py', 'min_memory_ui2811.py',
+    'cap_filter.py', 'fund_guard.py', 'watchlist.py', 'startup_accel.py', 'min_memory_ui2811.py', 'min_data_center_v303.py',
 )
 # Avoid expensive deserialization on every Streamlit rerun in the same process.
 _LAST_KEY = None
 _LAST_BUNDLE = None
+_LOCK = threading.RLock()
 
 
 def _file_signature(path: Path):
@@ -78,6 +80,25 @@ def load_if_valid():
     except (OSError, EOFError, pickle.UnpicklingError, AttributeError, ImportError,
             ValueError, TypeError, KeyError):
         return None
+
+
+def prepare_once(builder):
+    """Serialize cold starts across sessions; keep exactly one current bundle.
+
+    No disk write in a web request. Offline warmup remains available.
+    Return a signature bound to the same bundle (not a later file revision).
+    """
+    global _LAST_KEY, _LAST_BUNDLE
+    with _LOCK:
+        key = signature()
+        current = load_if_valid()
+        if current is None:
+            current = builder()
+        if signature() != key:
+            _LAST_KEY, _LAST_BUNDLE = None, None
+            raise ValueError('EOD inputs changed during preparation; reload')
+        _LAST_KEY, _LAST_BUNDLE = key, current
+        return current, key
 
 
 def save(bundle):
@@ -149,7 +170,7 @@ def warmup(print_fn=print):
     source = (ROOT / 'app.py').read_text(encoding='utf-8-sig')
     ns = _extract_app_functions(source)
     raw = E.clean_raw(pd.read_csv(ROOT/'data'/'eod_prices.csv',dtype={'Mã':str}))
-    raw = ns['drop_small_caps'](E.clean_raw(raw))
+    raw = ns['drop_small_caps'](raw)
     if raw.empty:
         raise RuntimeError('EOD data is empty after filtering; abort cache')
     print_fn('BUILD: Computing D/W/M indicators from full history',flush=True)
