@@ -1,6 +1,6 @@
 """Read-only broker research, separate from technical and FA engines."""
 from datetime import date
-from statistics import median
+from statistics import median, mean
 import research_data_v301 as R
 
 
@@ -21,7 +21,7 @@ def snapshot(targets,price=None,price_date=None,asof=None,max_age=180):
         gap=(t['target_vnd']/px-1)*100 if valid_price and stamp(t['date'])<=day else None
         rows.append(dict(t,age_days=(asof-stamp(t['date'])).days,gap=gap))
     # Do not describe a single broker as consensus. Do not mix incomparable price dates.
-    return dict(rows=rows,median=c['median'] if len(rows)>=2 else None,
+    return dict(rows=rows,average=mean(t['target_vnd'] for t in rows) if len(rows)>=2 else None,median=c['median'] if len(rows)>=2 else None,
                 min=c['min'] if len(rows)>=2 else None,max=c['max'] if len(rows)>=2 else None,
                 gap=(c['median']/px-1)*100 if len(rows)>=2 and all(t['gap'] is not None for t in rows) else None,
                 price=px if valid_price else None,price_date=day,asof=asof,
@@ -70,7 +70,7 @@ def render_targets(targets,price,price_date):
         c[2].metric('Chênh lệch tham chiếu',pct(s['gap']))
         c[3].metric('Số CTCK',len(s['rows']))
         if len(s['rows'])==1: st.caption('Chỉ có một CTCK; chưa đủ mẫu tính trung vị đồng thuận.')
-        else: st.caption('Khoảng mục tiêu: '+fmt(s['min'])+' – '+fmt(s['max'])+' đ; trung vị chỉ trên các báo cáo đã thu thập.')
+        else: st.caption('Trung bình mẫu: '+fmt(s['average'])+' đ · Khoảng mục tiêu: '+fmt(s['min'])+' – '+fmt(s['max'])+' đ; trung vị chỉ trên các báo cáo đã thu thập.')
         st.caption(f"Mua/Khả quan: {s['buy_count']}/{s['rated_count']} báo cáo có khuyến nghị; {len(s['rows'])-s['rated_count']} chưa rõ khuyến nghị.")
         st.caption('Phiên giá: '+str(s['price_date'] or 'chưa rõ')+' · '+str(s['asof'])+' là ngày lọc báo cáo. Giá quá 7 ngày hoặc trước ngày báo cáo không dùng tính chênh lệch.')
         table=[{'CTCK':t['broker'],'Ngày báo cáo':t['date'],'Khuyến nghị':t.get('rating') or 'Chưa rõ','Mục tiêu (đ)':fmt(t['target_vnd']),'So với EOD':pct(t['gap']),'Phương pháp':t.get('method') or '—','Kỳ hạn':t.get('horizon') or '—'} for t in s['rows']]
