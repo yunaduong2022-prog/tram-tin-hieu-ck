@@ -47,7 +47,7 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
     """Only active section reads its data. No OHLCV, no writes, no calls to vendor."""
     code=R.symbol(code)
     st.markdown('### Hồ sơ nghiên cứu doanh nghiệp')
-    st.caption('Stock Research Intelligence · V3.0.5.5.1 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
+    st.caption('Stock Research Intelligence · V3.0.5.5.2 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
     p=R.profile(code)
     label,_=R.peer_group(code,groups)
     st.markdown(f'**{code} · {p["name"]}**')
@@ -102,17 +102,16 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
         render_quarterly(code)
     elif section=='Luận điểm & rủi ro':
         notes=load_evidence(code)
-        from research_publish_v3055 import render_center
-        from research_intelligence_v3052 import render_sector
-        from research_context_v30551 import render_context
-        # Keep old notes visible, even when the approved boxes are empty.
+        from research_ui_v30552 import render as render_compact
         try:
-            render_context(code,notes,groups)
+            render_compact(code,groups,notes)
         except (OSError,ValueError,TypeError,KeyError) as exc:
-            st.caption('Chưa đọc được ngữ cảnh nghiên cứu bổ sung: '+type(exc).__name__)
-        summary=render_sector(code,groups,notes,R.drivers(code,groups))
-        st.caption(summary)
-        render_center(code,notes)
+            # Preserve the previous rendering path if an optional data file is malformed.
+            st.caption('Chưa đọc được giao diện tổng hợp: '+type(exc).__name__)
+            from research_intelligence_v3052 import render_sector
+            from research_context_v30551 import render_context
+            render_context(code,notes,groups)
+            st.caption(render_sector(code,groups,notes,R.drivers(code,groups)))
     elif section=='Định giá':
         if meta:
             st.caption(valuation_note or 'Metadata tham chiếu')
