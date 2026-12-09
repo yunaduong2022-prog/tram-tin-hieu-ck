@@ -27,18 +27,21 @@ def row_html(r):
     color=COLORS.get(r['kind'],COLORS['Sự kiện khác'])
     return (f'<div style="display:flex;gap:.75rem;align-items:flex-start;padding:.48rem 0;border-top:1px solid rgba(128,145,160,.22)">'
       f'<div style="min-width:3.8rem;padding:.42rem .35rem;border-radius:7px;background:rgba(128,145,160,.13);text-align:center;line-height:1.25"><strong style="font-size:1.05rem">{day}</strong><div style="font-size:.72rem;opacity:.7">{year}</div></div>'
-      f'<div style="flex:1;min-width:0;line-height:1.4"><div style="font-size:.72rem;font-weight:600;color:{color}">{escape(r["kind"].upper())}</div><strong style="font-size:.91rem;overflow-wrap:anywhere">{escape(r["title"])}</strong>'
-      f'<div style="font-size:.80rem;opacity:.86;overflow-wrap:anywhere">{escape(r.get("detail","")+dates)}</div>'
-      f'<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:.3rem;font-size:.73rem"><span style="opacity:.72">{escape(status+published)}</span><span>{links}</span></div></div></div>')
+      f'<div style="flex:1;min-width:0;line-height:1.4"><div style="font-size:.72rem;font-weight:600;color:{color}">{escape(r["kind"].upper())}</div><strong style="font-size:1rem;overflow-wrap:anywhere">{escape(r["title"])}</strong>'
+      f'<div style="font-size:.88rem;opacity:.86;overflow-wrap:anywhere">{escape(r.get("detail","")+dates)}</div>'
+      f'<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:.3rem;font-size:.78rem"><span style="opacity:.72">{escape(status+published)}</span><span>{links}</span></div></div></div>')
 
-def render_rows(rows,predicted):
+def render_rows(rows,predicted,code=None):
     import streamlit as st
     entries=merge_rows(rows,predicted)
     st.caption(f'90 ngày tới · {len(entries)} sự kiện · giờ Việt Nam')
     if entries:st.markdown(''.join(row_html(r) for r in entries[:3]),unsafe_allow_html=True)
-    else:st.caption('Chưa có sự kiện đã xác minh trong kho; không đồng nghĩa doanh nghiệp không có sự kiện.')
+    else:st.caption('Chưa có lịch sự kiện được xác nhận; doanh nghiệp có thể công bố thêm.')
     if len(entries)>3:
         with st.expander(f'Xem thêm {len(entries)-3} sự kiện'):
             st.markdown(''.join(row_html(r) for r in entries[3:]),unsafe_allow_html=True)
-    missing=not any(r['kind']=='Công bố KQKD' for r in entries)
-    st.caption('Lịch theo nguồn, có thể thay đổi.'+(' · Chưa đủ lịch sử để ước tính KQKD.' if missing else ' · KQKD dự kiến có thể sớm hoặc muộn hơn.'))
+    st.caption('Lịch sự kiện có thể được điều chỉnh theo thông báo mới.'+(' Ngày KQKD ước tính có thể sớm hoặc muộn hơn.' if predicted else ''))
+    if code:
+        from client_presentation_v30553 import download,event_export_model
+        from stock_events_v3055 import today_vn
+        download(st,event_export_model(code,R.profile(code)['name'],entries,today_vn()),'events')

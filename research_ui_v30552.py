@@ -40,11 +40,14 @@ def context_topic(code,item):
         if 'đền bù' in text.casefold() and not re.search('lợi nhuận.*tăng',text,re.I):return 'Thu nhập đền bù đất'
     return I.topic(text)
 
-def build(code,groups,notes,root=R.ROOT,asof=None):
+def build(code,groups,notes,root=R.ROOT,asof=None,client=False):
     """Keep source statuses separate. Context is not added to approved notes."""
     code=R.symbol(code);asof=asof or C.today()
     group,sections,sector=I.make_sections(code,groups,notes,root,asof)
     public=C.public_context(code,root,asof)
+    if client:
+        from client_presentation_v30553 import public_allowed
+        public=[x for x in public if public_allowed(code,x)]
     for x in public:
         side='risks' if x['type']=='risk' else 'thesis'
         topic=context_topic(code,x)
@@ -66,7 +69,7 @@ def build(code,groups,notes,root=R.ROOT,asof=None):
     for b in blocks:
         if b is growth or b is valuation:continue
         sections['watch'].setdefault('FA theo nguồn',[]).append(dict(text=' · '.join(k+': '+fmt(v) for k,v in b['values'].items())+'. '+b['caution'],kind='FA',date=b['period'],source=b['source']))
-    return dict(code=code,group=group,lens=lens(code,group),sections=sections,public=public,sector=sector,growth=growth,valuation=valuation,legacy=C.legacy_note(code,root),pending=C.reports(code,root,asof),drivers=R.drivers(code,groups,root))
+    return dict(code=code,group=group,lens=lens(code,group),sections=sections,public=public,sector=sector,growth=growth,valuation=valuation,legacy="" if client else C.legacy_note(code,root),pending=[] if client else C.reports(code,root,asof),drivers=[] if client else R.drivers(code,groups,root))
 
 def forecast_rows(items):
     """Only recognize explicit same-value multi-year forecasts; do not infer units or values otherwise."""
@@ -98,8 +101,9 @@ LABEL={'FA':'Số liệu FA','report':'Đã duyệt','public_reported':'Số li�
 
 def render(code,groups,notes,root=R.ROOT):
     import streamlit as st
-    m=build(code,groups,notes,root);sec=m['sections']; name,topics=m['lens']
-    st.caption('Trọng tâm: '+name+' · Phân biệt nội dung đã duyệt, thông tin công khai và FA.')
+    from client_presentation_v30553 import item_label,date_label,admin_panel,download,research_export_model
+    m=build(code,groups,notes,root,client=True);sec=m['sections']; name,topics=m['lens']
+    st.caption('Trọng tâm: '+name)
     v=m['valuation']
     if v:
         keys=[k for k in ('P/E','P/B','ROE (%)','Điểm FA') if k in v['values']]
@@ -107,14 +111,14 @@ def render(code,groups,notes,root=R.ROOT):
             for col,k in zip(st.columns(len(keys)),keys):
                 with col:
                     st.caption(k);st.markdown('**'+fmt(v['values'][k])+('x' if k in ('P/E','P/B') else '%' if k=='ROE (%)' else '')+'**')
-            st.caption('FA tham chiếu · '+v['period'])
+            st.caption('Dữ liệu tài chính tại '+date_label(v['period']))
     def display(side):
         for i,(topic,items) in enumerate(sec[side].items(),1):
             st.markdown(f'**{i:02d} · '+md(topic)+'**')
             for item in items:
                 st.markdown(md(item['text']))
-                st.caption(LABEL.get(item['kind'],item['kind'])+' · '+item['date'])
-        if not sec[side]:st.caption('Chưa có nội dung riêng đủ bằng chứng trong kho.')
+                st.caption(item_label(item))
+        if not sec[side]:st.caption('Chưa có thông tin phân tích phù hợp.')
     for col,side,title in zip(st.columns(2),('thesis','risks'),('🟢 Luận điểm & động lực tăng trưởng','🔴 Rủi ro cần theo dõi')):
         with col:
             with st.container(border=True):
@@ -128,37 +132,20 @@ def render(code,groups,notes,root=R.ROOT):
                 import plotly.graph_objects as go
                 pairs=list(growth['values'].items())
                 fig=go.Figure(go.Bar(x=[k for k,_ in pairs],y=[v for _,v in pairs],marker_color=['#299e85' if v>=0 else '#c36c70' for _,v in pairs],text=[fmt(v)+'%' for _,v in pairs],textposition='auto'))
-                fig.update_layout(height=190,margin=dict(l=5,r=5,t=8,b=5),showlegend=False,yaxis=dict(zeroline=True,ticksuffix='%'),xaxis=dict(categoryorder='array',categoryarray=[k for k,_ in pairs]))
+                fig.update_layout(height=170,margin=dict(l=5,r=5,t=8,b=5),showlegend=False,yaxis=dict(zeroline=True,ticksuffix='%'),xaxis=dict(categoryorder='array',categoryarray=[k for k,_ in pairs]))
                 st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False})
-                st.caption('Nguồn lnst_quy.csv · tăng trưởng cùng kỳ, không phải LNST tuyệt đối.')
+                st.caption('Tăng trưởng so với cùng kỳ; không phải lợi nhuận tuyệt đối.')
             for f in forecasts:
                 st.markdown('**Dự phóng '+f['label']+' · '+md(f['source'])+'**')
                 for col,(year,val,status) in zip(st.columns(len(f['values'])),f['values']):
-                    with col:st.caption(str(year)+'F');st.markdown('**'+fmt(val)+' tỷ**');st.caption(status)
-                st.caption(f['date']+' · Dự phóng, không phải kết quả thực tế. Giá trị tính từ % giảm là xấp xỉ.')
+                    with col:st.caption(str(year)+'F');st.markdown('**'+fmt(val)+' tỷ**');st.caption("Ước tính theo dự phóng" if status.startswith("Tính") else status)
+                st.caption(date_label(f['date'])+' · Dự phóng, không phải kết quả thực tế. Giá trị ước tính là xấp xỉ.')
     if sec['watch']:
         with st.expander('Chỉ tiêu FA & yếu tố cần đối chiếu'):
             display('watch')
-    if m['legacy']:
-        with st.expander('Nhận định đầu tư riêng trước đây · lưu trữ'):
-            # Keep compatibility with earlier UI regression and preserve original text verbatim.
-            st.markdown('**Nhận định đầu tư riêng trước đây**');st.caption('Ghi chú nội bộ chưa xác minh lại; không phải nhận định hiện tại.');st.text(m['legacy'])
-    if m['pending']:
-        with st.expander(f'Báo cáo CTCK chờ kiểm chứng · {len(m["pending"])}'):
-            for r in m['pending'][:12]:
-                st.markdown(md(r['broker']+' · '+(r.get('date') or 'Ngày chưa xác nhận')+' · '+r['title'])+' · [Nguồn]('+quote(r['url'],safe=':/?&=%#@+-._')+')')
-            st.caption('Tiêu đề ứng viên, chưa duyệt nội dung hoặc giá mục tiêu.')
-            if len(m['pending'])>12:st.caption(f'Còn {len(m["pending"])-12} báo cáo trong kho.')
-    with st.expander('Yếu tố theo dõi & ghi chú ngành (tham khảo)'):
-        st.text(topics)
-        for r in m['drivers']:st.text(r['Nội dung'])
-        for r in notes.get('catalysts',[]):st.text(r['text'])
-        st.caption('Không mặc định doanh nghiệp có các rủi ro hay động lực này nếu chưa có bằng chứng riêng.')
-    with st.expander('Research Data Center · trạng thái hồ sơ'):
-        st.caption(' · '.join(f'{label}: {len(notes.get(k,[]))}' for k,label in [('thesis','Luận điểm đã duyệt'),('risks','Rủi ro đã duyệt'),('targets','Giá mục tiêu đã duyệt')]))
-        st.markdown('[Kho báo cáo và kiểm chứng](https://github.com/yunaduong2022-prog/tram-tin-hieu-ck/actions/workflows/min_research_collect_v3051.yml)')
     links=sources(m,notes)
     parts=[f'[{md(label)}]({quote(u,safe=":/?&=%#@+-._")})' for u,label in links]
-    if growth or v or m['sector'] or sec['watch']:parts.append('Kho FA MIN Trading')
-    if m['legacy'] or m['drivers']:parts.append('Ghi chú nội bộ (tham khảo)')
+    if growth or v or m['sector'] or sec['watch']:parts.append('Dữ liệu tài chính MIN Trading')
     st.caption('Nguồn tổng hợp: '+(' · '.join(parts) if parts else 'chưa có nguồn phù hợp')+'.')
+    download(st,research_export_model(m,notes,R.profile(code,root)['name'],C.today()),'research')
+    admin_panel(st,code,notes,groups,root)

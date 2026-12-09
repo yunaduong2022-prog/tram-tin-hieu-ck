@@ -54,14 +54,14 @@ def render(code):
     import streamlit as st
     from events_ui_v30552 import render_rows
     with st.container(border=True):
-        st.markdown('**📅 Sự kiện sắp tới · '+R.symbol(code)+'**')
+        st.markdown('**📅 SỰ KIỆN SẮP TỚI · '+R.symbol(code)+'**')
         try:
             state=read_state(R.ROOT/'stock_events_auto'/f'{R.symbol(code)}.json',R.symbol(code))
             if state['holds']:st.warning('Có thông báo điều chỉnh/hủy hoặc mâu thuẫn lịch; sự kiện liên quan tạm ẩn để kiểm chứng.')
-        except (OSError,ValueError,TypeError,KeyError):st.caption('Chưa đọc được trạng thái kiểm chứng lịch tự động.')
+        except (OSError,ValueError,TypeError,KeyError):st.caption('Chưa thể xác nhận trạng thái cập nhật lịch.')
         try:rows=upcoming(code)
         except (OSError,ValueError,TypeError,KeyError) as exc:
-            st.caption('Chưa đọc được lịch sự kiện: '+type(exc).__name__);return
+            st.caption('Chưa thể hiển thị lịch sự kiện.');return
         from earnings_calendar_v30551 import estimate
         predicted=[] if any(r['kind']==KINDS['earnings'] for r in rows) else estimate(code)
-        render_rows(rows,predicted)
+        render_rows(rows,predicted,R.symbol(code))
