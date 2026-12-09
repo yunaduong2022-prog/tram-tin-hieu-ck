@@ -4662,6 +4662,11 @@ def page_stock():
     # MIN_VIP_SCORE_CARDS_BELOW_CHART_V2_20261124
     from vip_score_bridge import render_vip_scores as _render_vip_scores_chart
 
+    def _upcoming_events_below_chart():
+        if not _is_index:
+            from stock_events_v3055 import render as _render_events
+            _render_events(code)
+
     def _stock_score_panel_below_chart(side=False):
         _render_vip_scores_chart(code, frames["D"], res_df, _wb_meta_maps(WY_KEY)[1], latest_date,
                                  key="vip_scores_stock_chart", mode="stock_compact" if not side else "stock_side")
@@ -4737,6 +4742,7 @@ def page_stock():
                 range_bar_ui(tf, len(_g), ns="dnse_")
                 CH.inject()
                 DT.inject(code, tf)
+        _upcoming_events_below_chart()
         _stock_score_panel_below_chart()
         with st.expander("Phân tích kỹ thuật EOD · DNSE 1H", expanded=False):
             # Stock chart uses raw DNSE candles, while the cards below use confirmed EOD.
@@ -4882,6 +4888,7 @@ def page_stock():
                 val = pd.to_numeric(hourly_g[key].iat[-1], errors='coerce')
                 st.caption(f"{label}: {val:.2f}" if pd.notna(val) else f"{label}: chưa đủ dữ liệu")
             st.caption('P/E, P/B, ROE và vốn hóa (nếu có) lấy từ hồ sơ EOD; giá/MA/RSI/MACD ở biểu đồ từ VCI 1H.')
+        _upcoming_events_below_chart()
         _stock_score_panel_below_chart()
         return
     include_short = c3.toggle("Mô phỏng cả lệnh Bán (short)", value=False, key="min302_short",
@@ -4920,6 +4927,7 @@ def page_stock():
         fig = make_chart({"g": g, "enough": False}, code, tf, safe_layers,
                          None if mobile else metric, mobile=mobile, bars=min(len(g), BARS_SHOWN[tf]))
         st.plotly_chart(fig, config={"displayModeBar": True}, **_STRETCH)
+        _upcoming_events_below_chart()
         _stock_score_panel_below_chart()
         return
     A = {t: analyze_cached(frames, code, t, DATA_KEY) for t in ("M", "W", "D")}
@@ -4960,6 +4968,8 @@ def page_stock():
             range_bar_ui(tf, len(a["g"]))           # thanh 5D · 1M · 3M · 6M · 1Y · 2Y · 3Y · Tất cả ngay dưới biểu đồ
             CH.inject()                # đường gióng dọc/ngang + nhãn Thứ, Ngày Tháng Năm và nhãn giá khi rê chuột
             DT.inject(code, tf)        # thanh công cụ vẽ kiểu TradingView (đường, mũi tên, hình, đo giá/ngày, chữ...), lưu theo mã + khung
+
+        _upcoming_events_below_chart()
 
     # MIN_RESEARCH_V3021: reuse existing computed frames; presentation only.
     _conc = E.mtf_conclusion(A)

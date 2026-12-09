@@ -1,0 +1,36 @@
+{
+  "symbol": "HPG",
+  "profile": [],
+  "thesis": [
+    {
+      "source": "Vietcap · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-09-11",
+      "url": "https://www.vietcap.com.vn/trung-tam-phan-tich/hpg-mua-58-6-trien-vong-loi-nhuan-tich-cuc-duoc-duy-tri-dinh-gia-van-hap-dan-cap-nhat",
+      "reviewed": true,
+      "text": "Vietcap dự phóng LNST cốt lõi thuộc cổ đông mẹ tăng 37% năm 2026 và 35% năm 2027; nhu cầu thép cao hơn dự kiến là yếu tố hỗ trợ."
+    }
+  ],
+  "risks": [
+    {
+      "source": "Vietcap · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-09-11",
+      "url": "https://www.vietcap.com.vn/trung-tam-phan-tich/hpg-mua-58-6-trien-vong-loi-nhuan-tich-cuc-duoc-duy-tri-dinh-gia-van-hap-dan-cap-nhat",
+      "reviewed": true,
+      "text": "Giá than luyện cốc tăng mạnh hơn dự kiến có thể gây áp lực chi phí; báo cáo cũng nâng giả định WACC lên 12,6%."
+    }
+  ],
+  "targets": [
+    {
+      "source": "Vietcap · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-09-11",
+      "url": "https://www.vietcap.com.vn/trung-tam-phan-tich/hpg-mua-58-6-trien-vong-loi-nhuan-tich-cuc-duoc-duy-tri-dinh-gia-van-hap-dan-cap-nhat",
+      "reviewed": true,
+      "broker": "Vietcap",
+      "target_vnd": 32700,
+      "rating": "MUA",
+      "method": "",
+      "horizon": ""
+    }
+  ],
+  "catalysts": []
+}

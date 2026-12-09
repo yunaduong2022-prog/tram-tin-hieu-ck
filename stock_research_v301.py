@@ -33,7 +33,11 @@ def evidence(items, empty):
 
 
 def load_evidence(code):
-    try: return R.research_notes(code)
+    try:
+        from research_publish_v3055 import saved_notes
+        notes,recovered=saved_notes(code)
+        if recovered: st.warning('Khôi phục nội dung đã duyệt từ bản lưu: '+', '.join(recovered))
+        return notes
     except (OSError,ValueError,TypeError) as exc:
         st.warning('Hồ sơ có lỗi định dạng hoặc chưa hợp lệ: '+type(exc).__name__)
         return {k:[] for k in ('profile','thesis','risks','catalysts','targets')}
@@ -43,7 +47,7 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
     """Only active section reads its data. No OHLCV, no writes, no calls to vendor."""
     code=R.symbol(code)
     st.markdown('### Hồ sơ nghiên cứu doanh nghiệp')
-    st.caption('Stock Research Intelligence · V3.0.5.4 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
+    st.caption('Stock Research Intelligence · V3.0.5.5 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
     p=R.profile(code)
     label,_=R.peer_group(code,groups)
     st.markdown(f'**{code} · {p["name"]}**')
@@ -98,14 +102,16 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
         render_quarterly(code)
     elif section=='Luận điểm & rủi ro':
         notes=load_evidence(code)
+        from research_publish_v3055 import render_center
         from research_intelligence_v3052 import render_sector
         summary=render_sector(code,groups,notes,R.drivers(code,groups))
         note=R.archived_note(code)
         if note:
-            with st.expander('Nhận định lưu trữ (không coi là nhận định hiện tại)'):
+            with st.expander('Luận điểm / nhận định đầu tư trước đây (lưu trữ, chưa xác minh lại)',expanded=not bool(notes['thesis'])):
                 st.warning('Tài liệu nội bộ cũ, chưa xác minh lại.')
                 st.text(note)
         st.caption(summary)
+        render_center(code,notes)
     elif section=='Định giá':
         if meta:
             st.caption(valuation_note or 'Metadata tham chiếu')
@@ -150,6 +156,8 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
         st.markdown('**Sự kiện và chất xúc tác**')
         evidence(load_evidence(code)['catalysts'],'Chưa có sự kiện riêng đã duyệt nguồn.')
         notes=load_evidence(code)
+        from research_publish_v3055 import render_center
+        render_center(code,notes)
         st.markdown('**Danh mục tài liệu đã duyệt · truy xuất nguồn từng ý**')
         for key,label in [('thesis','Luận điểm'),('risks','Rủi ro'),('targets','Định giá'),('profile','Hồ sơ')]:
             if notes[key]:
