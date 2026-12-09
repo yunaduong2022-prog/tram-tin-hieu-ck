@@ -1,0 +1,63 @@
+"""Compact, read-only upcoming calendar, using approved per-symbol announcements only."""
+from datetime import date, datetime, timezone, timedelta
+from pathlib import Path
+import json
+import research_data_v301 as R
+
+KINDS={'dividend':'Cổ tức','record_date':'Ngày đăng ký cuối cùng','ex_date':'Giao dịch không hưởng quyền','meeting':'ĐHĐCĐ / họp cổ đông','earnings':'Công bố KQKD','rights':'Quyền mua / phát hành','project':'Dự án','other':'Sự kiện khác'}
+
+def today_vn():
+    return datetime.now(timezone(timedelta(hours=7))).date()
+
+def upcoming(code,root=R.ROOT,asof=None,days=90):
+    code=R.symbol(code); asof=asof or today_vn()
+    if not 1<=days<=366:raise ValueError('Invalid horizon')
+    path=Path(root)/'stock_events'/f'{code}.json'
+    if not path.is_file():return []
+    if path.stat().st_size>128000:raise ValueError('Event file too large')
+    data=json.loads(path.read_text(encoding='utf-8-sig'))
+    if not isinstance(data,dict) or data.get('symbol')!=code or not isinstance(data.get('events'),list):raise ValueError('Event symbol or schema mismatch')
+    # Last dated notice wins for a stable event id; cancellation suppresses older versions.
+    latest={};conflicts=set()
+    for r in data['events']:
+        if not isinstance(r,dict) or r.get('reviewed') is not True or r.get('symbol')!=code:continue
+        try: published=date.fromisoformat(r['published']); eid=R.clean(r['id'])
+        except (ValueError,TypeError,KeyError):continue
+        if not eid or published>asof or not R.source_url(r.get('url')) or not R.clean(r.get('source')):continue
+        old=latest.get(eid)
+        if old is None or published>old[0]:latest[eid]=(published,r);conflicts.discard(eid)
+        elif published==old[0] and r!=old[1]:conflicts.add(eid)
+    rows=[];seen=set()
+    for eid,(published,r) in latest.items():
+        if eid in conflicts or r.get('status') not in ('confirmed','tentative') or r.get('kind') not in KINDS:continue
+        try: start=date.fromisoformat(r['start']);end=date.fromisoformat(r.get('end') or r['start'])
+        except (ValueError,TypeError,KeyError):continue
+        title=R.clean(r.get('title'));detail=R.clean(r.get('detail'))
+        if not title or end<start or end<asof or start>asof+timedelta(days=days):continue
+        key=(r['kind'],start,end,title.casefold())
+        if key in seen:continue
+        seen.add(key);rows.append(dict(id=eid,start=start,end=end,title=title[:200],detail=detail[:400],kind=KINDS[r['kind']],status=r['status'],published=published,source=R.clean(r['source']),url=R.source_url(r['url'])))
+    return sorted(rows,key=lambda r:(max(r['start'],asof),r['end'],r['title']))
+
+def render(code):
+    import streamlit as st
+    with st.container(border=True):
+        st.markdown('**📅 Sự kiện sắp tới · '+R.symbol(code)+'**')
+        st.caption('90 ngày tới · lịch theo thông báo đã kiểm chứng · giờ Việt Nam')
+        try:rows=upcoming(code)
+        except (OSError,ValueError,TypeError,KeyError) as exc:
+            st.caption('Chưa đọc được lịch sự kiện: '+type(exc).__name__);return
+        if not rows:
+            st.caption('Chưa có sự kiện sắp tới được xác minh trong kho. Không đồng nghĩa doanh nghiệp không có sự kiện.')
+            return
+        def show(r):
+            start=r['start'].strftime('%d/%m/%Y');end=r['end'].strftime('%d/%m/%Y')
+            when=start if start==end else start+' – '+end
+            st.text(when+' · '+r['kind']+' · '+r['title'])
+            st.caption(('Đã công bố' if r['status']=='confirmed' else 'Dự kiến theo nguồn')+' · '+r['detail']+' · '+r['source']+' '+r['published'].strftime('%d/%m/%Y'))
+            st.link_button('Thông báo gốc · '+r['title'],r['url'])
+        for r in rows[:3]:show(r)
+        if len(rows)>3:
+            with st.expander(f'Xem thêm {len(rows)-3} sự kiện'):
+                for r in rows[3:]:show(r)
+        st.caption('Ngày đăng ký cuối cùng, ngày không hưởng quyền và ngày thanh toán là các mốc khác nhau. Kiểm tra thông báo mới trước khi sử dụng.')

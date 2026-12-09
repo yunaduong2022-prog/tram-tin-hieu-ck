@@ -1,0 +1,50 @@
+name: MIN Research V3.0.5.5
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  research:
+    name: Research publishing, preservation and events validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Syntax and research regression
+        run: |
+          python -m py_compile app.py stock_events_v3055.py research_publish_v3055.py research_pipeline_v3055.py research_sources_v3055.py stock_research_v301.py research_broker_v305.py research_sector_v3051.py research_collect_v3051.py research_collect_v3052.py research_intelligence_v3052.py research_review_v3052.py research_ai_v3052.py research_collect_v3053.py research_quality_v3053.py research_alphastock_v3053.py research_pipeline_v3053.py research_quality_v3054.py research_collect_v3054.py research_pipeline_v3054.py research_dashboard_v3054.py research_approval_v3054.py
+          python -S -X utf8 -m unittest discover -s tests -p 'test_research_v30*.py' -v
+      - name: UI dependencies
+        run: python -m pip install 'streamlit>=1.51,<2' 'pandas>=2,<3' 'plotly>=5.20,<7' 'pypdf>=5,<7'
+      - name: PDF reader validation
+        run: python -m unittest discover -s tests -p 'test_research_v305*.py' -v
+      - name: Research UI smoke test
+        run: |
+          python - <<'PY'
+          from streamlit.testing.v1 import AppTest
+          for code in ('VRE','VHM','NLG','FPT','SSI','MBB','HPG','MWG'):
+              for section in ('Luận điểm & rủi ro','Định giá','Sự kiện & nguồn'):
+                  a=AppTest.from_string(f'''from stock_research_v301 import render
+          from watchlist import GROUPS
+          render({code!r},GROUPS,{{'P/E':'7.1'}},23550,'2026-12-09',section={section!r})''',default_timeout=40).run()
+                  assert not a.exception,(code,section,a.exception)
+                  assert not any('Hồ sơ có lỗi' in w.value for w in a.warning),(code,section,a.warning)
+              print(code,'PASS')
+          PY
+      - name: Upcoming events UI smoke
+        run: |
+          python - <<'PY'
+          from streamlit.testing.v1 import AppTest
+          for code in ('VFS','VRE','FPT'):
+              a=AppTest.from_string(f'from stock_events_v3055 import render; render({code!r})').run()
+              assert not a.exception,(code,a.exception)
+          PY
+      - name: Existing technical dashboard regression
+        run: python tests/research321_engine_smoke.py

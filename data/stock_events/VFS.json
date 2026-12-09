@@ -1,0 +1,33 @@
+{
+  "symbol": "VFS",
+  "events": [
+    {
+      "symbol": "VFS",
+      "kind": "rights",
+      "status": "confirmed",
+      "published": "2026-11-26",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/203131",
+      "reviewed": true,
+      "id": "VFS-20261126-transfer",
+      "start": "2026-12-14",
+      "end": "2026-12-28",
+      "title": "Chuyển nhượng quyền mua",
+      "detail": "Tỷ lệ thực hiện 100:90,8657; giá phát hành 10.000 đồng/cp."
+    },
+    {
+      "symbol": "VFS",
+      "kind": "rights",
+      "status": "confirmed",
+      "published": "2026-11-26",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/203131",
+      "reviewed": true,
+      "id": "VFS-20261126-subscribe",
+      "start": "2026-12-14",
+      "end": "2027-01-05",
+      "title": "Đăng ký và nộp tiền mua cổ phiếu",
+      "detail": "Dành cho cổ đông có quyền mua theo thông báo VSDC."
+    }
+  ]
+}
