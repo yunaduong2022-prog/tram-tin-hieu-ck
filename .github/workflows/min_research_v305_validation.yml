@@ -1,0 +1,42 @@
+name: MIN Research V3.0.5
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  research:
+    name: Broker research and regression validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Syntax and research regression
+        run: |
+          python -m py_compile app.py research_data_v301.py stock_research_v301.py research_broker_v305.py
+          python -S -X utf8 -m unittest discover -s tests -p 'test_research_v30*.py' -v
+      - name: Install UI validation dependencies
+        run: python -m pip install 'streamlit>=1.51,<2' 'pandas>=2,<3' 'plotly>=5.20,<7'
+      - name: Research workspace smoke test
+        run: |
+          python - <<'PY'
+          from streamlit.testing.v1 import AppTest
+          from datetime import date
+          for code in ('VRE','FPT','SSI','MBB','HPG','MWG'):
+              for section in ('Luận điểm & rủi ro','Định giá'):
+                  a=AppTest.from_string(f'''from stock_research_v301 import render
+          render({code!r},{{}},{{'P/E':'7.1'}},23550,{str(date.today())!r},section={section!r})''',default_timeout=40).run()
+                  assert not a.exception,(code,section,a.exception)
+                  assert not any('Hồ sơ có lỗi' in w.value for w in a.warning),(code,section,a.warning)
+                  if section=='Định giá' and code=='VRE':
+                      assert any('Định giá của các CTCK' in m.value for m in a.markdown)
+              print(code,'PASS')
+          PY
+      - name: Existing technical dashboard regression
+        run: python tests/research321_engine_smoke.py

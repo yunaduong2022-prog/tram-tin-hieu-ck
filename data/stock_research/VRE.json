@@ -23,6 +23,27 @@
       "source": "Vincom Retail · công bố KQKD Q3/2026",
       "date": "2026-10-29",
       "reviewed": true
+    },
+    {
+      "source": "Shinhan · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-10-26",
+      "url": "https://shinhansec.com.vn/vi/trung-tam-nghien-cuu/3002/vremua-gia-mt-vnd-33000-323-suc-manh-den-tu-do-phu.html",
+      "reviewed": true,
+      "text": "Shinhan kỳ vọng nhu cầu bán lẻ và hạn chế nguồn cung mặt bằng hỗ trợ mảng cho thuê."
+    },
+    {
+      "source": "Vietcap · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-09-07",
+      "url": "https://www.vietcap.com.vn/trung-tam-phan-tich/vre-mua-34-3-hoat-dong-cho-thue-duy-tri-on-dinh-trong-nua-cuoi-nam-2026-mang-ban-bds-moi-dong-gop-tu-nam-2027-cap-nhat",
+      "reviewed": true,
+      "text": "Vietcap dự kiến doanh thu bán bất động sản đóng góp từ 2027; đây là dự phóng, không phải doanh thu đã ghi nhận."
+    },
+    {
+      "source": "NHSV · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-10-29",
+      "url": "https://nhsv.vn/uploadfile/source/Ph%C3%A2n%20t%C3%ADch%20doanh%20nghi%E1%BB%87p/VRE_2026Q3_NHSV_VN.pdf",
+      "reviewed": true,
+      "text": "NHSV ghi nhận tỷ lệ lấp đầy Q3/2026 đạt 88,8%; nợ ròng/vốn chủ sở hữu 2,4%."
     }
   ],
   "risks": [
@@ -46,6 +67,20 @@
       "source": "Vincom Retail · BCTC hợp nhất Q3/2026",
       "date": "2026-10-29",
       "reviewed": true
+    },
+    {
+      "source": "Vietcap · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-09-07",
+      "url": "https://www.vietcap.com.vn/trung-tam-phan-tich/vre-mua-34-3-hoat-dong-cho-thue-duy-tri-on-dinh-trong-nua-cuoi-nam-2026-mang-ban-bds-moi-dong-gop-tu-nam-2027-cap-nhat",
+      "reviewed": true,
+      "text": "Vietcap cảnh báo tiến độ mở bán shophouse và dự án hợp tác với VIC/VHM có thể chậm hơn giả định."
+    },
+    {
+      "source": "NHSV · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-10-29",
+      "url": "https://nhsv.vn/uploadfile/source/Ph%C3%A2n%20t%C3%ADch%20doanh%20nghi%E1%BB%87p/VRE_2026Q3_NHSV_VN.pdf",
+      "reviewed": true,
+      "text": "NHSV ghi nhận biên NOI Q3 giảm còn 67,7% do chi phí vận hành tăng."
     }
   ],
   "catalysts": [
@@ -57,5 +92,39 @@
       "reviewed": true
     }
   ],
-  "targets": []
+  "targets": [
+    {
+      "source": "Shinhan · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-10-26",
+      "url": "https://shinhansec.com.vn/vi/trung-tam-nghien-cuu/3002/vremua-gia-mt-vnd-33000-323-suc-manh-den-tu-do-phu.html",
+      "reviewed": true,
+      "broker": "Shinhan",
+      "target_vnd": 33000,
+      "rating": "MUA",
+      "method": "NAV",
+      "horizon": ""
+    },
+    {
+      "source": "Vietcap · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-09-07",
+      "url": "https://www.vietcap.com.vn/trung-tam-phan-tich/vre-mua-34-3-hoat-dong-cho-thue-duy-tri-on-dinh-trong-nua-cuoi-nam-2026-mang-ban-bds-moi-dong-gop-tu-nam-2027-cap-nhat",
+      "reviewed": true,
+      "broker": "Vietcap",
+      "target_vnd": 35600,
+      "rating": "MUA",
+      "method": "",
+      "horizon": ""
+    },
+    {
+      "source": "NHSV · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-10-29",
+      "url": "https://nhsv.vn/uploadfile/source/Ph%C3%A2n%20t%C3%ADch%20doanh%20nghi%E1%BB%87p/VRE_2026Q3_NHSV_VN.pdf",
+      "reviewed": true,
+      "broker": "NHSV",
+      "target_vnd": 29600,
+      "rating": "MUA",
+      "method": "SOTP",
+      "horizon": "1 năm"
+    }
+  ]
 }

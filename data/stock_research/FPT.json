@@ -1,0 +1,61 @@
+{
+  "symbol": "FPT",
+  "profile": [],
+  "thesis": [
+    {
+      "source": "Vietcap · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-11-26",
+      "url": "https://www.vietcap.com.vn/trung-tam-phan-tich/fpt-mua-47-6-tang-truong-cham-lai-nhung-dinh-gia-cung-co-khuyen-nghi-mua-cap-nhat",
+      "reviewed": true,
+      "text": "Vietcap dự phóng LNST thuộc cổ đông mẹ năm 2027 tăng 11%; kỳ vọng định giá phản ánh một phần tăng trưởng chậm lại."
+    },
+    {
+      "source": "DSC · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-11-05",
+      "url": "https://www.dsc.com.vn/bao-cao-phan-tich/fpt-capnhat26q3",
+      "reviewed": true,
+      "text": "DSC ghi nhận LNTT 9 tháng 2026 đạt 8.770 tỷ đồng, tăng 17% so cùng kỳ."
+    }
+  ],
+  "risks": [
+    {
+      "source": "Vietcap · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-11-26",
+      "url": "https://www.vietcap.com.vn/trung-tam-phan-tich/fpt-mua-47-6-tang-truong-cham-lai-nhung-dinh-gia-cung-co-khuyen-nghi-mua-cap-nhat",
+      "reviewed": true,
+      "text": "Chuyển đổi AI, cạnh tranh tại thị trường quốc tế và áp lực giáo dục có thể làm chậm tăng trưởng; Vietcap đã giảm dự báo lợi nhuận trung hạn."
+    },
+    {
+      "source": "DSC · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-11-05",
+      "url": "https://www.dsc.com.vn/bao-cao-phan-tich/fpt-capnhat26q3",
+      "reviewed": true,
+      "text": "Theo DSC, doanh thu và hợp đồng ký mới ở thị trường nước ngoài là biến số cần theo dõi."
+    }
+  ],
+  "targets": [
+    {
+      "source": "Vietcap · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-11-26",
+      "url": "https://www.vietcap.com.vn/trung-tam-phan-tich/fpt-mua-47-6-tang-truong-cham-lai-nhung-dinh-gia-cung-co-khuyen-nghi-mua-cap-nhat",
+      "reviewed": true,
+      "broker": "Vietcap",
+      "target_vnd": 64400,
+      "rating": "MUA",
+      "method": "",
+      "horizon": ""
+    },
+    {
+      "source": "DSC · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-11-05",
+      "url": "https://www.dsc.com.vn/bao-cao-phan-tich/fpt-capnhat26q3",
+      "reviewed": true,
+      "broker": "DSC",
+      "target_vnd": 55180,
+      "rating": "THEO DÕI",
+      "method": "",
+      "horizon": ""
+    }
+  ],
+  "catalysts": []
+}

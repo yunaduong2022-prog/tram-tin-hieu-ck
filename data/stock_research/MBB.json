@@ -1,0 +1,36 @@
+{
+  "symbol": "MBB",
+  "profile": [],
+  "thesis": [
+    {
+      "source": "Vietcap · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-11-23",
+      "url": "https://www.vietcap.com.vn/en/research-center/mbb-buy-57-5-sustaining-top-tier-roe-despite-rising-risk-costs-update",
+      "reviewed": true,
+      "text": "Vietcap dự phóng ROE năm 2027 ở mức 20,1%; kỳ vọng lợi thế sinh lời so với nhóm ngân hàng so sánh."
+    }
+  ],
+  "risks": [
+    {
+      "source": "Vietcap · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-11-23",
+      "url": "https://www.vietcap.com.vn/en/research-center/mbb-buy-57-5-sustaining-top-tier-roe-despite-rising-risk-costs-update",
+      "reviewed": true,
+      "text": "Rủi ro chi phí tín dụng và phục hồi thu nhập ngoài lãi yếu hơn giả định; mô hình dự báo có tính pha loãng khoảng 2% từ phát hành riêng lẻ."
+    }
+  ],
+  "targets": [
+    {
+      "source": "Vietcap · Báo cáo phân tích doanh nghiệp",
+      "date": "2026-11-23",
+      "url": "https://www.vietcap.com.vn/en/research-center/mbb-buy-57-5-sustaining-top-tier-roe-despite-rising-risk-costs-update",
+      "reviewed": true,
+      "broker": "Vietcap",
+      "target_vnd": 28000,
+      "rating": "MUA",
+      "method": "",
+      "horizon": "Cuối 2027"
+    }
+  ],
+  "catalysts": []
+}

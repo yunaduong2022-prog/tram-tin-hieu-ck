@@ -43,7 +43,7 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
     """Only active section reads its data. No OHLCV, no writes, no calls to vendor."""
     code=R.symbol(code)
     st.markdown('### Hồ sơ nghiên cứu doanh nghiệp')
-    st.caption('Stock Research Intelligence · V3.0.2.1 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
+    st.caption('Stock Research Intelligence · V3.0.5 · dữ liệu lưu sẵn, chỉ đọc mã đang xem')
     p=R.profile(code)
     label,_=R.peer_group(code,groups)
     st.markdown(f'**{code} · {p["name"]}**')
@@ -98,13 +98,8 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
         render_quarterly(code)
     elif section=='Luận điểm & rủi ro':
         notes=load_evidence(code)
-        a,b=st.columns(2)
-        with a:
-            st.markdown('**Luận điểm đầu tư đã duyệt nguồn**')
-            evidence(notes['thesis'],'Chưa có luận điểm riêng đã duyệt nguồn.')
-        with b:
-            st.markdown('**Rủi ro doanh nghiệp đã duyệt nguồn**')
-            evidence(notes['risks'],'Chưa có đánh giá rủi ro riêng đã duyệt nguồn.')
+        from research_broker_v305 import render_evidence
+        render_evidence(notes)
         st.markdown('**Động lực và yếu tố theo dõi có sẵn trong kho**')
         d=R.drivers(code,groups)
         if not d: st.caption('Chưa có nội dung phù hợp với nhóm nghiên cứu này.')
@@ -123,6 +118,8 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
             cols=st.columns(4)
             for c,k in zip(cols,('P/E','P/B','ROE','Vốn hóa')):
                 c.metric(k,R.clean(meta.get(k)) or '—')
+        from research_broker_v305 import render_targets
+        render_targets(load_evidence(code)['targets'],eod_price_vnd,eod_date)
         with st.container(border=True):
             st.markdown('**Lịch sử định giá trong kho**')
             hist=R.history(code)
@@ -138,18 +135,6 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
                 st.dataframe(d.reset_index(),hide_index=True,use_container_width=True)
                 st.caption(f'fundamentals_history.csv · {len(hist)} ngày chụp; không gọi đây là lịch sử 3 năm nếu kho chưa đủ.')
             else: st.caption('Chưa có lịch sử định giá.')
-        with st.container(border=True):
-            st.markdown('**Giá mục tiêu các CTCK**')
-            notes=load_evidence(code)
-            c=R.consensus(notes['targets'],eod_price_vnd)
-            if c['rows']:
-                metrics({'Giá mục tiêu trung vị (đ)':c['median'],'Thấp nhất (đ)':c['min'],'Cao nhất (đ)':c['max'],'Số CTCK':len(c['rows'])})
-                if c['upside'] is not None: st.caption(f"Chênh lệch với giá EOD {eod_date or 'chưa rõ ngày'} ({fmt(eod_price_vnd)} đ): {c['upside']:+.1f}%")
-                for r in c['rows']:
-                    st.text(f"{r['broker']} · {fmt(r['target_vnd'])} đ · {r['rating']} · {r['date']}")
-                    st.link_button(r['source'],r['url'])
-            else: st.info('Chưa có báo cáo giá mục tiêu đã duyệt nguồn trong 180 ngày gần nhất.')
-            st.caption('Một báo cáo gần nhất/CTCK trong 180 ngày; không phải định giá nội bộ hay khuyến nghị của MIN Trading.')
     elif section=='So sánh ngành':
         label,stamp,ps=R.peers(code,groups)
         st.markdown('**'+label+'**')
