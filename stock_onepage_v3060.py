@@ -4,12 +4,12 @@ from datetime import date, datetime, timedelta, timezone
 import re
 import research_data_v301 as R
 
-HEADINGS={'luận điểm đầu tư':'thesis','rủi ro':'risks','nguồn tham khảo':'sources','cập nhật':'updated'}
+HEADINGS={'tổng quan doanh nghiệp':'profile','luận điểm đầu tư':'thesis','rủi ro':'risks','nguồn tham khảo':'sources','cập nhật':'updated'}
 
 def manual_notes(code,root=R.ROOT):
     code=R.symbol(code)
     path=Path(root)/'stock_manual_notes'/f'{code}.md'
-    out=dict(thesis='',risks='',sources='',updated='')
+    out=dict(thesis='',risks='',sources='',updated='',profile='')
     if not path.is_file(): return out
     if path.stat().st_size>64000: raise ValueError('manual note too large')
     chunks={k:[] for k in out}; key='thesis'
@@ -76,7 +76,13 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     from research_context_v30551 import today,public_context
     from client_presentation_v30553 import download,public_allowed
     from research_ui_v30552 import forecast_rows
+    from stock_financial_history_v3063 import quarters as export_quarters, valuations as export_valuations, show_quarters, show_valuations, manual_targets
     code=R.symbol(code);asof=today();p=R.profile(code,root);meta=meta or {}
+    try:
+        shared=livestream_note(code,root)
+        manual=manual_notes(code,root) if not shared else sections(shared)
+    except (ValueError,OSError,UnicodeError):
+        shared='';manual={k:'' for k in ('thesis','risks','sources','updated','profile')};st.warning('Chưa đọc được bản nhận định.')
     group,_=R.peer_group(code,groups)
     st.divider()
     overview_col, business_col = st.columns([1, 1.4])
@@ -91,16 +97,28 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         try: notes,_=saved_notes(code,root)
         except (OSError,ValueError,TypeError,KeyError):notes={}
         # Only approved company-profile descriptions, not automatic thesis/risk narratives.
-        for item in notes.get('profile',[]):
-            st.markdown(item['text']);st.caption(item['source']+' · '+item['date'])
-        if not notes.get('profile'):st.caption('Chưa có mô tả mô hình kinh doanh đã cập nhật.')
+        if manual.get('profile'):
+            st.markdown(compact_markdown(manual['profile']))
+            st.caption('Tổng quan do tác giả MIN Trading cập nhật.')
+        else:
+            for item in notes.get('profile',[]):
+                st.markdown(item['text']);st.caption(item['source']+' · '+item['date'])
+            if not notes.get('profile'):st.caption('Chưa có mô tả mô hình kinh doanh đã cập nhật.')
         website=R.source_url(info.get('Website'))
         if website:st.markdown('[Website doanh nghiệp]('+website+')')
     with business_col:
         st.subheader('02 · Kết quả kinh doanh')
         try: quarters=quarterly(code,root,asof)
         except (ValueError,OSError,TypeError,KeyError):quarters=[]
-        if quarters:
+        imported=export_quarters(code,root,asof)
+        if imported:
+            show_quarters(st,imported,asof,'export_quarters_'+code)
+            if quarters:
+                with st.expander('BCTC gốc đã đối chiếu · nguồn riêng'):
+                    st.caption('Giữ nguyên dữ liệu đã đối chiếu; không ghép hoặc ghi đè lên chuỗi Vietcap.')
+                    st.dataframe([{'Quý':r['period'],'Doanh thu (tỷ)':r['revenue_vnd']/1e9 if r['revenue_vnd'] is not None else None,'LNST mẹ (tỷ)':r['parent_profit_vnd']/1e9 if r['parent_profit_vnd'] is not None else None} for r in quarters],hide_index=True,use_container_width=True)
+                    st.markdown('Nguồn: '+' · '.join(f"[{r['period']} · {r['source']}]({r['url']})" for r in quarters))
+        elif quarters:
             with st.container(border=True):
                 for col,k,label in zip(st.columns(2),('revenue_vnd','parent_profit_vnd'),('Doanh thu thuần (tỷ đồng)','LNST công ty mẹ (tỷ đồng)')):
                     series=[(r['period'],r[k]/1e9) for r in quarters if r[k] is not None]
@@ -135,13 +153,8 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
                 data=list(b['values'].items())
                 st.html(facts_html([(k,fmt(v)) for k,v in data]))
                 st.caption('Nguồn: '+(b['source'] or 'Dữ liệu tài chính MIN Trading')+(' · '+b['updated'] if b['updated'] else '')+(' · '+b['caution'] if b['caution'] else ''))
-        if not blocks and not growth and not quarters:st.caption('Chưa có số liệu tài chính phù hợp cho mã này.')
+        if not blocks and not growth and not quarters and not imported:st.caption('Chưa có số liệu tài chính phù hợp cho mã này.')
     st.subheader('03 · Luận điểm đầu tư & rủi ro')
-    try:
-        shared=livestream_note(code,root)
-        manual=manual_notes(code,root) if not shared else sections(shared)
-    except (ValueError,OSError,UnicodeError):
-        shared='';manual={k:'' for k in ('thesis','risks','sources','updated')};st.warning('Chưa đọc được bản nhận định.')
     if manual['updated']:st.caption('Cập nhật nhận định: '+manual['updated'])
     with st.container(border=True):
         st.markdown('**Luận điểm đầu tư**')
@@ -175,6 +188,17 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         st.caption('Báo cáo đã đối chiếu trong 180 ngày · giá EOD '+str(day or 'chưa có')+' · không phải giá mục tiêu của MIN Trading.')
         st.markdown('Nguồn: '+' · '.join(f"[{t['broker']} ({t['date']})]({t['url']})" for t in s['rows']))
     else:st.caption('Chưa có giá mục tiêu CTCK được đối chiếu trong 180 ngày gần nhất.')
+    try:
+        mt=snapshot(manual_targets(code,root,asof),price,day,asof)
+    except (OSError,ValueError,TypeError,KeyError):mt={'rows':[]}
+    if mt['rows']:
+        with st.container(border=True):
+            st.markdown('**Giá mục tiêu CTCK · MIN Trading nhập thủ công**')
+            st.dataframe([{'CTCK':t['broker'],'Ngày':t['date'],'Khuyến nghị':t['rating'],'Giá mục tiêu (đ)':fmt(t['target_vnd']),'So với EOD':pct(t['gap'])} for t in mt['rows']],hide_index=True,use_container_width=True)
+            st.caption('Dữ liệu tác giả nhập, chưa được hệ thống đối chiếu độc lập; không gộp với mẫu báo cáo đã đối chiếu.')
+            st.markdown('Nguồn: '+' · '.join(f"[{t['broker']} ({t['date']})]({t['url']})" for t in mt['rows']))
+    vh=export_valuations(code,root,asof)
+    if vh:show_valuations(st,vh,'valuation_export_'+code)
     hist=R.history(code,root)
     if hist:
         with st.expander('Lịch sử định giá', expanded=False):

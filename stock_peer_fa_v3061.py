@@ -145,14 +145,5 @@ def render(code,groups,root=R.ROOT,frames_d=None,asof=None):
     # Scoring policy may use business-model-specific thresholds within a sector.
     if name in ('bds_fa','steel_fa','oil_fa','fertilizer_fa','retail_fa','port_fa','shipping_fa'):
         st.caption('Các mô hình kinh doanh trong cùng ngành có thể khác nhau; điểm theo ngưỡng của từng bộ FA, không phải khuyến nghị mua/bán.')
-    a,b=records(results,m.WEIGHTS,labels,code)
-    def table(rows):
-        df=pd.DataFrame(rows)
-        # Only highlight the selected ticker, not a score-based buy/sell suggestion.
-        sty=df.style.apply(lambda row:['background-color: rgba(39,158,133,.17)' if row['Mã']==code else '' for _ in row],axis=1).format(precision=2,na_rep='—')
-        st.dataframe(sty,hide_index=True,use_container_width=True)
-    table(a)
-    with st.expander('Điểm từng tiêu chí FA (theo trọng số ngành)'):
-        table(b)
-        st.caption('Điểm lấy trực tiếp từ engine hiện có; ô trống là thiếu dữ liệu, không phải 0. Điểm tổng không tính lại.')
-    st.caption(f'{len(results)}/{len(universe)} mã cùng cơ sở so sánh. Các mã không đạt điều kiện hoặc khác mốc định giá không được ghép vào bảng.')
+    from stock_peer_ui_v3063 import render_tables
+    render_tables(st,results,m.WEIGHTS,labels,code,name,universe,records)

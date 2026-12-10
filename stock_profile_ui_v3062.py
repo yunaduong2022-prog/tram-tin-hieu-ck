@@ -9,8 +9,8 @@ def sections(raw):
     """Never generate new claims. Explicit script headings end legacy public text.
     Put public sections before the script; never resume inside the script.
     """
-    out={k:[] for k in ('thesis','risks','sources','updated')}; key='thesis'
-    public={'luận điểm đầu tư':'thesis','luận điểm & động lực tăng trưởng':'thesis','rủi ro':'risks','rủi ro đầu tư':'risks','rủi ro cần theo dõi':'risks','nguồn tham khảo':'sources','cập nhật':'updated'}
+    out={k:[] for k in ('thesis','risks','sources','updated','profile')}; key='thesis'
+    public={'tổng quan doanh nghiệp':'profile','doanh nghiệp & vị thế':'profile','luận điểm đầu tư':'thesis','luận điểm & động lực tăng trưởng':'thesis','rủi ro':'risks','rủi ro đầu tư':'risks','rủi ro cần theo dõi':'risks','nguồn tham khảo':'sources','cập nhật':'updated'}
     for line in raw.splitlines():
         h=heading(line)
         is_heading=bool(re.match(r'^\s*#{1,6}\s+',line)) or line.strip().startswith('**') or h in public
