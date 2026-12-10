@@ -64,28 +64,34 @@ def manual_targets(code,root=R.ROOT,asof=None):
         out.append(dict(broker=broker,date=d.isoformat(),target_vnd=target,rating=R.clean(r.get('rating')),source='MIN Trading nhập thủ công',url=url))
     return out
 
-def show_quarters(st,rows,asof,key):
+def show_quarters(st,rows,asof,key,selection="8 quý"):
     import plotly.graph_objects as go
     from stock_onepage_v3060 import fmt
-    periods=window(asof);by={r['period']:r for r in rows}
+    from stock_research_dashboard_v3064 import annual_rows
+    annual=selection=='Theo năm'
+    if annual:
+        rows=annual_rows(rows,asof);periods=[r['period'] for r in rows]
+    else:
+        periods=window(asof,{'4 quý':4,'8 quý':8,'12 quý':12}[selection]);rows=[r for r in rows if r['period'] in periods]
+    by={r['period']:r for r in rows}
     with st.container(border=True):
         for col,k,label,color in zip(st.columns(2),('revenue_vnd','parent_profit_vnd'),('Doanh thu thuần (tỷ)','LNST công ty mẹ (tỷ)'),('#7396c2','#299e85')):
             values=[by.get(p,{}).get(k) for p in periods];values=[v/1e9 if v is not None else None for v in values]
             with col:
                 st.markdown('**'+label+'**')
                 if any(v is not None for v in values):
-                    fig=go.Figure(go.Bar(x=periods,y=values,marker_color=[('#c36c70' if v is not None and v<0 else color) for v in values],text=[fmt(v) if v is not None else '' for v in values],textposition='auto'))
-                    fig.update_layout(height=205,margin=dict(l=5,r=5,t=8,b=5),showlegend=False,xaxis=dict(type='category',categoryorder='array',categoryarray=periods,tickangle=-40),yaxis=dict(zeroline=True))
+                    fig=go.Figure(go.Bar(x=periods,y=values,marker_color=[('#c36c70' if v is not None and v<0 else color) for v in values],text=[fmt(v) if v is not None else '' for v in values],textposition='outside',cliponaxis=False))
+                    fig.update_layout(height=255,margin=dict(l=8,r=8,t=25,b=15),showlegend=False,xaxis=dict(type='category',categoryorder='array',categoryarray=periods,tickangle=-40),yaxis=dict(zeroline=True))
                     st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key=key+'_'+k)
                 else:st.caption('Chưa có dữ liệu.')
         n=sum(r.get('revenue_vnd') is not None and r.get('parent_profit_vnd') is not None for r in rows)
-        st.caption(f'{n}/8 quý đủ hai chỉ tiêu · Vietcap (isa3, isa22) · quý riêng · VND quy đổi tỷ đồng. Theo tệp xuất người dùng cung cấp; chưa đối chiếu phạm vi hợp nhất với BCTC gốc. Ô thiếu để trống.')
+        st.caption(f'{n}/{len(periods)} '+('năm' if annual else 'quý')+' đủ hai chỉ tiêu · Vietcap (isa3, isa22) · '+('tổng 4 quý riêng' if annual else 'quý riêng')+' · VND quy đổi tỷ đồng. Theo tệp xuất người dùng cung cấp; chưa đối chiếu phạm vi hợp nhất với BCTC gốc. Ô thiếu để trống.')
         with st.expander('Số liệu và ngày công bố theo tệp'):
-            st.dataframe([{'Quý':r['period'],'Ngày công bố':r['published'],'Doanh thu (tỷ)':r['revenue_vnd']/1e9 if r['revenue_vnd'] is not None else None,'LNST mẹ (tỷ)':r['parent_profit_vnd']/1e9 if r['parent_profit_vnd'] is not None else None} for r in rows],hide_index=True,use_container_width=True)
+            st.dataframe([{'Quý':r['period'],'Ngày công bố':r.get('published','Tổng 4 quý'),'Doanh thu (tỷ)':r['revenue_vnd']/1e9 if r['revenue_vnd'] is not None else None,'LNST mẹ (tỷ)':r['parent_profit_vnd']/1e9 if r['parent_profit_vnd'] is not None else None} for r in rows],hide_index=True,use_container_width=True)
 
-def show_valuations(st,rows,key):
+def show_valuations(st,rows,key,expanded=False):
     import plotly.graph_objects as go
-    with st.expander('P/E, P/B theo kỳ báo cáo · Vietcap & SSI',expanded=False):
+    with st.expander('P/E, P/B theo kỳ báo cáo · Vietcap & SSI',expanded=expanded):
         for col,ratio in zip(st.columns(2),('pe','pb')):
             with col:
                 fig=go.Figure()
