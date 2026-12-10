@@ -89,11 +89,11 @@ def render_thesis(st,code,manual,root,asof,latest_metrics=None):
             st.html(facts_html([('Theo tác giả · '+str(i+1),v) for i,(v,_) in enumerate(hi)]))
             with st.expander('Ngữ cảnh các số liệu · chưa xác minh độc lập'):
                 for v,s in hi:st.markdown('**'+v+'**');st.text(s)
-        left,right=st.columns([1.5,1])
+        left,right=st.columns([1.65,1])
         with left:
-            st.markdown('**Các ý phân tích · trích nguyên văn**')
-            for i,s in enumerate(items[1:5],1):quote_card(st,f'{i:02d} · Ý PHÂN TÍCH',s,'#54bf99')
-            if len(items)==1:st.caption('Chưa có ý bổ sung trong nhận định.')
+            with st.container(border=True):
+                st.markdown('**Luận điểm đầu tư đầy đủ · nguyên văn tác giả**')
+                st.markdown(compact_markdown(thesis))
         with right:
             st.markdown('**Rủi ro cần theo dõi**')
             if risks:quote_card(st,'RỦI RO · THEO TÁC GIẢ',plain(risks),'#e27d86')
@@ -110,10 +110,6 @@ def render_thesis(st,code,manual,root,asof,latest_metrics=None):
         st.caption('Theo tệp Vietcap, chưa đối chiếu BCTC gốc; không dùng thay lời nhận định.')
         warning=note_review(thesis,latest_metrics)
         if warning:st.warning(warning)
-    if thesis or risks:
-        with st.expander('Đọc toàn bộ luận điểm đầu tư & rủi ro'):
-            if thesis:st.markdown(compact_markdown(thesis))
-            if risks:st.markdown('**Rủi ro**');st.markdown(compact_markdown(risks))
     if manual.get('sources'):st.markdown('Nguồn tham khảo: '+manual['sources'])
     history=archive_notes(code,root,asof)
     with st.expander('Lịch sử luận điểm'):

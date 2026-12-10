@@ -35,7 +35,7 @@ jobs:
           render({code!r},GROUPS,{{}},None,None,'')''',default_timeout=120).run()
               assert not a.exception,(code,a.exception)
               assert len(a.subheader)==6,(code,a.subheader)
-              assert [x.label for x in a.tabs][:6]==['Tổng quan','Tài chính','Luận điểm','Định giá','Dòng tiền','So sánh ngành'],code
+              assert not a.tabs, (code,a.tabs)
               if code=='IDC':
                   assert any('8/8 quý đủ hai chỉ tiêu' in x.value for x in a.caption)
                   for value,expected in [('4 quý','4/4 quý'),('12 quý','/12 quý'),('Theo năm','/5 năm'),('8 quý','8/8 quý')]:

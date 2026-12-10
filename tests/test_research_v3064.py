@@ -43,5 +43,5 @@ class Dashboard(unittest.TestCase):
             from client_presentation_v30553 import png
             self.assertTrue(png(x).startswith(b'\x89PNG'))
     def test_layout(self):
-        src=(ROOT/'stock_onepage_v3060.py').read_text();ast.parse(src);self.assertIn('st.tabs(["Tổng quan", "Tài chính", "Luận điểm"',src);self.assertIn('render_peers(code,groups,root,frames_d,asof_prices)',src)
+        src=(ROOT/'stock_onepage_v3060.py').read_text();ast.parse(src);self.assertNotIn('st.tabs(',src);self.assertIn('render_peers(code,groups,root,frames_d,asof_prices)',src)
 if __name__=='__main__':unittest.main()

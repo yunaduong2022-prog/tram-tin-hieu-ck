@@ -4655,9 +4655,10 @@ def page_stock():
                 from dnse_online_private import render as _dnse
                 _dnse(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
         try:
-            _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date)
+            _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date, events=_upcoming_events_below_chart)
         except (OSError, ValueError, TypeError, KeyError, ImportError) as _err:
             st.warning("Chưa thể hiển thị đầy đủ hồ sơ doanh nghiệp. Biểu đồ và phân tích kỹ thuật vẫn được giữ nguyên.")
+            _upcoming_events_below_chart()
 
     tf = c2.selectbox("Khung thời gian", ["1H", "D", "W", "M"], index=1, format_func=TF_LABEL.get, key="min302_tf")
     # MIN_VIP_SCORE_BRIDGE_CHART_LIVE_20261124
@@ -4746,7 +4747,6 @@ def page_stock():
                 range_bar_ui(tf, len(_g), ns="dnse_")
                 CH.inject()
                 DT.inject(code, tf)
-        _upcoming_events_below_chart()
         _stock_score_panel_below_chart()
         with st.expander("Phân tích kỹ thuật EOD · DNSE 1H", expanded=False):
             # Stock chart uses raw DNSE candles, while the cards below use confirmed EOD.
@@ -4896,7 +4896,6 @@ def page_stock():
                 val = pd.to_numeric(hourly_g[key].iat[-1], errors='coerce')
                 st.caption(f"{label}: {val:.2f}" if pd.notna(val) else f"{label}: chưa đủ dữ liệu")
             st.caption('P/E, P/B, ROE và vốn hóa (nếu có) lấy từ hồ sơ EOD; giá/MA/RSI/MACD ở biểu đồ từ VCI 1H.')
-        _upcoming_events_below_chart()
         _stock_score_panel_below_chart()
         _company_profile_below_chart()
         return
@@ -4937,7 +4936,6 @@ def page_stock():
         fig = make_chart({"g": g, "enough": False}, code, tf, safe_layers,
                          None if mobile else metric, mobile=mobile, bars=min(len(g), BARS_SHOWN[tf]))
         st.plotly_chart(fig, config={"displayModeBar": True}, **_STRETCH)
-        _upcoming_events_below_chart()
         _stock_score_panel_below_chart()
         _company_profile_below_chart()
         return
@@ -4994,7 +4992,6 @@ def page_stock():
         st.markdown(SC.forecast_zones(a, _last.get("Giá đóng cửa"), E.TF_NAME[tf]), unsafe_allow_html=True)
         st.markdown(SC.overview(a, _bt_stats, WYK.label, MAV.trend_state(_daily_last, "Ngắn hạn"),
                                 _last.get("RSI"), E.TF_NAME[tf]), unsafe_allow_html=True)
-    _upcoming_events_below_chart()
     with st.expander("Phân tích kỹ thuật chi tiết & Backtest", expanded=(st.session_state.get("rt_focus") or {}).get("id") == "wyckoff-detail"):
         if (st.session_state.get("rt_focus") or {}).get("id") == "wyckoff-detail":
             st.session_state["min302_technical_detail"] = "Wyckoff & vùng giá"
