@@ -34,6 +34,10 @@ def row_html(r):
 def render_rows(rows,predicted,code=None):
     import streamlit as st
     entries=merge_rows(rows,predicted)
+    if not entries:
+        st.caption('90 ngày tới · Chưa có lịch sự kiện được xác nhận; doanh nghiệp có thể công bố thêm.')
+        st.session_state.pop('min_client_png_events',None)
+        return
     st.caption(f'90 ngày tới · {len(entries)} sự kiện · giờ Việt Nam')
     if entries:st.markdown(''.join(row_html(r) for r in entries[:3]),unsafe_allow_html=True)
     else:st.caption('Chưa có lịch sự kiện được xác nhận; doanh nghiệp có thể công bố thêm.')

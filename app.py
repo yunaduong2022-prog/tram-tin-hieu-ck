@@ -4981,8 +4981,6 @@ def page_stock():
             CH.inject()                # đường gióng dọc/ngang + nhãn Thứ, Ngày Tháng Năm và nhãn giá khi rê chuột
             DT.inject(code, tf)        # thanh công cụ vẽ kiểu TradingView (đường, mũi tên, hình, đo giá/ngày, chữ...), lưu theo mã + khung
 
-        _upcoming_events_below_chart()
-
     # MIN_RESEARCH_V3021: reuse existing computed frames; presentation only.
     _conc = E.mtf_conclusion(A)
     _bt_stats = E.backtest_stats(a["trades"], a["n"], include_short)
@@ -4996,46 +4994,48 @@ def page_stock():
         st.markdown(SC.forecast_zones(a, _last.get("Giá đóng cửa"), E.TF_NAME[tf]), unsafe_allow_html=True)
         st.markdown(SC.overview(a, _bt_stats, WYK.label, MAV.trend_state(_daily_last, "Ngắn hạn"),
                                 _last.get("RSI"), E.TF_NAME[tf]), unsafe_allow_html=True)
-    if (st.session_state.get("rt_focus") or {}).get("id") == "wyckoff-detail":
-        st.session_state["min302_technical_detail"] = "Wyckoff & vùng giá"
-    _detail = st.radio("Phân tích kỹ thuật chi tiết", ["Trạng thái & dự báo", "Backtest", "RSI", "Wyckoff & vùng giá", "Tín hiệu"],
-                       horizontal=True, key="min302_technical_detail")
-    if _detail == "Trạng thái & dự báo":
-        _left, _right = st.columns(2)
-        with _left:
-            with st.expander("Kết luận đa khung · cấu trúc MA & quy tắc", expanded=False):
-                st.markdown(mtf_card(_conc, A, code, info["Giá"], d_chg).replace('id="mtf-conclusion"', 'id="mtf-conclusion-full"'), unsafe_allow_html=True)
-            try:
-                st.markdown(setup_card(A["D"]["g"]), unsafe_allow_html=True)
-            except Exception as _e:        # thẻ phụ không được làm hỏng cả trang
-                st.caption(f"Không tính được phân loại trạng thái: {_e}")
-        with _right:
+    _upcoming_events_below_chart()
+    with st.expander("Phân tích kỹ thuật chi tiết & Backtest", expanded=(st.session_state.get("rt_focus") or {}).get("id") == "wyckoff-detail"):
+        if (st.session_state.get("rt_focus") or {}).get("id") == "wyckoff-detail":
+            st.session_state["min302_technical_detail"] = "Wyckoff & vùng giá"
+        _detail = st.radio("Phân tích kỹ thuật chi tiết", ["Trạng thái & dự báo", "Backtest", "RSI", "Wyckoff & vùng giá", "Tín hiệu"],
+                           horizontal=True, key="min302_technical_detail")
+        if _detail == "Trạng thái & dự báo":
+            _left, _right = st.columns(2)
+            with _left:
+                with st.expander("Kết luận đa khung · cấu trúc MA & quy tắc", expanded=False):
+                    st.markdown(mtf_card(_conc, A, code, info["Giá"], d_chg).replace('id="mtf-conclusion"', 'id="mtf-conclusion-full"'), unsafe_allow_html=True)
+                try:
+                    st.markdown(setup_card(A["D"]["g"]), unsafe_allow_html=True)
+                except Exception as _e:        # thẻ phụ không được làm hỏng cả trang
+                    st.caption(f"Không tính được phân loại trạng thái: {_e}")
+            with _right:
+                if a["enough"]:
+                    st.markdown(forecast_card(a, tf, compact=True), unsafe_allow_html=True)
+        elif _detail == "Backtest":
+            st.markdown(backtest_card(a, tf, code, include_short, compact=True, stats=_bt_stats), unsafe_allow_html=True)
+        elif _detail == "RSI":
+            st.markdown(rsi_card(a, tf, code, compact=True), unsafe_allow_html=True)
+        elif _detail == "Wyckoff & vùng giá":
             if a["enough"]:
-                st.markdown(forecast_card(a, tf, compact=True), unsafe_allow_html=True)
-    elif _detail == "Backtest":
-        st.markdown(backtest_card(a, tf, code, include_short, compact=True, stats=_bt_stats), unsafe_allow_html=True)
-    elif _detail == "RSI":
-        st.markdown(rsi_card(a, tf, code, compact=True), unsafe_allow_html=True)
-    elif _detail == "Wyckoff & vùng giá":
-        if a["enough"]:
-            _left, _right = st.columns([1.5, 1])
-            _left.markdown(wyckoff_card(a, compact=True), unsafe_allow_html=True)
-            _right.markdown(zones_card(a), unsafe_allow_html=True)
-        else:
-            st.caption("Chưa đủ nến cho Wyckoff và vùng giá.")
-    else:
-        st.markdown(signals_card(a, include_short), unsafe_allow_html=True)
-        with st.expander("📋 Thẻ lý do Wyckoff · Volume (khung Ngày)"):
-            if info["Tín hiệu"] != "WAIT":
-                st.markdown(f'<div class="ticket-buy"><b>{info["Tín hiệu"]}</b> · Điểm {info["Điểm số"]}/6.0<br>'
-                            f'📍 Entry: {fp(info["Entry"])} · 🛑 Stoploss: {fp(info["Stoploss"])} · '
-                            f'🎯 TakeProfit: {fp(info["TakeProfit"])}</div>', unsafe_allow_html=True)
+                _left, _right = st.columns([1.5, 1])
+                _left.markdown(wyckoff_card(a, compact=True), unsafe_allow_html=True)
+                _right.markdown(zones_card(a), unsafe_allow_html=True)
             else:
-                st.warning("ĐỨNG NGOÀI (WAIT) – chưa đủ điểm đồng thuận")
-            for cat, pts, txt in info["reasons"] or []:
-                st.write(f"• **{cat} (+{pts}đ):** {txt}")
-            if not info["reasons"]:
-                st.write("Chưa có chỉ báo nào đóng góp điểm.")
+                st.caption("Chưa đủ nến cho Wyckoff và vùng giá.")
+        else:
+            st.markdown(signals_card(a, include_short), unsafe_allow_html=True)
+            with st.expander("📋 Thẻ lý do Wyckoff · Volume (khung Ngày)"):
+                if info["Tín hiệu"] != "WAIT":
+                    st.markdown(f'<div class="ticket-buy"><b>{info["Tín hiệu"]}</b> · Điểm {info["Điểm số"]}/6.0<br>'
+                                f'📍 Entry: {fp(info["Entry"])} · 🛑 Stoploss: {fp(info["Stoploss"])} · '
+                                f'🎯 TakeProfit: {fp(info["TakeProfit"])}</div>', unsafe_allow_html=True)
+                else:
+                    st.warning("ĐỨNG NGOÀI (WAIT) – chưa đủ điểm đồng thuận")
+                for cat, pts, txt in info["reasons"] or []:
+                    st.write(f"• **{cat} (+{pts}đ):** {txt}")
+                if not info["reasons"]:
+                    st.write("Chưa có chỉ báo nào đóng góp điểm.")
 
     _company_profile_below_chart()
     _rt_focus_scroll()
