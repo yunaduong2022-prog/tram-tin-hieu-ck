@@ -1,0 +1,19 @@
+{
+  "source_file": "financials-industry_2000-2026 (6).zip",
+  "archive_sha256": "996ac907e590cf6553580dd1100ff17ade10d220b2153894cad484de85592caf",
+  "source": "Vietcap; SSI bổ sung lịch sử chỉ số theo README",
+  "unit": "VND",
+  "scope": "Theo tệp xuất; chưa xác minh phạm vi hợp nhất từ BCTC gốc",
+  "files": {
+    "quarterly.csv": {
+      "rows": 5870,
+      "symbols": 117,
+      "source_sha256": "d2a7ebfec89c46559e50b068e73f22ef67768aa67b5cc6ffcdd9f8c403706c02"
+    },
+    "valuation.csv": {
+      "rows": 5725,
+      "symbols": 131,
+      "source_sha256": "1424110086267a1afdad87a854a0ed3289f0fdc50a0ec0d897ef9c0a1a9d2d4f"
+    }
+  }
+}
