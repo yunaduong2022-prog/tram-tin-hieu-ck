@@ -1,0 +1,83 @@
+name: MIN Research Search and AI Analyst
+on:
+  workflow_dispatch:
+    inputs:
+      symbols:
+        description: 'Comma-separated tickers; empty = automatic rotation'
+        default: 'GVR,FPT,MBB'
+      limit:
+        description: 'Max tickers per run (1-8)'
+        default: '3'
+      live:
+        description: 'Enable paid API calls (off = plan only)'
+        type: boolean
+        default: false
+      force:
+        description: 'Refresh selected tickers despite 7-day cache'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '10 12 * * *'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: min-research-search
+  cancel-in-progress: false
+jobs:
+  research:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.MIN_RESEARCH_SEARCH_AUTO == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'pypdf>=5,<7'
+      - name: Restore prior research drafts and collector archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p previous collector_previous
+          # The last successful LIVE artifact; plan-only runs do not overwrite it.
+          for run in $(gh run list --workflow min_research_search_v30561.yml --branch main --status success --limit 30 --json databaseId --jq '.[].databaseId'); do
+            if gh run download "$run" --pattern 'research-search-live-*' --dir previous; then
+              prev=$(find previous -name state.json -type f -print -quit)
+              if [ -n "$prev" ]; then cp "$prev" previous.json; break; fi
+            fi
+          done
+          if [ ! -f previous.json ]; then echo 'No previous live state found; rotation starts fresh. Existing published research is untouched.'; fi
+          run=$(gh run list --workflow min_research_collect_v3051.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$run" ]; then
+            if gh run download "$run" --pattern 'research-candidates-*' --dir collector_previous; then
+              prev=$(find collector_previous -name archive.json -type f -print -quit)
+              if [ -n "$prev" ]; then cp "$prev" collector_archive.json; fi
+            fi
+          fi
+      - name: Research search and candidate draft
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_RESEARCH_MODEL: ${{ vars.OPENAI_RESEARCH_MODEL }}
+          LIVE: ${{ github.event_name == 'schedule' || inputs.live == true }}
+          SYMBOLS: ${{ inputs.symbols || '' }}
+          LIMIT: ${{ github.event_name == 'schedule' && (vars.MIN_RESEARCH_SEARCH_LIMIT || '3') || (inputs.limit || '3') }}
+          FORCE: ${{ inputs.force || false }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ -f previous.json ]; then args+=(--previous previous.json); fi
+          if [ -f collector_archive.json ]; then args+=(--collector-archive collector_archive.json); fi
+          if [ "$LIVE" = true ]; then args+=(--live); fi
+          if [ "$FORCE" = true ]; then args+=(--force); fi
+          python research_search_v30561.py --out search_output --symbols "$SYMBOLS" --limit "$LIMIT" "${args[@]}"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: research-search-${{ (github.event_name == 'schedule' || inputs.live == true) && 'live' || 'plan' }}-${{ github.run_id }}
+          path: search_output/
+          if-no-files-found: warn
+          retention-days: 90

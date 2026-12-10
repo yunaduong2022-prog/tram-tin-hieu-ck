@@ -18,7 +18,7 @@ class ClientPresentation(unittest.TestCase):
   notes,_=A.saved_notes(code,R.ROOT,DAY)
   return U.build(code,GROUPS,notes,R.ROOT,DAY,client=True),notes
  def test_verified_context_not_pending(self):
-  m,notes=self.model();self.assertEqual(len(m['public']),3);self.assertEqual(m['legacy'],'');self.assertFalse(m['pending']);self.assertFalse(m['drivers']);self.assertFalse(notes['thesis'])
+  m,notes=self.model();self.assertEqual(len(m['public']),11);self.assertEqual(m['legacy'],'');self.assertFalse(m['pending']);self.assertFalse(m['drivers']);self.assertFalse(notes['thesis'])
   exp=P.research_export_model(m,notes,'GVR',DAY);s=str(exp);self.assertIn('9.500',s);self.assertIn('Vietcap',s);self.assertNotIn('chưa duyệt hồ sơ',s);self.assertNotIn('lnst_quy.csv',s);self.assertNotIn('GVR là cổ phiếu cơ bản',s)
  def test_changed_or_cross_ticker_context_fails_closed(self):
   items=C.public_context('GVR',R.ROOT,DAY);x=copy.deepcopy(items[0]);x['text']+=' 999 tỷ';self.assertFalse(P.public_allowed('GVR',x));self.assertFalse(P.public_allowed('VRE',items[0]))
