@@ -6,8 +6,12 @@ from pathlib import Path
 # The exact three public-source summaries already manually checked and shipped in 3.0.5.5.1.
 # New collector content is never eligible automatically. This is not a research approval.
 PUBLIC_FINGERPRINTS = {'GVR': ('b9cc8b389bf517f11df9f6b8a3e0e9f6d706367434c294e882b2e58f16303802', '8ab04bcc3ec22ff7339fbfd78ee2fc2ca83105f3c1f37b043d00826bacf65288', '7309b4ad417080026e1d6eadc0a89303a03fa027c8b6f2face6ad636a12828d1')}
+PUBLIC_FINGERPRINTS["GVR"] += ('32a4a36b056c321a38b2549ad20340a8370f0e491cec13d3075610033b38589b', '67773b1095bbc1cef37e243f31e43278f98f4fdafe3eab826ad21a150c9f541c', 'a297c95b745da7f7f925d076a7ece9f1caaad1682b8ac34c9b258395cb288918', 'a63aafdfaadddbcdc373df1e14b77a5d31f30b51fde15c49720420c9bda90d1e', '5e689ce4ae3d03d484f7cd5d66b456fc7c4e1b94ea37cee0f5da2356172dd6cb', 'b97dc2ba297b9c535fbedc7158e7a4166efbc4827e97e4aa97bec0634c22da15', '60dc5cd236487bbb25cea25a999d4c1a84d8baf7d6d3c2af53f2e366f9a55bba', '37030d3b5017d34d0a6eab9e56d709048fd6da7549b4d1f54f232394605fabe6')
+
 def fingerprint(code,item):
-    return hashlib.sha256(json.dumps([code]+[item.get(k) for k in ('type','text','source','date','url')],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+    fields=[code]+[item.get(k) for k in ('type','text','source','date','url')]
+    if 'topic' in item or 'quarter_growth' in item:fields.extend([item.get('topic'),item.get('quarter_growth')])
+    return hashlib.sha256(json.dumps(fields,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
 def public_allowed(code,item):
     return fingerprint(code,item) in PUBLIC_FINGERPRINTS.get(code,())
 

@@ -15,7 +15,7 @@ class CompactResearch(unittest.TestCase):
   notes,_=P.saved_notes('GVR',R.ROOT,ASOF);old=copy.deepcopy(notes);m=U.build('GVR',GROUPS,notes,R.ROOT,ASOF)
   self.assertEqual(notes,old);self.assertIn('chuyển đổi đất',m['lens'][0]);self.assertTrue(m['legacy']);self.assertTrue(m['pending'])
   self.assertTrue(any(x['kind']=='public_reported' for a in m['sections']['thesis'].values() for x in a));self.assertTrue(any(x['kind']=='public_risk' for a in m['sections']['risks'].values() for x in a))
-  self.assertEqual(U.forecast_rows(m['public'])[0]['values'],[(2026,9500,'Dự phóng'),(2027,9500,'Dự phóng'),(2028,8455,'Tính từ % giảm dự phóng')]);self.assertEqual(len(U.sources(m,notes)),2)
+  self.assertEqual(U.forecast_rows(m['public'])[0]['values'],[(2026,9500,'Dự phóng'),(2027,9500,'Dự phóng'),(2028,8455,'Tính từ % giảm dự phóng')]);self.assertEqual(len(U.sources(m,notes)),4)
   self.assertEqual(m['growth']['values']['Q4/25'],-54.8)
  def test_vre_preserves_approved(self):
   notes,_=P.saved_notes('VRE',R.ROOT,ASOF);m=U.build('VRE',GROUPS,notes,R.ROOT,ASOF)

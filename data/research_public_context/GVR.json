@@ -21,6 +21,74 @@
       "source": "Vietcap",
       "date": "2026-12-04",
       "url": "https://www.vietcap.com.vn/trung-tam-phan-tich/gvr-kha-quan-14-4-thu-nhap-tu-den-bu-dat-du-kien-se-duy-tri-loi-nhuan-nam-2027-cap-nhat"
+    },
+    {
+      "type": "reported",
+      "topic": "Kết quả kinh doanh và triển vọng",
+      "text": "TCBS ghi nhận doanh thu thuần Q3/2026 đạt 9.506 tỷ đồng (+2,3% YoY), LNST công ty mẹ 3.336 tỷ đồng (+75,9% YoY). Biên gộp tăng từ 28,5% lên 30,8%.",
+      "source": "TCBS",
+      "date": "2026-11-11",
+      "url": "https://www.tcbs.com.vn/wp-content/uploads/2026/11/20261111_GVR_Bao_cao_cap_nhat_KQKD_Q3_2026.pdf",
+      "quarter_growth": {
+        "period": "Q3/26",
+        "value": 75.9
+      }
+    },
+    {
+      "type": "reported",
+      "topic": "Kinh doanh cao su và sản lượng",
+      "text": "Theo TCBS, mủ cao su chiếm 86% doanh thu Q3/2026; doanh thu mảng này tăng 7,4% YoY. Số liệu sơ kết 9 tháng cho thấy tiêu thụ khoảng 407.700 tấn (+33%), giá bán bình quân khoảng 53,7 triệu đồng/tấn.",
+      "source": "TCBS",
+      "date": "2026-11-11",
+      "url": "https://www.tcbs.com.vn/wp-content/uploads/2026/11/20261111_GVR_Bao_cao_cap_nhat_KQKD_Q3_2026.pdf"
+    },
+    {
+      "type": "reported",
+      "topic": "Thu nhập từ chuyển đổi đất và thanh lý cây",
+      "text": "Vietcap ghi nhận 9 tháng 2026 thu từ thanh lý cây cao su khoảng 1.500 tỷ đồng (+44% YoY), bên cạnh 2.700 tỷ đồng đền bù đất. Các khoản thu này hỗ trợ kết quả nhưng phụ thuộc thời điểm bàn giao.",
+      "source": "Vietcap",
+      "date": "2026-10-30",
+      "url": "https://www.vietcap.com.vn/trung-tam-phan-tich/gvr-lnst-sau-loi-ich-cdts-9-thang-dau-nam-tang-68-yoy-vuot-du-bao-ca-nam-cua-chung-toi-nho-thu-nhap-den-bu-cao-bao-cao-kqkd"
+    },
+    {
+      "type": "reported",
+      "topic": "Hạ tầng KCN đang khai thác",
+      "text": "Theo cập nhật ĐHĐCĐ của ACBS ngày 17/06/2026, danh mục gồm 19 KCN với tổng diện tích khoảng 6.300 ha; 14 KCN vận hành, lấp đầy gần 90%. Đây là hiện trạng được báo cáo vào tháng 6, không phải số liệu cập nhật cuối năm.",
+      "source": "ACBS",
+      "date": "2026-06-17",
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-nhanh-gvr-khong-danh-gia"
+    },
+    {
+      "type": "reported",
+      "topic": "Dự án KCN và kế hoạch mở rộng",
+      "text": "ACBS tổng hợp kế hoạch phát triển Hiệp Thạnh, Rạch Bắp, Bắc Đồng Phú mở rộng, Minh Hưng 3 mở rộng và An Điền; GVR dự kiến đăng ký đầu tư 10 KCN tại TP.HCM với khoảng 7.000 ha giai đoạn 2026–2030. Kế hoạch không đồng nghĩa với diện tích đã được phê duyệt hoặc cho thuê.",
+      "source": "ACBS",
+      "date": "2026-06-17",
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-nhanh-gvr-khong-danh-gia"
+    },
+    {
+      "type": "reported",
+      "topic": "Chi phí vốn và nghĩa vụ nợ",
+      "text": "Theo TCBS, dư nợ vay cuối Q3/2026 giảm còn 2.670 tỷ đồng từ 3.242 tỷ đồng cùng kỳ; chi phí lãi vay 9 tháng giảm 34%. Mức giảm chi phí vốn hỗ trợ lợi nhuận, cần tiếp tục theo dõi vốn đầu tư KCN.",
+      "source": "TCBS",
+      "date": "2026-11-11",
+      "url": "https://www.tcbs.com.vn/wp-content/uploads/2026/11/20261111_GVR_Bao_cao_cap_nhat_KQKD_Q3_2026.pdf"
+    },
+    {
+      "type": "risk",
+      "topic": "Chất lượng lợi nhuận ngoài hoạt động bán hàng",
+      "text": "TCBS ghi nhận lợi nhuận khác Q3/2026 là 1.998 tỷ đồng, chiếm 45,2% LNTT. Không nên ngoại suy tốc độ tăng LNST nếu khoản bồi thường và thanh lý giảm.",
+      "source": "TCBS",
+      "date": "2026-11-11",
+      "url": "https://www.tcbs.com.vn/wp-content/uploads/2026/11/20261111_GVR_Bao_cao_cap_nhat_KQKD_Q3_2026.pdf"
+    },
+    {
+      "type": "risk",
+      "topic": "Biến động chu kỳ cao su",
+      "text": "TCBS lưu ý rủi ro giá cao su yếu đi, nhu cầu Trung Quốc chậm và chi phí tuân thủ EUDR; các yếu tố này có thể tác động đến giá bán và biên lợi nhuận.",
+      "source": "TCBS",
+      "date": "2026-11-11",
+      "url": "https://www.tcbs.com.vn/wp-content/uploads/2026/11/20261111_GVR_Bao_cao_cap_nhat_KQKD_Q3_2026.pdf"
     }
   ]
 }

@@ -34,6 +34,9 @@ def url(u):return esc(quote(R.source_url(u),safe=':/?&=%#@+;,~!$\'()*-._'))
 
 def context_topic(code,item):
     text=item['text']; typ=item['type']
+    if item.get('topic'):
+        from client_presentation_v30553 import public_allowed
+        if public_allowed(code,item):return item['topic']
     if typ=='forecast':return 'Triển vọng lợi nhuận'
     if code=='GVR':
         if typ=='risk' and re.search('KCN|pháp lý|bàn giao',text,re.I):return 'Tiến độ và pháp lý KCN'
@@ -69,6 +72,21 @@ def build(code,groups,notes,root=R.ROOT,asof=None,client=False):
     for b in blocks:
         if b is growth or b is valuation:continue
         sections['watch'].setdefault('FA theo nguồn',[]).append(dict(text=' · '.join(k+': '+fmt(v) for k,v in b['values'].items())+'. '+b['caution'],kind='FA',date=b['period'],source=b['source']))
+    # Supplement a missing quarter ONLY from a fingerprint-verified, explicitly reported figure.
+    # Keep the original internal FA period in the source footer; external report is listed separately.
+    if growth:
+        from client_presentation_v30553 import public_allowed
+        additions={}
+        for x in public:
+            q=x.get('quarter_growth')
+            if not public_allowed(code,x) or x['type']!='reported' or not isinstance(q,dict):continue
+            period=q.get('period','');value=q.get('value')
+            if re.fullmatch(r'Q[1-4]/\d{2}',period) and type(value) in (int,float) and math.isfinite(value) and period not in growth['values']:
+                additions.setdefault(period,set()).add(value)
+        extra={k:next(iter(v)) for k,v in additions.items() if len(v)==1}
+        if extra:
+            merged={**growth['values'],**extra}
+            growth=dict(growth,values=dict(sorted(merged.items(),key=lambda kv:(int(kv[0][-2:]),int(kv[0][1])))[-5:]))
     return dict(code=code,group=group,lens=lens(code,group),sections=sections,public=public,sector=sector,growth=growth,valuation=valuation,legacy="" if client else C.legacy_note(code,root),pending=[] if client else C.reports(code,root,asof),drivers=[] if client else R.drivers(code,groups,root))
 
 def forecast_rows(items):

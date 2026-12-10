@@ -33,8 +33,8 @@ class ConsolidatedSources(unittest.TestCase):
     def test_gvr_footer(self):
         m,n=self.model('GVR'); plain=P.source_footer(m,n); linked=P.source_footer(m,n,True)
         self.assertEqual(plain[0],'Vietcap (30/10/2026, 04/12/2026)')
-        self.assertIn('Q2/26',plain[1]); self.assertIn('01/12/2026',plain[1])
-        self.assertEqual(len(linked),2);self.assertEqual(linked[0].count('https://'),2)
+        self.assertIn('TCBS (11/11/2026)',plain); self.assertIn('ACBS (17/06/2026)',plain); self.assertIn('Q2/26',plain[-1]); self.assertIn('01/12/2026',plain[-1])
+        self.assertEqual(len(linked),4);self.assertEqual(linked[0].count('https://'),2)
         risk=P.research_export_model(m,n,'GVR',DAY)['sections'][1][1][0][1]
         self.assertTrue(risk.startswith('Dự phóng Vietcap:'))
         self.assertIn('11%',risk)
