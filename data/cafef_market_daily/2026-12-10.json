@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "date": "2026-12-10",
+  "market": "HOSE",
+  "proprietary": {
+    "source": "CafeF GDTuDoanh / VNINDEX",
+    "buy": 422028130000,
+    "sell": 361979335000,
+    "net": 60048795000,
+    "detail_reconciled": false
+  }
+}
