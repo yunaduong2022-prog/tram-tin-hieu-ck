@@ -1,4 +1,16 @@
-# 1. Tổng quan doanh nghiệp và lợi thế cạnh tranh
+# Chuyển sang cổ phiếu KDH của Khang Điền. Điểm mạnh của mã này là quỹ đất sạch ở khu Đông và khu Nam TP.HCM, đánh vào nhu cầu ở thực với các dự án lớn như The Solina, Bình Trưng hay Gladia làm chung với tập đoàn Keppel.
+
+## Nhìn vào báo cáo 9 tháng đầu năm 2026, nhiều anh chị thấy KDH báo lãi tới 1.268 tỷ đồng, tăng hơn 50%, nhưng thực tế hoạt động cốt lõi vẫn đang ở vùng trũng. Doanh thu thuần giảm tới 83%, chỉ còn 483 tỷ đồng do chưa đến điểm rơi bàn giao. Lợi nhuận tăng mạnh chủ yếu nhờ các khoản thu nhập bất thường như thoái vốn Bình Trưng Mới hay mua rẻ công ty con, chứ chưa phải tiền bán nhà.
+
+## Cộng thêm bối cảnh lãi suất neo cao, KDH đang chịu áp lực ở hai điểm:
+
+Thứ nhất, nợ vay kỷ lục gần 17.800 tỷ đồng, với hơn 820 tỷ tiền lãi vay đang được vốn hóa vào hàng tồn kho. Lãi suất cao kéo dài thì phần lãi này sẽ đội giá vốn lên, làm mỏng biên lợi nhuận khi bàn giao nhà năm 2027.
+
+Thứ hai, bất động sản TP.HCM của KDH có giá trị lớn. Lãi suất vay mua nhà cao sẽ khiến người mua ở thực cân nhắc kỹ bài toán trả lãi hàng tháng, có thể làm chậm tốc độ thu tiền ở các đợt mở bán tới.
+
+Tóm lại, KDH là mã tích sản an toàn nhờ quỹ đất và đối tác ngoại, nhưng anh chị đừng nhìn con số lãi bất thường mà vội vàng; hãy theo dõi tiến độ bán hàng thực tế của Gladia và Solina trong giai đoạn tới nhé
+
+## 1. Tổng quan doanh nghiệp và lợi thế cạnh tranh
 
 Khang Điền là doanh nghiệp bất động sản tập trung phát triển các dự án nhà ở tại TP.HCM, gồm nhà phố, biệt thự, căn hộ và các khu đô thị quy mô lớn.
 
