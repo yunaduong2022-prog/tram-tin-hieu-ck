@@ -4655,7 +4655,7 @@ def page_stock():
                 from dnse_online_private import render as _dnse
                 _dnse(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
         try:
-            _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow)
+            _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date)
         except (OSError, ValueError, TypeError, KeyError, ImportError) as _err:
             st.warning("Chưa thể hiển thị đầy đủ hồ sơ doanh nghiệp. Biểu đồ và phân tích kỹ thuật vẫn được giữ nguyên.")
 

@@ -25,6 +25,20 @@ def manual_notes(code,root=R.ROOT):
     return out
 
 
+def livestream_note(code,root=R.ROOT):
+    """Same Markdown source as stock_drivers.commentary_card in Livestream."""
+    path=Path(root)/'nhan_dinh_ma'/f'{R.symbol(code)}.md'
+    if not path.is_file():return ''
+    if path.stat().st_size>128000:raise ValueError('livestream note too large')
+    out=[]; internal=False
+    for line in path.read_text(encoding='utf-8-sig').splitlines():
+        low=re.sub(r'^#{1,6}\s*','',line.strip()).casefold()
+        if low.startswith(('mẹo điều phối','ghi chú cho người dẫn')):internal=True;continue
+        if internal and (re.match(r'^#{1,6}\s',line.strip()) or low.startswith('vị thế')):internal=False
+        if not internal:out.append(line)
+    return '\n'.join(out).strip()
+
+
 def growth_rows(code,root=R.ROOT,asof=None):
     from research_context_v30551 import public_context,today
     from client_presentation_v30553 import public_allowed
@@ -51,7 +65,7 @@ def fmt(v):
     return (f'{n:,.2f}'.rstrip('0').rstrip('.').translate(str.maketrans(',.','.,')) if n is not None else R.clean(v)) or '—'
 
 
-def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT):
+def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frames_d=None,asof_prices=None):
     import streamlit as st
     import pandas as pd
     import plotly.graph_objects as go
@@ -126,16 +140,24 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT):
             st.caption('Nguồn: '+(b['source'] or 'Dữ liệu tài chính MIN Trading')+(' · '+b['updated'] if b['updated'] else '')+(' · '+b['caution'] if b['caution'] else ''))
     if not blocks and not growth and not quarters:st.caption('Chưa có số liệu tài chính phù hợp cho mã này.')
     st.subheader('Luận điểm đầu tư & rủi ro')
-    try: manual=manual_notes(code,root)
-    except (ValueError,OSError,UnicodeError):manual={k:'' for k in ('thesis','risks','sources','updated')};st.warning('Chưa đọc được bản nhận định.')
-    if manual['updated']:st.caption('Cập nhật nhận định: '+manual['updated'])
-    for col,k,title in zip(st.columns(2),('thesis','risks'),('🟢 Luận điểm & động lực tăng trưởng','🔴 Rủi ro cần theo dõi')):
-        with col:
-            with st.container(border=True):
-                st.markdown('**'+title+'**')
-                if manual[k]:st.markdown(manual[k])
-                else:st.caption('Chưa có nhận định được cập nhật.')
-    if manual['sources']:st.markdown('Nguồn tham khảo: '+manual['sources'])
+    try:
+        shared=livestream_note(code,root)
+        manual=manual_notes(code,root) if not shared else dict(thesis=shared,risks='',sources='',updated='')
+    except (ValueError,OSError,UnicodeError):
+        shared='';manual={k:'' for k in ('thesis','risks','sources','updated')};st.warning('Chưa đọc được bản nhận định.')
+    if shared:
+        with st.container(border=True):
+            st.markdown(shared)
+        st.caption('Nhận định MIN Trading · số liệu trong bài theo thời điểm tác giả cập nhật.')
+    else:
+        if manual['updated']:st.caption('Cập nhật nhận định: '+manual['updated'])
+        for col,k,title in zip(st.columns(2),('thesis','risks'),('🟢 Luận điểm & động lực tăng trưởng','🔴 Rủi ro cần theo dõi')):
+            with col:
+                with st.container(border=True):
+                    st.markdown('**'+title+'**')
+                    if manual[k]:st.markdown(manual[k])
+                    else:st.caption('Chưa có nhận định được cập nhật.')
+        if manual['sources']:st.markdown('Nguồn tham khảo: '+manual['sources'])
     if manual['thesis'] or manual['risks']:
         # Export only the manual content; never export historic AI or unapproved notes.
         def plain(s):return re.sub(r'^\s*#{1,6}\s*|\*\*|__','',s,flags=re.M)
@@ -146,7 +168,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT):
             for paragraph in plain(s).splitlines():
                 if paragraph.strip():rows.extend(('',v) for v in textwrap.wrap(paragraph,800,break_long_words=True,break_on_hyphens=False))
             return rows
-        export=dict(code=code,name=p['name'],asof=str(asof),subtitle='Nhận định đầu tư'+(' · '+manual['updated'] if manual['updated'] else ''),sections=[(h,export_rows(manual[k])) for h,k in [('LUẬN ĐIỂM ĐẦU TƯ','thesis'),('RỦI RO','risks')]],metrics=[],metric_date='',sources=[plain(manual['sources'])] if manual['sources'] else [],forecasts=[],growth=[])
+        export=dict(code=code,name=p['name'],asof=str(asof),subtitle='Nhận định đầu tư'+(' · '+manual['updated'] if manual['updated'] else ''),sections=[(h,export_rows(manual[k])) for h,k in ([('NHẬN ĐỊNH ĐẦU TƯ','thesis')] if shared else [('LUẬN ĐIỂM ĐẦU TƯ','thesis'),('RỦI RO','risks')])],metrics=[],metric_date='',sources=[plain(manual['sources'])] if manual['sources'] else [],forecasts=[],growth=[])
         download(st,export,'research')
     else:st.session_state.pop('min_client_png_research',None)
     st.subheader('Định giá & giá mục tiêu CTCK')
@@ -177,11 +199,11 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT):
     if flow:flow()
     elif not q:st.caption('Chưa có dữ liệu dòng tiền phù hợp.')
     st.subheader('So sánh ngành')
-    label,stamp,peers=R.peers(code,groups,root)
-    if len(peers)>1:
-        st.caption(label+' · cùng ngày dữ liệu '+stamp)
-        st.dataframe(peers,hide_index=True,use_container_width=True)
-    else:st.caption('Chưa có nhóm doanh nghiệp đối chiếu phù hợp cùng ngày dữ liệu.')
+    try:
+        from stock_peer_fa_v3061 import render as render_peers
+        render_peers(code,groups,root,frames_d,asof_prices)
+    except (OSError,ValueError,TypeError,KeyError,ImportError,OverflowError):
+        st.caption('Chưa thể đọc bộ dữ liệu chấm điểm ngành cùng cơ sở.')
     links={}
     for key in ('profile','catalysts','targets'):
         for item in notes.get(key,[]):

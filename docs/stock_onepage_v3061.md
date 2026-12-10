@@ -1,0 +1,6 @@
+# V3.0.6.1 — Nhận định Livestream và so sánh FA ngành
+
+- Trang Biểu đồ cổ phiếu đọc trực tiếp cùng Markdown `data/nhan_dinh_ma/<MÃ>.md` mà Livestream đọc. Chỉnh một lần, hai nơi cập nhật. Bỏ phần ghi chú người dẫn có nhãn rõ ràng khỏi trang khách hàng; phần còn lại giữ nguyên Markdown. Không tự chia nội dung thành luận điểm/rủi ro nếu bản gốc không phân loại. Nếu chưa có nhận định Livestream, đọc bản thủ công `stock_manual_notes` nếu có. Không ghi đè hay xóa file cũ.
+- Bảng so sánh ngành dùng chính giá trị/điểm/trọng số từ các engine FA ngân hàng, BĐS, chứng khoán, cảng, vận tải biển, thép, dầu khí, phân bón, bán lẻ. Không chấm lại, không trộn kỳ hoặc cơ sở EOD với snapshot. Các mã không đủ điều kiện được loại khỏi bảng so sánh và số lượng được ghi rõ. Ngành chưa có engine riêng dùng đối chiếu P/E, P/B, ROE cùng mốc, có thể xem bảng xếp hạng cao su lưu trữ.
+- Ngân hàng: bộ BANK FA chính thức ưu tiên; dữ liệu tham khảo chỉ đọc từ phiên của người dùng hoặc cấu hình public có xác nhận quyền phân phối. Không đưa dữ liệu riêng tư của máy chủ lên trang công khai. Không ghi dữ liệu hoặc mở thêm quyền.
+- Không thay engine, luồng AI, báo cáo gốc, chỉ báo, Backtest hoặc lịch sự kiện. Chỉ truyền tham chiếu frames D có sẵn tới bảng ngân hàng; không nhân bản kho nến toàn thị trường. Kiểm tra Streamlit và RAM thực tế sau khi deploy.
