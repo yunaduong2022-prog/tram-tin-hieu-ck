@@ -18,10 +18,6 @@ on:
         description: 'Optional authorized CSV at data/research_import/alphastock.csv'
         type: boolean
         default: false
-      ai_draft:
-        description: 'Optional paid AI draft (manual, no publication)'
-        type: boolean
-        default: false
 permissions:
   contents: read
   actions: read
@@ -66,12 +62,6 @@ jobs:
           if [ "$ALPHA" = 'true' ]; then args+=(--alpha-public); fi
           if [ "$ALPHA_CSV" = 'true' ]; then args+=(--alpha-csv data/research_import/alphastock.csv); fi
           python research_pipeline_v3055.py --out research_queue --symbols "$SYMBOLS" --pages "$PAGES" "${args[@]}"
-      - name: Optional paid AI draft (never published)
-        if: github.event_name == 'workflow_dispatch' && inputs.ai_draft
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_RESEARCH_MODEL: ${{ vars.OPENAI_RESEARCH_MODEL }}
-        run: python research_ai_v3052.py --queue research_queue
       - uses: actions/upload-artifact@v6
         if: always()
         with:

@@ -66,7 +66,7 @@ class TestResearch(unittest.TestCase):
         ast.parse(src); self.assertEqual(src.count('MIN_RESEARCH_V301:'),0)
         self.assertIn('V3.0.2.2 · RAM sau chuẩn bị dữ liệu',src)
         self.assertIn('if main == "Cổ phiếu" and sub == "Biểu đồ":\n        return page_stock()',src)
-        self.assertIn('render_research(_view, code',src)
+        self.assertIn('_company_profile_below_chart()',src)
         self.assertIn('if main == "Livestream":\n        return page_livestream()',src)
     def test_peer_snapshot(self):
         with tempfile.TemporaryDirectory() as tmp:

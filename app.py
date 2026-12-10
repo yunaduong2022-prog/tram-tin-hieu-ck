@@ -4609,7 +4609,7 @@ def _dnse_chart_cached(code, tf, api_key, api_secret):
 def page_stock():
     st.title("📊 Cổ phiếu")
     header()
-    from stock_workspace_v302 import preserve_state, valuation, SECTIONS, render_research
+    from stock_workspace_v302 import preserve_state, valuation
     preserve_state(st.session_state)
 
     # All symbols present in the saved EOD file, including excluded or stale ones.
@@ -4638,25 +4638,27 @@ def page_stock():
     _px = float(_px_rows.iloc[0]) * 1000 if data_mode == MODE_EOD and len(_px_rows) == 1 else None
     _day = str(latest_date)[:10] if _px is not None else None
     _stock_meta, _valuation_note = valuation(code, _wb_meta(code), _px, _day) if not _is_index else ({}, '')
+    # One-page company workspace. Retire the former per-company radio, not market-wide tools.
+    st.session_state.pop("min302_workspace", None)
     if not _is_index:
-        if st.session_state.get("rt_focus"):
-            st.session_state["min302_workspace"] = "Kỹ thuật"
-        st.caption("Hồ sơ từng mã · các mục Cổ phiếu phía trên vẫn có bảng và công cụ toàn thị trường.")
-        _view = st.radio("Không gian phân tích", SECTIONS, horizontal=True, key="min302_workspace", label_visibility="collapsed")
-        if _view != "Kỹ thuật":
-            c2.markdown(f"**{_chart_name(code)}**")
-            if _px is not None:
-                c3.caption(f"Giá EOD {_day}: {_px/1000:,.2f} nghìn đồng")
-            if _view == "Dòng tiền":
-                from foreign_session_card import render as _foreign
-                from dnse_online_private import render as _dnse
-                _foreign(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
-                _dnse(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
-                st.caption("Tự doanh, thanh khoản và khối ngoại chi tiết vẫn có ở các mục Cổ phiếu phía trên.")
-            else:
-                render_research(_view, code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note)
-            return
         st.caption(_valuation_note)
+
+    def _company_profile_below_chart():
+        if _is_index:
+            return
+        from stock_onepage_v3060 import render as _render_company
+        def _flow():
+            from foreign_session_card import render as _foreign
+            _foreign(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
+            # The optional DNSE/R2 view used to run only on the flow tab. Keep it opt-in.
+            if st.checkbox("Hiển thị dòng tiền DNSE (nếu đã cấu hình)", key="min302_onepage_dnse_flow"):
+                from dnse_online_private import render as _dnse
+                _dnse(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
+        try:
+            _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow)
+        except (OSError, ValueError, TypeError, KeyError, ImportError) as _err:
+            st.warning("Chưa thể hiển thị đầy đủ hồ sơ doanh nghiệp. Biểu đồ và phân tích kỹ thuật vẫn được giữ nguyên.")
+
     tf = c2.selectbox("Khung thời gian", ["1H", "D", "W", "M"], index=1, format_func=TF_LABEL.get, key="min302_tf")
     # MIN_VIP_SCORE_BRIDGE_CHART_LIVE_20261124
     # MIN_VIP_SCORE_CARDS_BELOW_CHART_V2_20261124
@@ -4681,9 +4683,11 @@ def page_stock():
         except (DC.CandleSourceError, ValueError, OSError, KeyError) as _err:
             st.error(f"DNSE {tf}: {type(_err).__name__}: {_err}")
             st.info("Không thay bằng nến EOD/VCI hoặc nến 15 phút. Kiểm tra quyền API và định dạng dữ liệu DNSE.")
+            _company_profile_below_chart()
             return
         if len(_candles) < 2:
             st.warning(f"DNSE {tf}: {code} chưa có đủ hai nến OHLCV hợp lệ.")
+            _company_profile_below_chart()
             return
         _g = E.add_indicators(_candles)
         _source = "nến 1D DNSE gộp theo tháng" if tf == "M" else f"nến {tf} DNSE nguyên gốc"
@@ -4808,6 +4812,7 @@ def page_stock():
                 except (KeyError, IndexError, ValueError, TypeError) as _e:
                     st.warning(f"Không dựng được thẻ phân tích EOD cho {code}: "
                                f"{type(_e).__name__}: {_e}")
+        _company_profile_below_chart()
         return
     if data_mode == MODE_EOD:
         st.caption(f"Kho EOD: {len(all_eod)} mã · 1H: VCI nguyên gốc · 1D/1W/1M: EOD đã xác nhận.")
@@ -4815,15 +4820,18 @@ def page_stock():
         hourly_path = NH.FILE
         if not hourly_path.is_file():
             st.warning("Chưa có kho nến 1H VCI trực tiếp trên máy chủ. Cập nhật qua Windows và đồng bộ R2 khi được cấp quyền.")
+            _company_profile_below_chart()
             return
         try:
             hourly_raw = _native_hourly_symbol_cached(
                 str(hourly_path), hourly_path.stat().st_mtime_ns, code)
         except (OSError, ValueError, KeyError) as exc:
             st.error(f"Kho nến 1H không hợp lệ ({type(exc).__name__}); không dùng nến 15 phút hoặc EOD để thay thế.")
+            _company_profile_below_chart()
             return
         if len(hourly_raw) < 2:
             st.info(f"{code}: chưa có đủ nến 1H nguyên gốc do VCI cung cấp.")
+            _company_profile_below_chart()
             return
         hourly_g = E.add_indicators(hourly_raw)
         stamp = pd.Timestamp(hourly_g['Ngày'].iat[-1])
@@ -4890,6 +4898,7 @@ def page_stock():
             st.caption('P/E, P/B, ROE và vốn hóa (nếu có) lấy từ hồ sơ EOD; giá/MA/RSI/MACD ở biểu đồ từ VCI 1H.')
         _upcoming_events_below_chart()
         _stock_score_panel_below_chart()
+        _company_profile_below_chart()
         return
     include_short = c3.toggle("Mô phỏng cả lệnh Bán (short)", value=False, key="min302_short",
                               help="Thị trường VN không bán khống được, mặc định chỉ tính lệnh Mua.")
@@ -4904,6 +4913,7 @@ def page_stock():
             base = raw.loc[raw["Mã"].astype(str).str.upper().eq(code)].copy()
         if base.empty:
             st.warning(f"{code} chưa có nến EOD hợp lệ trong nguồn được chọn.")
+            _company_profile_below_chart()
             return
         g = E.add_indicators(E.resample_ohlcv(E.clean_raw(base), tf))
         latest_symbol_date = pd.Timestamp(g["Ngày"].iloc[-1])
@@ -4929,11 +4939,13 @@ def page_stock():
         st.plotly_chart(fig, config={"displayModeBar": True}, **_STRETCH)
         _upcoming_events_below_chart()
         _stock_score_panel_below_chart()
+        _company_profile_below_chart()
         return
     A = {t: analyze_cached(frames, code, t, DATA_KEY) for t in ("M", "W", "D")}
     info = stock_row(code)
     if info is None:
         st.warning(f"Chưa đủ dữ liệu để phân tích {code}.")
+        _company_profile_below_chart()
         return
     a = A[tf]
 
@@ -5025,6 +5037,7 @@ def page_stock():
             if not info["reasons"]:
                 st.write("Chưa có chỉ báo nào đóng góp điểm.")
 
+    _company_profile_below_chart()
     _rt_focus_scroll()
     st.caption("Chỉ phục vụ nghiên cứu, không phải khuyến nghị đầu tư.")
 
