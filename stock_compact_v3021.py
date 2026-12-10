@@ -159,7 +159,7 @@ def responsive_figure(fig,brand_html):
     plot_height=height-top-bottom
     legend_count=sum(t.showlegend is not False for t in fig.data)
     # At narrow widths Plotly wraps entries; provide extra room and allow autoexpand.
-    reserve=max(65, 35+22*((legend_count+1)//2))
+    reserve=max(65, min(100, 35+9*((legend_count+1)//2)))
     fig.layout.annotations=tuple(x for x in layout.annotations if not (x.xref=='paper' and x.yref=='paper' and x.text==brand_html))
     fig.update_layout(height=plot_height+35+reserve,margin=dict(t=35,b=reserve,autoexpand=True),
                       legend=dict(orientation='h',x=0,xanchor='left',y=-max(0.045,40/max(1,plot_height)),yanchor='top',font=dict(size=10)))

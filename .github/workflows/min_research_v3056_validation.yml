@@ -48,7 +48,13 @@ jobs:
               b=AppTest.from_string(f'from stock_events_v3055 import render; render({code!r})',default_timeout=40).run()
               assert not b.exception,(code,b.exception)
               assert any('sự kiện sắp tới' in x.value.casefold() for x in b.markdown),code
-              assert any(x.label=='Tạo ảnh sự kiện' for x in b.button),code
+              from stock_events_v3055 import upcoming, KINDS
+              from earnings_calendar_v30551 import estimate
+              rows = upcoming(code)
+              predicted = [] if any(r['kind']==KINDS['earnings'] for r in rows) else estimate(code)
+              expected = bool(rows or predicted)
+              actual = any(x.label=='Tạo ảnh sự kiện' for x in b.button)
+              assert actual == expected, (code, expected, actual)
               print(code,'PASS')
           PY
       - name: Technical dashboard regression
