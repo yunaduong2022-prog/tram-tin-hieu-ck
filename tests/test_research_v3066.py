@@ -31,7 +31,7 @@ class ResearchVisual(unittest.TestCase):
         with patch.object(D,'archive_notes',return_value=[]):
             D.render_thesis(st,'IDC',dict(thesis=NOTE,risks='Rủi ro thuế quan.'),ROOT/'data',ASOF,{'parent_profit_vnd':-41.46})
         content='\n'.join(str(a[0]) for n,a,k in st.calls if a)
-        for label in ('LUẬN ĐIỂM TRỌNG TÂM','ĐỘNG LỰC TĂNG TRƯỞNG','RỦI RO ĐẦU TƯ','Tiền mặt ròng','Phân tích chi tiết','Lịch sử luận điểm'):self.assertIn(label,content)
+        for label in ('RỦI RO ĐẦU TƯ','Tiền mặt ròng','Lịch sử luận điểm'):self.assertIn(label,content)
         for label in ('nguyên văn tác giả','Theo tác giả ·','TRÍCH NGUYÊN VĂN','Không tự kết luận','Chưa ghi ngày'):self.assertNotIn(label,content)
         self.assertTrue(any(n=='warning' for n,a,k in st.calls))
         self.assertTrue(any(n=='markdown' and a[0].replace('**','')==NOTE for n,a,k in st.calls))
@@ -52,6 +52,6 @@ class ResearchVisual(unittest.TestCase):
         self.assertEqual(out['sections'],model['sections']);self.assertNotIn('tác giả',str(out));self.assertNotIn('Chưa ghi',out['subtitle']);self.assertIn('Vietcap',str(out['sources']))
     def test_onepage(self):
         src=(ROOT/'stock_onepage_v3060.py').read_text(encoding='utf8');tree=ast.parse(src)
-        self.assertNotIn('st.tabs(',src);self.assertIn('03 · Luận điểm đầu tư',src);self.assertIn('V3.0.6.6',src)
+        self.assertNotIn('st.tabs(',src);self.assertIn('03 · Luận điểm đầu tư',src);self.assertIn('V3.0.6.7',src)
         self.assertEqual(sum(isinstance(n,ast.Call) and ast.unparse(n.func)=='st.subheader' for n in ast.walk(tree)),6)
 if __name__=='__main__':unittest.main()

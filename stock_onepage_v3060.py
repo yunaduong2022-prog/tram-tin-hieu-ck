@@ -90,7 +90,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         shared='';manual={k:'' for k in ('thesis','risks','sources','updated','profile')};st.warning('Chưa đọc được bản nhận định.')
     group,_=R.peer_group(code,groups)
     st.divider()
-    st.caption("MIN TRADING · NGHIÊN CỨU CỔ PHIẾU V3.0.6.6")
+    st.caption("MIN TRADING · NGHIÊN CỨU CỔ PHIẾU V3.0.6.7")
     st.subheader('01 · Tổng quan doanh nghiệp')
     with st.container():
         st.markdown('**'+code+' · '+p['name']+'**')
@@ -108,7 +108,14 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         else:
             for item in notes.get('profile',[]):
                 st.markdown(item['text']);st.caption(item['source']+' · '+item['date'])
-            if not notes.get('profile'):st.caption('Chưa có thông tin mô hình kinh doanh.')
+            if not notes.get('profile'):
+                from stock_official_v3067 import profile
+                official=profile(code,root,asof)
+                if official:
+                    st.markdown(official['text'])
+                    st.caption('Nguồn: '+official['source']+' · '+official['published'])
+                    st.markdown('[Công bố doanh nghiệp]('+official['url']+')')
+                else:st.caption('Chưa có thông tin mô hình kinh doanh.')
         if p["valuation"]:
             st.html(facts_html([(k,fmt(v)) for k,v in p["valuation"].items()]))
             st.caption("Định giá tham khảo · "+(p["valuation_date"] or "chưa rõ ngày"))
