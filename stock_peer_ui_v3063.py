@@ -25,9 +25,10 @@ def compact_columns(rows,name):
     # The score is the original total, not recalculated from displayed subset.
     main=[k for k in keys if k not in ('Mã','Điểm FA','Độ phủ (%)') and not any(x in k for x in ('mốc','CFO 202','MNTTT YoY'))]
     if name=='bds_fa':
-        wanted=['ROE (%)','ROA (%)','Biên LNG (%)','Tăng trưởng LNST (%)','Nợ vay/VCSH (lần)','P/B','P/E (lần)','P/E']
+        wanted=['ROE (%)','Biên LNG (%)','Tăng trưởng LNST (%)','Nợ vay/VCSH (lần)','P/B','P/E (lần)','P/E']
         main=[k for k in wanted if k in keys]
-    return ['Mã']+main[:7]+[k for k in ('Điểm FA','Độ phủ (%)') if k in keys]
+    # Keep score and at most six metrics; all original columns remain in detail.
+    return ['Mã']+main[:6]+[k for k in ('Điểm FA',) if k in keys]
 
 def score_color(point,weight):
     p=R.number(point);w=R.number(weight)
@@ -73,6 +74,13 @@ def render_tables(st,results,weights,labels,code,name,universe,records):
             with col:
                 st.markdown(f'**{label}: {fmt_ratio(current)} · Trung vị {fmt_ratio(ref)}**')
                 st.caption(f'{count} mã có hệ số dương (gồm mã đang xem). '+(f'Chênh lệch {(current/ref-1)*100:+.2f}%.' if current is not None else 'Chưa có hệ số hiện tại.'))
+    if name=='bds_fa' and len(a)>=2:
+        med=median_row(a,['ROE (%)','ROA (%)','Nợ vay/VCSH (lần)'])
+        parts=[]
+        for k,label in [('ROE (%)','ROE'),('ROA (%)','ROA'),('Nợ vay/VCSH (lần)','Nợ vay/VCSH')]:
+            x,y=R.number(own.get(k)),R.number(med.get(k))
+            if x is not None and y is not None:parts.append(label+(' cao hơn' if x>y else ' thấp hơn' if x<y else ' bằng')+' trung vị')
+        if parts:st.caption(' · '.join(parts)+'. Đối chiếu tăng trưởng và dòng tiền; hệ số thấp không tự chứng minh định giá rẻ.')
     points={r['Mã']:r for r in b};mapping=value_mapping(results,weights,labels,code,records)
     pweights={labels.get(k,k)+f' /{w:g}':w for k,w in weights.items()}
     def show(rows,cols,kind,view):
