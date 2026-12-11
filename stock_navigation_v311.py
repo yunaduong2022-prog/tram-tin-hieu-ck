@@ -26,16 +26,23 @@ def plan_status(plan):
     # Existing historical setup, not a new current-session order.
     return 'active'
 
-def horizon_views(frames,ma_states,plan=None,*,fresh=True,fa=None,valuation=None):
+def horizon_views(frames,ma_states,plan=None,*,fresh=True,fa=None,valuation=None,price_ctx=None):
     """Directional interpretation only. Long-term investment requires independent FA/valuation/thesis."""
     d,w,m=(frame_direction(frames,t) if fresh else None for t in ('D','W','M'))
     status=plan_status(plan) if fresh else 'none'
     if d is None: short=('CHƯA ĐỦ DỮ LIỆU','gray','Chưa đủ dữ liệu Ngày cập nhật.')
     elif status in ('invalid','weak'):short=('HẠN CHẾ TRADING','red','Cấu trúc giao dịch yếu hoặc kế hoạch đã mất hiệu lực.')
-    elif d>0 and status=='active':short=('ƯU TIÊN TRADING','green','Khung Ngày nghiêng tăng; có thiết lập còn hiệu lực theo hệ thống. Không đồng nghĩa mua ngay.')
+    elif d>0 and status=='active':short=('CÓ THỂ TRADING','green','Khung Ngày nghiêng tăng; thiết lập còn hiệu lực, không đồng nghĩa mua ngay.')
     elif d>0:short=('CÓ THỂ TRADING','green','Khung Ngày nghiêng tăng; '+('giá đã chạy xa, không đuổi.' if status=='extended' else 'theo dõi điều kiện xác nhận điểm vào.'))
     elif d<0:short=('HẠN CHẾ TRADING','red','Khung Ngày nghiêng giảm; ưu tiên theo dõi rủi ro.')
     else:short=('CHỜ TÍN HIỆU','amber','Khung Ngày đi ngang; chưa có hướng rõ.')
+    if fresh and price_ctx and d is not None:
+        from stock_trading_context_v3111 import short_note
+        location=price_ctx.get('status')
+        if location=='breakdown':short=('HẠN CHẾ TRADING','red',short_note(price_ctx))
+        elif short[0]=='CÓ THỂ TRADING':
+            short=(short[0],'amber' if (location in ('near_resistance','extended','above_unconfirmed') or price_ctx.get('near_resistance')) else short[1],short_note(price_ctx))
+        elif short_note(price_ctx):short=(short[0],short[1],short[2]+' '+short_note(price_ctx))
     if w is None:mid=('CHƯA ĐỦ DỮ LIỆU','gray','Chưa đủ dữ liệu Tuần.')
     elif w<0:mid=('CHƯA TÍCH CỰC','red','Xu hướng Tuần nghiêng giảm.')
     elif w==0:mid=('CHỜ XÁC NHẬN','amber','Xu hướng Tuần chưa rõ; theo dõi cấu trúc giá.')
@@ -77,8 +84,18 @@ def trading_rows(plan,frames,*,fresh=True):
     return 'Thiết lập còn hiệu lực · không phải lệnh mới',rows
 
 def render_views(st,frames,ma_states,plan,*,fresh=True,valuation=None,fa=None):
-    st.html(views_html(horizon_views(frames,ma_states,plan,fresh=fresh,valuation=valuation,fa=fa)))
+    from stock_trading_context_v3111 import from_daily,render_context
+    ctx=from_daily((frames.get('D') or {}).get('g')) if fresh else None
+    views=horizon_views(frames,ma_states,plan,fresh=fresh,valuation=valuation,fa=fa,price_ctx=ctx)
+    # Numeric FA/valuation context already appears alongside the summary.
+    long=views['Dài hạn'];views['Dài hạn']=(long[0],long[1],long[2].split(' FA ')[0].split(' FA:')[0])
+    st.html(views_html(views))
+    if ctx:
+        with st.expander("Vị trí giá & hai kịch bản",expanded=ctx['status']=='near_resistance' or ctx.get('near_resistance',False)):
+            render_context(st,ctx)
     title,rows=trading_rows(plan,frames,fresh=fresh)
+    if ctx and (ctx['status'] in ('near_resistance','extended','above_unconfirmed','breakdown') or ctx.get('near_resistance')):
+        title='Theo dõi vị trí giá · không phải lệnh mới';rows=[(k,v) for k,v in rows if k=='Giá kích hoạt tham chiếu' and ctx['status']!='breakdown']
     with st.expander('Kịch bản trading ngắn hạn · '+title,expanded=False):
         if rows:
             from stock_profile_ui_v3062 import facts_html
