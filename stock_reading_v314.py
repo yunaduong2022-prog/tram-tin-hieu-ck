@@ -1,7 +1,7 @@
 """Display-only presentation helpers for EOD stock research."""
 from html import escape
 import re
-from stock_foundation_v310 import number
+from stock_foundation_v310 import number,fmt_vn
 
 MA_HEADER_CSS="""<style>
 .min322-head .min322-ma{display:flex;flex-wrap:wrap;align-items:center;gap:5px 15px;font-size:13px;padding-top:8px;font-variant-numeric:tabular-nums}
@@ -21,11 +21,11 @@ def rank_rows(rows):
     return out
 
 DETAIL_CSS="""<style>
-.min314-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:8px;align-items:start}
-.min314-details .min321-card{padding:9px;margin:0;min-width:0}
+.min314-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px;align-items:start}
+.min314-details .min321-card{padding:8px;margin:0;min-width:0}
 .min314-details .min321-card .big{font-size:16px!important}
 .min314-details .min321-grid{gap:3px;margin:4px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,104px),1fr))!important}
-.min314-details .min321-tile{background:transparent;border:0;border-bottom:1px solid var(--line,#354050);border-radius:0;padding:4px 3px}
+.min314-details .min321-tile{background:transparent;border:0;border-bottom:1px solid var(--line,#354050);border-radius:0;padding:3px 2px}.min314-details .min321-tile .muted{font-size:12px}.min314-details .min321-tile .min321-value{line-height:1.2}
 .min314-details .min321-value{font-size:13px;margin-top:1px}
 .min314-details .muted{font-size:12px;line-height:1.35}
 </style>"""
@@ -59,8 +59,13 @@ def research_html(facts,watch):
 .min314-number{font-weight:750;color:var(--txt2,#f3f6fa)}
 .min314-src{font-size:13px;line-height:1.45;color:var(--muted,#a7b5c9);margin-top:5px}
 .min314-risks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:10px}
-.min314-risk{padding:13px 15px;border-radius:9px;background:var(--tag-red-bg,#3a1a22);border-left:3px solid var(--red,#e27d86);overflow-wrap:anywhere}
-.min314-risk strong{color:var(--red,#e27d86)}
+.min314-risk{padding:13px 15px;border-radius:9px;background:rgba(111,151,209,.10);border-left:3px solid #7396c2;overflow-wrap:anywhere}
+.min314-risk strong{color:var(--txt,#dbe5ef)}
+.min314-risk.risk-negative{background:rgba(211,86,109,.12);border-left-color:var(--red,#e27d86)}
+.min314-risk.risk-negative strong{color:var(--red,#e27d86)}
+.min314-risk.risk-watch{background:rgba(215,182,117,.10);border-left-color:var(--amber,#d7b675)}
+.min314-risk.risk-watch strong{color:var(--amber,#d7b675)}
+.min314-kind{font-size:12px;font-weight:650;opacity:.86;margin-bottom:4px}
 </style>"""
     body=[]
     if facts:
@@ -70,7 +75,11 @@ def research_html(facts,watch):
         body.append('</div>')
     if watch:
         body.append('<h4>Rủi ro & điều cần theo dõi</h4><div class="min314-risks">')
-        for title,detail,src in watch:body.append(f'<div class="min314-risk"><strong>{esc(title)}</strong><div>{highlight_detail(detail)}</div><div class="min314-src">{esc(src)}</div></div>')
+        for item in watch:
+            title,detail,src=item[:3]
+            kind=item[3] if len(item)>3 and item[3] in ('negative','watch','context') else 'context'
+            label={'negative':'Dữ kiện tiêu cực','watch':'Cần chú ý','context':'Yếu tố theo dõi'}[kind]
+            body.append(f'<div class="min314-risk risk-{kind}"><div class="min314-kind">{label}</div><strong>{esc(title)}</strong><div>{highlight_detail(detail)}</div><div class="min314-src">{esc(src)}</div></div>')
         body.append('</div>')
     return css+'<section class="min314-research">'+''.join(body)+'</section>' if body else ''
 
@@ -79,3 +88,21 @@ def chart_bar_colors(values,base):
     """Distinguish newest actual observation without painting positive earnings as growth."""
     last=max((i for i,v in enumerate(values) if number(v) is not None),default=-1)
     return [('#c36c70' if number(v) is not None and number(v)<0 else '#d7b675' if i==last else base) for i,v in enumerate(values)]
+
+
+def mix_html(label,share):
+    """Two known buckets; remaining share is explicitly a residual, not a sector estimate."""
+    v=number(share)
+    if v is None or not 0<=v<=100:return ''
+    label=escape(str(label));a=fmt_vn(v,0);b=fmt_vn(100-v,0)
+    return (f'<div role="img" aria-label="{label}: {a}%; Doanh thu còn lại: {b}%" style="display:flex;height:15px;border-radius:6px;overflow:hidden;margin:8px 0">'
+            f'<div style="width:{v}%;background:#299e85"></div><div style="width:{100-v}%;background:#7396c2"></div></div>'
+            f'<div style="display:flex;gap:8px 18px;flex-wrap:wrap;font-size:14px;line-height:1.5">'
+            f'<span><span style="color:#299e85">■</span> {label} <b>{a}%</b></span>'
+            f'<span><span style="color:#7396c2">■</span> Doanh thu còn lại <b>{b}%</b></span></div>')
+
+
+def rank_labels(values):
+    """Rank is display text, zero padded only if needed for numeric-equivalent text sorting."""
+    nums=[number(v) for v in values];width=len(str(max((int(n) for n in nums if n is not None),default=1)))
+    return [str(int(n)).zfill(width) if n is not None else '—' for n in nums]

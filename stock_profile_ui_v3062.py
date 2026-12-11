@@ -35,11 +35,18 @@ def compact_markdown(text):
 def facts_html(items):
     # Escape source data; native theme colors and responsive wrapping.
     cells=[]
-    for label,value in items:
-        label,value=str(label),str(value)
+    for item in items:
+        label,value=map(str,item[:2])
+        suffix=''
+        if len(item)>2:
+            from stock_foundation_v310 import number,fmt_vn
+            delta=number(item[2])
+            if delta is not None:
+                tone=('#e07880' if delta<0 else '#49b99b' if delta>0 else 'inherit')
+                suffix=f'<span style="font-size:.9rem;color:{tone};white-space:nowrap"> · {fmt_vn(delta,2,True)}% YoY</span>'
         color='inherit'
         if 'tăng trưởng' in label.casefold():
             if value.startswith('-'):color='#e07880'
             elif value not in ('—','0','0,0','0,00'):color='#49b99b'
-        cells.append(f'<div style="min-width:0;padding:.5rem .65rem;border:1px solid rgba(128,145,160,.23);border-radius:7px;background:rgba(128,145,160,.06)"><div style="font-size:.75rem;opacity:.76;overflow-wrap:anywhere">{escape(label)}</div><div style="font-size:1.05rem;font-weight:650;color:{color};overflow-wrap:anywhere">{escape(value)}</div></div>')
+        cells.append(f'<div style="min-width:0;padding:.5rem .65rem;border:1px solid rgba(128,145,160,.23);border-radius:7px;background:rgba(128,145,160,.06)"><div style="font-size:.75rem;opacity:.76;overflow-wrap:anywhere">{escape(label)}</div><div style="font-size:1.05rem;font-weight:650;color:{color};overflow-wrap:anywhere">{escape(value)}{suffix}</div></div>')
     return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:.45rem;margin:.25rem 0">'+''.join(cells)+'</div>'

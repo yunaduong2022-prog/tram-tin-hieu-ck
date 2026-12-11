@@ -103,7 +103,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         anchor(st,"research")
         # The single research jump bar is placed above the summary in page_stock.
     else:st.divider()
-    st.caption("MIN TRADING · NGHIÊN CỨU CỔ PHIẾU "+("V3.1.4" if navigation else "V3.1.0" if foundation else "V3.0.6.8"))
+    st.caption("MIN TRADING · NGHIÊN CỨU CỔ PHIẾU "+("V3.1.4.1" if navigation else "V3.1.0" if foundation else "V3.0.6.8"))
     left,right=st.columns([1,1.2]) if navigation else (st.container(),st.container())
     with left:
         heading('overview','Tổng quan doanh nghiệp')
@@ -143,7 +143,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
             values=[]
             for k,label in [('revenue_vnd','Doanh thu quý'),('parent_profit_vnd','LNST công ty mẹ quý')]:
                 v=R.number(latest.get(k));y=R.number(quarter_yoy.get(k))
-                if v is not None:values.append((label,fmt(v/1e9)+' tỷ'+(' · '+format_pct(y)+' YoY' if y is not None else '')))
+                if v is not None:values.append((label,fmt(v/1e9)+' tỷ',y))
             if values:st.html(facts_html(values));st.caption(last_period+' · Vietcap; chưa đối chiếu BCTC gốc.')
             render_ytd(st,all_quarters,asof,quarter_yoy)
     try: quarters=quarterly(code,root,asof)

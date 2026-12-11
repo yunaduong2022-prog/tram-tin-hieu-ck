@@ -4949,7 +4949,7 @@ def page_stock():
     with st.expander("Tùy chỉnh chỉ báo",expanded=False):
         reset_stock_layers("min302_layers_eod", _chart_defaults)
         layers = render_layer_controls(st,_chart_opts,"min302_layers_eod",_chart_defaults)
-        st.caption("Giá trị MA20/MA50 D/W/M và MA200(D) luôn hiện ở thẻ giá. Các đường MA trên nến chỉ hiện khi bật chỉ báo tương ứng.")
+        st.caption("Giá trị MA20/MA50 D/W/M và MA200(D) luôn hiện ở thẻ giá và dưới tên biểu đồ. Các đường MA trên nến chỉ hiện khi bật chỉ báo tương ứng.")
 
     # Allow the full EOD inventory in charts. The trading screener stays
     # conservative: no stale ticker is promoted into active signals.
@@ -4983,7 +4983,7 @@ def page_stock():
             st.markdown(metrics_html(metric, code, _chart_name(code)), unsafe_allow_html=True)
         fig = make_chart({"g": g, "enough": False}, code, tf, safe_layers,
                          None if mobile else metric, mobile=mobile, bars=min(len(g), BARS_SHOWN[tf]))
-        st.plotly_chart(chart_identity(fig,code,_chart_name(code),tf,latest_symbol_date.strftime("%d/%m/%Y"),mobile=mobile), config=chart_config(mobile_chart_opts("Cuộn trang")[1] if mobile else desktop_chart_opts(),code,tf), **_STRETCH)
+        st.plotly_chart(chart_identity(fig,code,_chart_name(code),tf,latest_symbol_date.strftime("%d/%m/%Y"),mobile=mobile,ma_html=_ma_row_html(code, localized=True)), config=chart_config(mobile_chart_opts("Cuộn trang")[1] if mobile else desktop_chart_opts(),code,tf), **_STRETCH)
         _stock_score_panel_below_chart()
         _company_profile_below_chart()
         return
@@ -5051,7 +5051,7 @@ def page_stock():
             range_bar_ui(tf, len(a["g"]))
             _bars = range_bars(tf, len(a["g"]))
         _fig = make_chart(a, code, tf, layers, None, _mob, _bars, _drag, sub_hdr_right=not _mob)
-        _fig=chart_identity(rebalance(SC.responsive_figure(_fig, _brand_tag()),mobile=_mob),code,_chart_name(code),tf,pd.Timestamp(a["g"]["Ngày"].iat[-1]).strftime("%d/%m/%Y"),mobile=_mob)
+        _fig=chart_identity(rebalance(SC.responsive_figure(_fig, _brand_tag()),mobile=_mob),code,_chart_name(code),tf,pd.Timestamp(a["g"]["Ngày"].iat[-1]).strftime("%d/%m/%Y"),mobile=_mob,ma_html=_ma_row_html(code, localized=True))
         st.plotly_chart(_fig, config=chart_config(_cfg,code,tf), **_STRETCH)
         if not _mob:
             st.caption("Lăn chuột để thu/phóng vùng thời gian; kéo ngang để di chuyển. Chọn khoảng dài hơn để tải thêm nến.")

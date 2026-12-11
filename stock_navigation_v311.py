@@ -104,16 +104,22 @@ def render_views(st,frames,ma_states,plan,*,fresh=True,valuation=None,fa=None,sh
         st.caption('Vị trí giá: chưa đủ dữ liệu Ngày cập nhật để xác định hỗ trợ, kháng cự và hai kịch bản.')
 
 
-def chart_identity(fig,code,name,tf,date,*,mobile=False):
+def chart_identity(fig,code,name,tf,date,*,mobile=False,ma_html=""):
     """Plotly annotation belongs to exported figure (camera), not surrounding DOM."""
     import textwrap
     label=str(code)+(' · '+str(name) if name else '')
     lines=textwrap.wrap(label,width=33 if mobile else 73,break_long_words=True,break_on_hyphens=False) or [str(code)]
     # Existing metrics/brand annotations may exist on intraday charts. Add above them, not on top.
-    margin=fig.layout.margin;old_top=int(margin.t or 0);extra=35+17*len(lines)
+    # Only the app-generated, escaped numeric MA fragments are passed here.
+    # One line on desktop; two values per line on narrow mobile viewports.
+    ma_parts=ma_html.replace('<br>',' &nbsp; ').split(' &nbsp; ') if ma_html else []
+    per_line=2 if mobile else 7
+    ma_lines=[' &nbsp; '.join(ma_parts[i:i+per_line]) for i in range(0,len(ma_parts),per_line)]
+    suffix=''.join('<br>'+line for line in ma_lines)
+    margin=fig.layout.margin;old_top=int(margin.t or 0);extra=35+17*len(lines)+18*len(ma_lines)
     shifts=[int(a.yshift or 0) for a in fig.layout.annotations if a.xref=='paper' and a.yref=='paper' and a.y==1]
     yshift=max([0]+shifts+[old_top-24])+12
-    fig.add_annotation(xref='paper',yref='paper',x=0,y=1,xanchor='left',yanchor='bottom',yshift=yshift,showarrow=False,align='left',text='<b>'+'<br>'.join(escape(x) for x in lines)+'</b><br>'+escape({'D':'1D','W':'1W','M':'1M'}.get(str(tf),str(tf))+' · Dữ liệu '+str(date)+' · MIN TRADING'),font=dict(size=12 if mobile else 14))
+    fig.add_annotation(xref='paper',yref='paper',x=0,y=1,xanchor='left',yanchor='bottom',yshift=yshift,showarrow=False,align='left',text='<b>'+'<br>'.join(escape(x) for x in lines)+'</b><br>'+escape({'D':'1D','W':'1W','M':'1M'}.get(str(tf),str(tf))+' · Dữ liệu '+str(date)+' · MIN TRADING')+suffix,font=dict(size=12 if mobile else 14))
     fig.update_layout(height=int(fig.layout.height or 500)+extra,margin=dict(t=old_top+extra,autoexpand=True))
     return fig
 

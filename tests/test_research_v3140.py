@@ -51,5 +51,5 @@ render_tables(st,results,{'roe':10},{'roe':'ROE (%)'},'IDC','bds_fa',list(result
 """).run()
         for _ in range(2):
             self.assertFalse(a.exception,str(a.exception));df=a.dataframe[0].value
-            self.assertEqual(list(df.columns)[:2],['HẠNG','Mã']);self.assertEqual(list(df['Mã'])[:3],['VGC','IDC','KBC']);self.assertEqual(list(df['HẠNG'])[:3],[1,2,3]);self.assertTrue(__import__('pandas').isna(df['HẠNG'].iloc[-1]));a.run()
+            self.assertEqual(list(df.columns)[:2],['HẠNG','Mã']);self.assertEqual(list(df['Mã'])[:3],['VGC','IDC','KBC']);self.assertEqual(list(df['HẠNG'])[:3],['1','2','3']);self.assertEqual(df['HẠNG'].iloc[-1],'—');a.run()
 if __name__=='__main__':unittest.main()
