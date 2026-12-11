@@ -54,5 +54,5 @@ class OnePageLayout(unittest.TestCase):
         self.assertIn("key='min3064_period_'+code",src)
         self.assertIn("render_peers(code,groups,root,frames_d,asof_prices)",src)
         self.assertIn("LNST mẹ và hợp nhất là hai chỉ tiêu riêng",src)
-        self.assertIn('V3.0.6.7',src)
+        self.assertIn('V3.0.6.8',src)
 if __name__=='__main__':unittest.main()

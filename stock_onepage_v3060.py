@@ -90,7 +90,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         shared='';manual={k:'' for k in ('thesis','risks','sources','updated','profile')};st.warning('Chưa đọc được bản nhận định.')
     group,_=R.peer_group(code,groups)
     st.divider()
-    st.caption("MIN TRADING · NGHIÊN CỨU CỔ PHIẾU V3.0.6.7")
+    st.caption("MIN TRADING · NGHIÊN CỨU CỔ PHIẾU V3.0.6.8")
     st.subheader('01 · Tổng quan doanh nghiệp')
     with st.container():
         st.markdown('**'+code+' · '+p['name']+'**')
@@ -208,7 +208,8 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     else:st.session_state.pop('min_client_png_research',None)
     st.divider()
     st.subheader('04 · Định giá & so sánh cùng ngành')
-    values=[(k,str(meta[k])) for k in ('P/E','P/B') if R.clean(meta.get(k))]
+    from stock_research_quality_v3068 import displayed_multiple,fmt_ratio
+    values=[(k,fmt_ratio(displayed_multiple(meta[k]))) for k in ('P/E','P/B') if R.clean(meta.get(k))]
     if values:
         st.html(facts_html(values));st.caption(valuation_note or 'Định giá tham khảo')
     s=snapshot(notes.get('targets',[]),price,day,asof)
@@ -230,13 +231,10 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
             st.markdown('Nguồn: '+' · '.join(f"[{t['broker']} ({t['date']})]({t['url']})" for t in mt['rows']))
     vh=export_valuations(code,root,asof)
     if vh:
-        show_valuations(st,vh,'valuation_export_'+code,expanded=True)
+        from stock_research_quality_v3068 import render_comparison
         raw_valuation=source_rows(code,root,'valuation.csv',asof,True)
-        for col,ratio in zip(st.columns(2),('pe','pb')):
-            with col:
-                st.markdown('**'+ratio.upper()+' · trung vị lịch sử theo nguồn**')
-                st.dataframe(valuation_stats(raw_valuation,ratio,asof),hide_index=True,use_container_width=True)
-        st.caption('Trung vị tính từ các kỳ có hệ số dương, riêng từng nguồn. Số kỳ ít có thể không đại diện đủ lịch sử.')
+        render_comparison(st,meta,raw_valuation,asof)
+        show_valuations(st,vh,'valuation_export_'+code,expanded=False)
     hist=R.history(code,root)
     if hist:
         with st.expander('Lịch sử định giá', expanded=False):
@@ -266,10 +264,13 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     st.markdown('**Dòng tiền doanh nghiệp**')
     q=quality(code,root)
     if q:
-        st.html(facts_html([('CFO TTM (tỷ đồng)',fmt(q['cfo'])),('LNST hợp nhất TTM (tỷ đồng)',fmt(q['profit']))]));st.caption(q['period']+' · '+q['note']+' · '+q['source'])
+        st.html(facts_html([('CFO TTM (tỷ đồng)',fmt(q['cfo'])),('LNST hợp nhất TTM (tỷ đồng)',fmt(q['profit'])),('CFO/LNST hợp nhất TTM',format_pct(q['cfo']/q['profit']*100) if q['profit']>0 else '—')]))
+        st.caption(q['period']+' · Nguồn: bảng tổng hợp FA. Chưa đối chiếu BCTC gốc.')
+        with st.expander('Chi tiết nguồn dòng tiền'):
+            st.caption(q['note']+' · '+q['source'])
     else:st.caption('Chưa có dòng tiền doanh nghiệp cùng cơ sở.')
-    if q and q['profit']>0:
-        st.html(facts_html([('CFO/LNST hợp nhất TTM',format_pct(q['cfo']/q['profit']*100))]))
+    from stock_research_quality_v3068 import render_cashflow_history
+    render_cashflow_history(st,quarters,code)
     st.markdown('**Dòng tiền giao dịch**')
     if flow:flow()
     else:st.caption('Chưa có dữ liệu dòng tiền giao dịch phù hợp.')
@@ -279,4 +280,3 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     else:
         from stock_events_v3055 import render as render_events
         render_events(code)
-    st.caption('Nội dung phục vụ nghiên cứu và tham khảo, không phải khuyến nghị đầu tư.')

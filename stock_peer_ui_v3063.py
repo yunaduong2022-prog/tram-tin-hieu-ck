@@ -63,6 +63,16 @@ def render_tables(st,results,weights,labels,code,name,universe,records):
         if len(compatible)<2:st.caption('Phân ngành chưa đủ hai mã đối chiếu; chọn Toàn ngành để xem rổ rộng hơn.')
     a,b=records(results,weights,labels,code)
     if not a:return
+    from stock_research_quality_v3068 import peer_benchmarks,fmt_ratio,multiple
+    refs=peer_benchmarks(a)
+    own=next((r for r in a if r['Mã']==code),{})
+    if refs:
+        st.markdown('**Định giá so với nhóm đang xem**')
+        for col,(label,ref,count) in zip(st.columns(len(refs)),refs):
+            current=multiple(own.get(label,own.get(label+' (lần)')))
+            with col:
+                st.markdown(f'**{label}: {fmt_ratio(current)} · Trung vị {fmt_ratio(ref)}**')
+                st.caption(f'{count} mã có hệ số dương (gồm mã đang xem). '+(f'Chênh lệch {(current/ref-1)*100:+.2f}%.' if current is not None else 'Chưa có hệ số hiện tại.'))
     points={r['Mã']:r for r in b};mapping=value_mapping(results,weights,labels,code,records)
     pweights={labels.get(k,k)+f' /{w:g}':w for k,w in weights.items()}
     def show(rows,cols,kind,view):

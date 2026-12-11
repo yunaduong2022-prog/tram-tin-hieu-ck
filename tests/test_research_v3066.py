@@ -52,6 +52,6 @@ class ResearchVisual(unittest.TestCase):
         self.assertEqual(out['sections'],model['sections']);self.assertNotIn('tác giả',str(out));self.assertNotIn('Chưa ghi',out['subtitle']);self.assertIn('Vietcap',str(out['sources']))
     def test_onepage(self):
         src=(ROOT/'stock_onepage_v3060.py').read_text(encoding='utf8');tree=ast.parse(src)
-        self.assertNotIn('st.tabs(',src);self.assertIn('03 · Luận điểm đầu tư',src);self.assertIn('V3.0.6.7',src)
+        self.assertNotIn('st.tabs(',src);self.assertIn('03 · Luận điểm đầu tư',src);self.assertIn('V3.0.6.8',src)
         self.assertEqual(sum(isinstance(n,ast.Call) and ast.unparse(n.func)=='st.subheader' for n in ast.walk(tree)),6)
 if __name__=='__main__':unittest.main()

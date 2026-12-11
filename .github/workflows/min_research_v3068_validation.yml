@@ -1,0 +1,47 @@
+name: MIN Research V3.0.6.8
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    name: Valuation and data quality validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile stock_onepage_v3060.py stock_research_quality_v3068.py stock_financial_history_v3063.py stock_research_dashboard_v3064.py stock_peer_ui_v3063.py foreign_session_card.py audit_foreign_v3068.py
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_research_v30*.py' -v
+      - run: python -m pip install 'streamlit>=1.51,<2' 'pandas>=2,<3' 'plotly>=5.20,<7' 'pypdf>=5,<7' 'Pillow>=10,<13'
+      - run: python -m unittest discover -s tests -p 'test_research_v30*.py' -v
+      - run: python -m unittest discover -s tests -p 'test_foreign_session_card.py' -v
+      - name: Real Streamlit valuation and one page render
+        run: |
+          python - <<'PY'
+          from streamlit.testing.v1 import AppTest
+          for code in ('IDC','FPT','HPG','MBB','SSI'):
+              a=AppTest.from_string(f'''from stock_onepage_v3060 import render
+          from watchlist import GROUPS
+          import research_context_v30551
+          from datetime import date
+          research_context_v30551.today=lambda:date(2026,12,11)
+          import streamlit as st
+          render({code!r},GROUPS,{{'P/E':'8,34','P/B':'2,09'}},None,None,'Định giá tham khảo',flow=lambda:st.markdown('FLOW_CALLBACK'),events=lambda:st.markdown('EVENT_CALLBACK'))''',default_timeout=120).run()
+              assert not a.exception,(code,a.exception)
+              assert [h.value[:2] for h in a.subheader]==['01','02','03','04','05','06']
+              assert not a.tabs
+              if code=='IDC':
+                  assert any('So sánh với lịch sử định giá' in m.value for m in a.markdown)
+                  a.radio(key='peer_scope_IDC').set_value('Toàn ngành').run()
+                  assert not a.exception,a.exception
+              print(code,'PASS')
+          PY
+      - run: python tests/research321_engine_smoke.py
