@@ -4670,7 +4670,7 @@ def page_stock():
     from stock_navigation_v311 import render_views, chart_identity, chart_config, presets, anchor, nav, render_layer_controls
     _events_done = False
     anchor(st,"chart")
-    if not _is_index: nav(st,[("chart","Biểu đồ"),("research","Nghiên cứu doanh nghiệp")])
+    if not _is_index: nav(st,[("chart","Tổng quan"),("technical","Kỹ thuật"),("overview","Doanh nghiệp"),("finance","Tài chính"),("valuation","Định giá"),("flow","Dòng tiền"),("events","Tin & sự kiện")])
 
     def _company_profile_below_chart():
         if _is_index:
@@ -4698,6 +4698,7 @@ def page_stock():
     def _upcoming_events_below_chart():
         if not _is_index:
             from stock_events_v3055 import render as _render_events
+            anchor(st,"events")
             _render_events(code, hide_empty=True)
 
     def _stock_score_panel_below_chart(side=False):
@@ -4932,12 +4933,14 @@ def page_stock():
     include_short = c3.toggle("Mô phỏng cả lệnh Bán (short)", value=False, key="min302_short",
                               help="Thị trường VN không bán khống được, mặc định chỉ tính lệnh Mua.")
     summary_slot = st.container()
+    from stock_chart_layout_v312 import preset_label, rebalance
     _presets = presets(LAYER_OPTS)
     _preset_cols=st.columns(3)
     _selected_layers=set(st.session_state.get("min302_layers_eod",STOCK_EOD_LAYER_DEFAULT) or [])
+    _active_preset=preset_label(_presets,_selected_layers)
+    st.caption("Chế độ biểu đồ: "+_active_preset)
     for _col,(_label,_values) in zip(_preset_cols,_presets.items()):
-        _col.button(_label,key="stock311_preset_"+_label,on_click=_restore_stock_layers,args=("min302_layers_eod",tuple(_values)),use_container_width=True,type="primary" if _selected_layers==set(_values) else "secondary")
-    if not any(_selected_layers==set(v) for v in _presets.values()):st.caption("Chế độ biểu đồ: Tùy chỉnh")
+        _col.button(("✓ " if _label==_active_preset else "")+_label,key="stock311_preset_"+_label,on_click=_restore_stock_layers,args=("min302_layers_eod",tuple(_values)),use_container_width=True,type="primary" if _selected_layers==set(_values) else "secondary")
     with st.expander("Tùy chỉnh chỉ báo",expanded=False):
         reset_stock_layers("min302_layers_eod", STOCK_EOD_LAYER_DEFAULT)
         layers = render_layer_controls(st,LAYER_OPTS,"min302_layers_eod",STOCK_EOD_LAYER_DEFAULT)
@@ -5015,7 +5018,11 @@ def page_stock():
                 _score_result=_stock_score_panel_below_chart(side=True) or {}
             with _views_slot:
                 st.markdown("**Góc nhìn đa khung thời gian**")
-                render_views(st,A,{h.split(" ·")[0]:v for h,v,_ in _ma_states},_plan,fresh=_fresh,valuation=_stock_meta,fa=_score_result)
+                _price_ctx=render_views(st,A,{h.split(" ·")[0]:v for h,v,_ in _ma_states},_plan,fresh=_fresh,valuation=_stock_meta,fa=_score_result,show_context=False)
+            from stock_trading_context_v3111 import render_context
+            if _price_ctx:render_context(st,_price_ctx)
+            else:st.caption("Vị trí giá: chưa đủ dữ liệu Ngày cập nhật.")
+    anchor(st,"technical")
     alert_banner(a, tf)
     with st.container():
         if not a["enough"]:
@@ -5033,14 +5040,14 @@ def page_stock():
                 _bars = st.slider("Số nến hiển thị (ít nến = phóng to)", 30, _nmax, min(90, _nmax), key=f"mob_bars_{tf}")
             _drag, _cfg = mobile_chart_opts(_mode)
         if not _mob:
+            range_bar_ui(tf, len(a["g"]))
             _bars = range_bars(tf, len(a["g"]))
         _fig = make_chart(a, code, tf, layers, None, _mob, _bars, _drag, sub_hdr_right=not _mob)
-        _fig=chart_identity(SC.responsive_figure(_fig, _brand_tag()),code,_chart_name(code),tf,pd.Timestamp(a["g"]["Ngày"].iat[-1]).strftime("%d/%m/%Y"),mobile=_mob)
+        _fig=chart_identity(rebalance(SC.responsive_figure(_fig, _brand_tag()),mobile=_mob),code,_chart_name(code),tf,pd.Timestamp(a["g"]["Ngày"].iat[-1]).strftime("%d/%m/%Y"),mobile=_mob)
         st.plotly_chart(_fig, config=chart_config(_cfg,code,tf), **_STRETCH)
         if not _mob:
             st.caption("Lăn chuột để thu/phóng vùng thời gian; kéo ngang để di chuyển. Chọn khoảng dài hơn để tải thêm nến.")
         if not _mob:
-            range_bar_ui(tf, len(a["g"]))           # thanh 5D · 1M · 3M · 6M · 1Y · 2Y · 3Y · Tất cả ngay dưới biểu đồ
             CH.inject()                # đường gióng dọc/ngang + nhãn Thứ, Ngày Tháng Năm và nhãn giá khi rê chuột
             DT.inject(code, tf)        # thanh công cụ vẽ kiểu TradingView (đường, mũi tên, hình, đo giá/ngày, chữ...), lưu theo mã + khung
 

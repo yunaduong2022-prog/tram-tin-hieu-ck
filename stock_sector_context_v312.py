@@ -23,18 +23,26 @@ def seasonality(rows,asof):
 
 KCN={'IDC','KBC','SZC','SIP','NTC','LHG','D2D','MH3','SZL','TIP','BCM','VGC'}
 
-def render_sector_context(st,code,sector,rows,asof):
+def render_sector_context(st,code,sector,rows,asof,*,include_sector=True):
     data=seasonality(rows,asof)
-    if not data and code not in KCN:return
-    with st.expander('Bối cảnh ngành & tính mùa vụ',expanded=True):
+    if not data and (code not in KCN or not include_sector):return
+    with st.expander('Tính mùa vụ lợi nhuận · lịch sử',expanded=False):
         if data:
+            import plotly.graph_objects as go
+            fig=go.Figure()
+            for name,vals,color in [('H1',[100-x['h2'] for x in data],'#7396c2'),('Q3',[x['h2']-x['q4'] for x in data],'#299e85'),('Q4',[x['q4'] for x in data],'#d7b675')]:
+                fig.add_bar(y=[str(x['year']) for x in data],x=vals,name=name,orientation='h',marker_color=color,hovertemplate='%{x:.1f}%<extra></extra>')
+            fig.update_layout(barmode='stack',height=100+32*len(data),margin=dict(l=5,r=5,t=5,b=5),xaxis=dict(range=[0,100],ticksuffix='%'),yaxis=dict(type='category',autorange='reversed'),legend=dict(orientation='h'),separators=',.')
+            st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key='min312_season_'+code)
             st.dataframe([{'Năm':x['year'],'LNST mẹ H2/cả năm':fmt_vn(x['h2'],1)+'%','LNST mẹ Q4/cả năm':fmt_vn(x['q4'],1)+'%','Quý cao nhất':'Q'+str(x['peak'])} for x in data],hide_index=True,use_container_width=True)
         if len(data)>=3:
             h2=median(x['h2'] for x in data);q4=median(x['q4'] for x in data)
             st.caption(f'Trung vị {len(data)} năm đủ dữ liệu: H2 {fmt_vn(h2,1)}%, Q4 {fmt_vn(q4,1)}%. Không ngoại suy lợi nhuận quý tới.')
+            peaks=sum(x['peak']==4 for x in data)
+            st.write(f'Q4 là quý lợi nhuận cao nhất trong {peaks}/{len(data)} năm hợp lệ. '+('Chưa thấy sự tập trung nhất quán vào Q4.' if peaks*3<2*len(data) else 'Có dấu hiệu tập trung vào Q4 trong mẫu, cần kiểm chứng thêm.'))
         else:st.caption(f'Chỉ có {len(data)} năm đủ điều kiện trong 5 năm gần nhất; chưa đủ 3 năm để nhận định mùa vụ.')
         st.caption('Vietcap · LNST công ty mẹ, quý riêng đã công bố đến '+asof.strftime('%d/%m/%Y')+'; loại năm thiếu quý, có quý lỗ hoặc tổng không dương. Chưa đối chiếu BCTC gốc.')
-        if code in KCN:
+        if include_sector and code in KCN:
             st.markdown('**Bất động sản khu công nghiệp · yếu tố cần theo dõi**')
             st.write('Doanh thu/lợi nhuận có thể biến động theo tiến độ bàn giao, phương pháp hạch toán và nền so sánh. Theo dõi quỹ đất, hợp đồng thuê, FDI, pháp lý và tỷ lệ lấp đầy.')
             st.write('Nếu lãi suất tăng: tiền gửi có thể tăng thu nhập lãi, nhưng nợ vay và chi phí dự án cũng có thể tăng; khách thuê có thể trì hoãn mở rộng. Cần đối chiếu tiền gửi, nợ vay, kỳ hạn và chi phí lãi thực tế của từng doanh nghiệp.')

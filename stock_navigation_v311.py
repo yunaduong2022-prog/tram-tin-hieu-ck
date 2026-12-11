@@ -68,7 +68,7 @@ def views_html(views):
     for name,(label,color,detail) in views.items():
         items.append(f'<div class="min311-view"><div class="min311-muted">{escape(name.upper())}</div><b style="color:{COLORS[color]}">{escape(label)}</b><div>{escape(detail)}</div></div>')
     summary=' · '.join(name+': '+v[0].lower() for name,v in views.items())
-    return '''<style>.min311-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px}.min311-view{border:1px solid var(--line,#374253);border-radius:7px;padding:8px;font-size:12px;line-height:1.45}.min311-view b{font-size:14px}.min311-muted{color:var(--muted,#9aa7b6);font-size:11px}.min311-summary{font-size:13px;margin-top:6px}</style>'''+ '<div class="min311-views">'+''.join(items)+'</div><div class="min311-summary">'+escape(summary)+'</div>'
+    return '''<style>.min311-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px}.min311-view{border:1px solid var(--line,#374253);border-radius:7px;padding:8px;font-size:12px;line-height:1.45}.min311-view b{font-size:14px}.min311-muted{color:var(--muted,#9aa7b6);font-size:11px}.min311-summary{font-size:13px;margin-top:6px}</style>'''+ '<div class="min311-views">'+''.join(items)+'</div>'
 
 def trading_rows(plan,frames,*,fresh=True):
     p=plan or {}; state=plan_status(p)
@@ -83,7 +83,7 @@ def trading_rows(plan,frames,*,fresh=True):
         if t is not None and t>e:rows.append((label,fmt_vn(t,2)))
     return 'Thiết lập còn hiệu lực · không phải lệnh mới',rows
 
-def render_views(st,frames,ma_states,plan,*,fresh=True,valuation=None,fa=None):
+def render_views(st,frames,ma_states,plan,*,fresh=True,valuation=None,fa=None,show_context=True):
     from stock_trading_context_v3111 import from_daily,render_context
     ctx=from_daily((frames.get('D') or {}).get('g')) if fresh else None
     views=horizon_views(frames,ma_states,plan,fresh=fresh,valuation=valuation,fa=fa,price_ctx=ctx)
@@ -91,6 +91,7 @@ def render_views(st,frames,ma_states,plan,*,fresh=True,valuation=None,fa=None):
     long=views['Dài hạn'];views['Dài hạn']=(long[0],long[1],long[2].split(' FA ')[0].split(' FA:')[0])
     st.html(views_html(views))
     # Display the context directly, never an entry/stop/2R/3R card on the overview.
+    if not show_context:return ctx
     if ctx:
         render_context(st,ctx)
     else:
