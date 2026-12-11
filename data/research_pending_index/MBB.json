@@ -9,11 +9,25 @@
       "quality": "candidate"
     },
     {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-mbb-kha-quan-2",
+      "broker": "ACBS",
+      "title": "Cập nhật MBB – KHẢ QUAN",
+      "date": "2026-08-11",
+      "quality": "candidate"
+    },
+    {
       "url": "https://www.vietcap.com.vn/en/research-center/mbb-buy-57-5-sustaining-top-tier-roe-despite-rising-risk-costs-update",
       "broker": "Vietcap",
       "title": "MBB - tài liệu đã lưu",
       "date": null,
       "quality": "candidate"
+    },
+    {
+      "url": "https://www.bsc.com.vn/bao-cao/16264-x-stock-mbb-24600-33-cap-nhat-dinh-huong-kinh-doanh-trong-2027",
+      "broker": "BSC",
+      "title": "X-Stock | MBB 24,600 +33%: Cập nhật định hướng kinh doanh trong 2027",
+      "date": null,
+      "quality": "metadata_only"
     }
   ]
 }

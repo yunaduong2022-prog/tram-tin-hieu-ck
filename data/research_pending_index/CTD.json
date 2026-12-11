@@ -6,7 +6,7 @@
       "broker": "ACBS",
       "title": "Cập nhật nhanh CTD",
       "date": "2026-11-11",
-      "quality": "candidate"
+      "quality": "quarantined"
     },
     {
       "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-nhanh-ctd",
@@ -21,6 +21,13 @@
       "title": "Báo cáo cập nhật CTD",
       "date": "2026-10-09",
       "quality": "candidate"
+    },
+    {
+      "url": "https://www.mbs.com.vn/ctd-bcpt-tiep-da-tang-truong-nho-nguon-viec-doi-dao/",
+      "broker": "MBS",
+      "title": "CTD – BCPT – Tiếp đà tăng trưởng nhờ nguồn việc dồi dào",
+      "date": null,
+      "quality": "metadata_only"
     }
   ]
 }

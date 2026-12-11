@@ -9,11 +9,18 @@
       "quality": "candidate"
     },
     {
+      "url": "https://www.mbs.com.vn/hpg-bcpt-gia-thep-tang-truong-nho-nhu-cau-thuan-loi/",
+      "broker": "MBS",
+      "title": "HPG – BCPT – Giá thép tăng trưởng nhờ nhu cầu thuận lợi",
+      "date": null,
+      "quality": "metadata_only"
+    },
+    {
       "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/bao-cao-cap-nhat-hpg",
       "broker": "ACBS",
       "title": "Báo cáo cập nhật HPG",
       "date": null,
-      "quality": "quarantined"
+      "quality": "unknown"
     }
   ]
 }

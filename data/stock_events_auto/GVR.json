@@ -1,0 +1,40 @@
+{
+  "symbol": "GVR",
+  "events": [
+    {
+      "symbol": "GVR",
+      "id": "VSDC-2a6249b9e171b27eba-record",
+      "kind": "record_date",
+      "start": "2026-11-27",
+      "end": "2026-11-27",
+      "record_date": "2026-11-27",
+      "title": "Tổ chức Đại hội đồng cổ đông bất thường năm 2026",
+      "detail": "Ngày ĐKCC 27/11/2026 · 01 cổ phiếu - 01 quyền biểu quyết",
+      "status": "confirmed",
+      "published": "2026-11-12",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/202572",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    },
+    {
+      "symbol": "GVR",
+      "id": "VSDC-2a6249b9e171b27eba-meeting",
+      "kind": "meeting",
+      "start": "2026-12-29",
+      "end": "2026-12-29",
+      "record_date": "2026-11-27",
+      "title": "Tổ chức Đại hội đồng cổ đông bất thường năm 2026",
+      "detail": "Ngày ĐKCC 27/11/2026 · 01 cổ phiếu - 01 quyền biểu quyết",
+      "status": "tentative",
+      "published": "2026-11-12",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/202572",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    }
+  ],
+  "holds": []
+}

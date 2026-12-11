@@ -1,0 +1,26 @@
+{
+  "symbol": "VHM",
+  "reports": [
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-vhm-trung-lap-2",
+      "broker": "ACBS",
+      "title": "Cập nhật VHM – TRUNG LẬP",
+      "date": "2026-08-07",
+      "quality": "candidate"
+    },
+    {
+      "url": "https://www.mbs.com.vn/vhm-bcpt-trien-vong-dai-han-tich-cuc-nho-mo-hinh-tod/",
+      "broker": "MBS",
+      "title": "VHM – BCPT – Triển vọng dài hạn tích cực nhờ mô hình TOD",
+      "date": null,
+      "quality": "metadata_only"
+    },
+    {
+      "url": "https://www.mbs.com.vn/vhm-bcpt-bao-cao-gap-go-nha-dau-tu-thang-10-2026/",
+      "broker": "MBS",
+      "title": "VHM – BCPT – Báo cáo gặp gỡ nhà đầu tư tháng 10/2026",
+      "date": null,
+      "quality": "metadata_only"
+    }
+  ]
+}

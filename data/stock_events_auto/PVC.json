@@ -1,0 +1,57 @@
+{
+  "symbol": "PVC",
+  "events": [
+    {
+      "symbol": "PVC",
+      "id": "VSDC-b8e7316bbdfbf47016-record",
+      "kind": "record_date",
+      "start": "2026-12-21",
+      "end": "2026-12-21",
+      "record_date": "2026-12-21",
+      "title": "Thực hiện quyền mua cổ phiếu",
+      "detail": "Ngày ĐKCC 21/12/2026 · 100:97,050953 (100 cổ phiếu được hưởng 100 quyền, 100 quyền được mua 97,050953 cổ phiếu mới)",
+      "status": "confirmed",
+      "published": "2026-12-11",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/203796",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    },
+    {
+      "symbol": "PVC",
+      "id": "VSDC-b8e7316bbdfbf47016-subscribe",
+      "kind": "rights",
+      "start": "2026-12-24",
+      "end": "2027-01-29",
+      "record_date": "2026-12-21",
+      "title": "Đăng ký và nộp tiền mua cổ phiếu",
+      "detail": "Ngày ĐKCC 21/12/2026 · 100:97,050953 (100 cổ phiếu được hưởng 100 quyền, 100 quyền được mua 97,050953 cổ phiếu mới)",
+      "status": "confirmed",
+      "published": "2026-12-11",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/203796",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    },
+    {
+      "symbol": "PVC",
+      "id": "VSDC-b8e7316bbdfbf47016-transfer",
+      "kind": "rights",
+      "start": "2026-12-24",
+      "end": "2027-01-25",
+      "record_date": "2026-12-21",
+      "title": "Chuyển nhượng quyền mua",
+      "detail": "Ngày ĐKCC 21/12/2026 · 100:97,050953 (100 cổ phiếu được hưởng 100 quyền, 100 quyền được mua 97,050953 cổ phiếu mới)",
+      "status": "confirmed",
+      "published": "2026-12-11",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/203796",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    }
+  ],
+  "holds": []
+}

@@ -2,6 +2,20 @@
   "symbol": "TCB",
   "reports": [
     {
+      "url": "https://www.mbs.com.vn/tcb-bcpt-bo-sung-dong-luc-tang-truong-tu-cac-du-an-ha-tang/",
+      "broker": "MBS",
+      "title": "TCB – BCPT – Bổ sung động lực tăng trưởng từ các dự án hạ tầng",
+      "date": null,
+      "quality": "metadata_only"
+    },
+    {
+      "url": "https://www.mbs.com.vn/tcb-bcpt-analyst-meeting-cap-nhat-kqkd-q3-2026-va-9t26/",
+      "broker": "MBS",
+      "title": "TCB – BCPT – Analyst meeting: Cập nhật KQKD Q3/2026 và 9T26",
+      "date": null,
+      "quality": "metadata_only"
+    },
+    {
       "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-tcb-kha-quan-3",
       "broker": "ACBS",
       "title": "Cập nhật TCB – Khả quan",

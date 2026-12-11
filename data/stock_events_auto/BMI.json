@@ -1,0 +1,40 @@
+{
+  "symbol": "BMI",
+  "events": [
+    {
+      "symbol": "BMI",
+      "id": "VSDC-4a6d9ed5c16a2ee8f1-record",
+      "kind": "record_date",
+      "start": "2026-12-23",
+      "end": "2026-12-23",
+      "record_date": "2026-12-23",
+      "title": "Tạm ứng cổ tức năm 2026 bằng tiền",
+      "detail": "Ngày ĐKCC 23/12/2026 · 5%/cổ phiếu (01 cổ phiếu được nhận 500 đồng).",
+      "status": "confirmed",
+      "published": "2026-12-11",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/203853",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    },
+    {
+      "symbol": "BMI",
+      "id": "VSDC-4a6d9ed5c16a2ee8f1-payment",
+      "kind": "dividend",
+      "start": "2027-03-25",
+      "end": "2027-03-25",
+      "record_date": "2026-12-23",
+      "title": "Tạm ứng cổ tức năm 2026 bằng tiền",
+      "detail": "Ngày ĐKCC 23/12/2026 · 5%/cổ phiếu (01 cổ phiếu được nhận 500 đồng).",
+      "status": "confirmed",
+      "published": "2026-12-11",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/203853",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    }
+  ],
+  "holds": []
+}

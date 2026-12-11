@@ -16,11 +16,25 @@
       "quality": "unknown"
     },
     {
+      "url": "https://www.mbs.com.vn/fpt-bcpt-tong-hop-cuoc-hop-nha-dau-tu-18-11-2026/",
+      "broker": "MBS",
+      "title": "FPT – BCPT – Tổng hợp cuộc họp nhà đầu tư (18/11/2026)",
+      "date": null,
+      "quality": "metadata_only"
+    },
+    {
       "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-fpt-mua-5",
       "broker": "ACBS",
       "title": "Cập nhật FPT – MUA",
       "date": null,
-      "quality": "quarantined"
+      "quality": "unknown"
+    },
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-fpt-mua-4",
+      "broker": "ACBS",
+      "title": "Cập nhật FPT – MUA",
+      "date": null,
+      "quality": "unknown"
     }
   ]
 }

@@ -1,0 +1,40 @@
+{
+  "symbol": "NTP",
+  "events": [
+    {
+      "symbol": "NTP",
+      "id": "VSDC-2ad90da3d0dadb912b-record",
+      "kind": "record_date",
+      "start": "2026-12-30",
+      "end": "2026-12-30",
+      "record_date": "2026-12-30",
+      "title": "Tạm ứng cổ tức bằng tiền đợt 1 năm 2026",
+      "detail": "Ngày ĐKCC 30/12/2026 · 50%/cổ phiếu (01 cổ phiếu nhận được 5.000 đồng)",
+      "status": "confirmed",
+      "published": "2026-12-11",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/203788",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    },
+    {
+      "symbol": "NTP",
+      "id": "VSDC-2ad90da3d0dadb912b-payment",
+      "kind": "dividend",
+      "start": "2027-01-26",
+      "end": "2027-01-26",
+      "record_date": "2026-12-30",
+      "title": "Tạm ứng cổ tức bằng tiền đợt 1 năm 2026",
+      "detail": "Ngày ĐKCC 30/12/2026 · 50%/cổ phiếu (01 cổ phiếu nhận được 5.000 đồng)",
+      "status": "confirmed",
+      "published": "2026-12-11",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/203788",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    }
+  ],
+  "holds": []
+}

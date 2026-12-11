@@ -1,0 +1,19 @@
+{
+  "symbol": "VPL",
+  "reports": [
+    {
+      "url": "https://www.mbs.com.vn/vpl-bcpt-bao-cao-gap-go-nha-dau-tu-thang-10-2026/",
+      "broker": "MBS",
+      "title": "VPL – BCPT – Báo cáo gặp gỡ nhà đầu tư tháng 10/2026",
+      "date": null,
+      "quality": "metadata_only"
+    },
+    {
+      "url": "https://www.bsc.com.vn/bao-cao/16245-x-stock-vpl-100000-6-tiep-tu%cc%a3c-huo%cc%89ng-lo%cc%a3i-tu-luo%cc%a3ng-khach-du-li%cc%a3ch-den-vie%cc%a3t-nam",
+      "broker": "BSC",
+      "title": "X-Stock | VPL 100,000 +6%: Tiếp tục hưởng lợi từ lượng khách du lịch đến Việt Nam",
+      "date": null,
+      "quality": "metadata_only"
+    }
+  ]
+}

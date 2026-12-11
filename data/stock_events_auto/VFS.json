@@ -1,0 +1,57 @@
+{
+  "symbol": "VFS",
+  "events": [
+    {
+      "symbol": "VFS",
+      "id": "VSDC-240bd986299fbad633-record",
+      "kind": "record_date",
+      "start": "2026-12-07",
+      "end": "2026-12-07",
+      "record_date": "2026-12-07",
+      "title": "Thực hiện quyền mua cổ phiếu phát hành thêm cho cổ đông hiện hữu",
+      "detail": "Ngày ĐKCC 07/12/2026 · 100:90,8657 (01 cổ phiếu được hưởng 01 quyền, 100 quyền được mua 90,8657 cổ phiếu mới).",
+      "status": "confirmed",
+      "published": "2026-11-26",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/203131",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    },
+    {
+      "symbol": "VFS",
+      "id": "VSDC-240bd986299fbad633-subscribe",
+      "kind": "rights",
+      "start": "2026-12-14",
+      "end": "2027-01-05",
+      "record_date": "2026-12-07",
+      "title": "Đăng ký và nộp tiền mua cổ phiếu",
+      "detail": "Ngày ĐKCC 07/12/2026 · 100:90,8657 (01 cổ phiếu được hưởng 01 quyền, 100 quyền được mua 90,8657 cổ phiếu mới).",
+      "status": "confirmed",
+      "published": "2026-11-26",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/203131",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    },
+    {
+      "symbol": "VFS",
+      "id": "VSDC-240bd986299fbad633-transfer",
+      "kind": "rights",
+      "start": "2026-12-14",
+      "end": "2026-12-28",
+      "record_date": "2026-12-07",
+      "title": "Chuyển nhượng quyền mua",
+      "detail": "Ngày ĐKCC 07/12/2026 · 100:90,8657 (01 cổ phiếu được hưởng 01 quyền, 100 quyền được mua 90,8657 cổ phiếu mới).",
+      "status": "confirmed",
+      "published": "2026-11-26",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/203131",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    }
+  ],
+  "holds": []
+}

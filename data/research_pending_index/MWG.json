@@ -1,0 +1,19 @@
+{
+  "symbol": "MWG",
+  "reports": [
+    {
+      "url": "https://www.mbs.com.vn/mwg-bcpt-co-hoi-tich-luy-tai-vung-dinh-gia-hap-dan/",
+      "broker": "MBS",
+      "title": "MWG – BCPT – Cơ hội tích lũy tại vùng định giá hấp dẫn",
+      "date": null,
+      "quality": "metadata_only"
+    },
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-mwg-mua",
+      "broker": "ACBS",
+      "title": "Cập nhật MWG – MUA",
+      "date": null,
+      "quality": "unknown"
+    }
+  ]
+}

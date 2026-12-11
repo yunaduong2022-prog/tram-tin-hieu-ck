@@ -2,11 +2,18 @@
   "symbol": "DPG",
   "reports": [
     {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cau-chuyen-dau-tu-dpg-_thu-thach-noi-luc",
+      "broker": "ACBS",
+      "title": "Câu chuyện đầu tư: DPG _Thử thách nội lực",
+      "date": "2026-08-11",
+      "quality": "candidate"
+    },
+    {
       "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cau-chuyen-dau-tu_dpg",
       "broker": "ACBS",
       "title": "Câu chuyện đầu tư_DPG",
       "date": null,
-      "quality": "quarantined"
+      "quality": "unknown"
     }
   ]
 }

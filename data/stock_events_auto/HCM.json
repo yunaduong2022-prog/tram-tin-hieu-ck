@@ -1,0 +1,40 @@
+{
+  "symbol": "HCM",
+  "events": [
+    {
+      "symbol": "HCM",
+      "id": "VSDC-0be754263ab266036f-record",
+      "kind": "record_date",
+      "start": "2026-12-29",
+      "end": "2026-12-29",
+      "record_date": "2026-12-29",
+      "title": "Tạm ứng cổ tức năm 2026 bằng tiền",
+      "detail": "Ngày ĐKCC 29/12/2026 · 4%/mệnh giá (1 cổ phiếu nhận 400 đồng)",
+      "status": "confirmed",
+      "published": "2026-12-11",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/203854",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    },
+    {
+      "symbol": "HCM",
+      "id": "VSDC-0be754263ab266036f-payment",
+      "kind": "dividend",
+      "start": "2027-01-20",
+      "end": "2027-01-20",
+      "record_date": "2026-12-29",
+      "title": "Tạm ứng cổ tức năm 2026 bằng tiền",
+      "detail": "Ngày ĐKCC 29/12/2026 · 4%/mệnh giá (1 cổ phiếu nhận 400 đồng)",
+      "status": "confirmed",
+      "published": "2026-12-11",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/203854",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    }
+  ],
+  "holds": []
+}

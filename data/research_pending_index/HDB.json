@@ -7,6 +7,20 @@
       "title": "Cập nhật HDB – Khả quan",
       "date": "2026-11-06",
       "quality": "candidate"
+    },
+    {
+      "url": "https://www.mbs.com.vn/hdb-bcpt-hieu-qua-hoat-dong-vuot-troi-duoc-duy-tri/",
+      "broker": "MBS",
+      "title": "HDB – BCPT – Hiệu quả hoạt động vượt trội được duy trì",
+      "date": null,
+      "quality": "metadata_only"
+    },
+    {
+      "url": "https://www.mbs.com.vn/hdb-bcpt-bao-cao-gap-go-nha-dau-tu-thang-10-2026-cap-nhat-kqkd-q3-2026-trien-vong-kinh-doanh/",
+      "broker": "MBS",
+      "title": "HDB – BCPT – Báo cáo gặp gỡ nhà đầu tư Tháng 10/2026: Cập nhật KQKD Q3/2026 & Triển vọng kinh doanh",
+      "date": null,
+      "quality": "metadata_only"
     }
   ]
 }

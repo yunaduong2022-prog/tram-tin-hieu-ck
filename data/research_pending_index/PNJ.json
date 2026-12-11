@@ -14,6 +14,13 @@
       "title": "Cập nhật nhanh PNJ – KHÔNG ĐÁNH GIÁ",
       "date": "2026-08-21",
       "quality": "candidate"
+    },
+    {
+      "url": "https://www.mbs.com.vn/pnj-bao-cao-dai-hoi-co-dong-bat-thuong/",
+      "broker": "MBS",
+      "title": "PNJ – Báo cáo Đại hội cổ đông bất thường",
+      "date": null,
+      "quality": "metadata_only"
     }
   ]
 }

@@ -7,6 +7,20 @@
       "title": "Cập nhật nhanh HDG – MUA",
       "date": "2026-11-11",
       "quality": "candidate"
+    },
+    {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-hdg",
+      "broker": "ACBS",
+      "title": "Cập nhật HDG",
+      "date": "2026-08-07",
+      "quality": "candidate"
+    },
+    {
+      "url": "https://www.mbs.com.vn/25574-2/",
+      "broker": "MBS",
+      "title": "HDG – BCPT – Vượt qua thách thức",
+      "date": null,
+      "quality": "metadata_only"
     }
   ]
 }
