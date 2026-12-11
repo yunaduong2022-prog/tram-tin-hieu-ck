@@ -191,7 +191,7 @@ def assessment_html(assessment, dark=True):
             f'<div>{html.escape(assessment["body"])}</div></div>')
 
 
-def card_html(model, dark=True, *, assessment=None):
+def card_html(model, dark=True, *, assessment=None, historical=False):
     """Compact two-row table, using the same values and coverage rules."""
     bg,tile,fg,muted,border = ('#1D2432','#252E3E','#E6EDF5','#94A3B8','#303B4D') if dark else ('#ffffff','#eef3f9','#20324b','#586981','#d6e0eb')
     period=model.get('period',10)
@@ -222,10 +222,21 @@ def card_html(model, dark=True, *, assessment=None):
     return (f'<div style="color:{fg};background:{bg};border-radius:8px;padding:6px 8px">'
             f'<div style="font-size:14px;font-weight:800;margin-bottom:3px">🌐 GIAO DỊCH KHỐI NGOẠI · {html.escape(model["code"])}</div>'
             f'<div style="overflow-x:auto"><table aria-label="Giao dịch khối ngoại" style="width:100%;min-width:420px;border-collapse:collapse">'+header
-            +row('Phiên hiện tại',model['today'],date(model['day']))
+            +row('Phiên gần nhất có dữ liệu' if historical else 'Phiên hiện tại',model['today'],date(model['day']))
             +row(f'LŨY KẾ {period} PHIÊN LIỀN KỀ',model['totals'],detail)+'</table></div>'
             + (f'<div style="font-size:11px;color:{muted};margin-top:4px">'+html.escape(' '.join(warnings))+'</div>' if warnings else '')
             +note+(assessment_html(assessment,dark) if assessment is not None else '')+'</div>')
+
+
+def latest_available(flows, code, asof, daily, *, calendar_path=CALENDAR_FILE):
+    """A separately dated snapshot; never fill the current-day gap or skip sessions."""
+    exact=build_summary(flows,code,asof,[],period=10)
+    latest=exact['latest']
+    if exact['today'] is not None or latest is None or pd.isna(exact['day']) or latest>=exact['day']:
+        return None
+    sessions=calendar_sessions(daily,latest,path=calendar_path,period=20)
+    if not sessions:return None
+    return tuple(build_summary(flows,code,latest,sessions,period=p) for p in (10,20))
 
 
 def render(code,daily,asof,*,key,dark=True):
@@ -251,6 +262,14 @@ def render(code,daily,asof,*,key,dark=True):
             m=m10 if period==10 else m20
             assessment=multi_horizon(m10,m20)
             st.markdown(card_html(m,dark=dark,assessment=assessment),unsafe_allow_html=True)
+            if m['today'] is None:
+                prior=latest_available(flows,code,asof,daily)
+                if prior:
+                    old10,old20=prior
+                    st.caption(f"Dữ liệu gần nhất có sẵn: {old10['day']:%d/%m/%Y}. Chưa bao gồm phiên giá {m['day']:%d/%m/%Y}.")
+                    st.markdown(card_html(old10 if period==10 else old20,dark=dark,assessment=multi_horizon(old10,old20),historical=True),unsafe_allow_html=True)
+                    st.caption('Đánh giá trên chỉ áp dụng đến ngày dữ liệu gần nhất; không phải kết luận cho phiên hiện tại.')
+                else:st.caption('Chưa có bản dữ liệu trước đó khớp lịch giao dịch để đối chiếu.')
             if m['coverage']:
                 dates=[d.strftime('%d/%m') for d in m['dates']]
                 net=[r['net_val']/1e9 if r is not None else None for r in m['rows']]

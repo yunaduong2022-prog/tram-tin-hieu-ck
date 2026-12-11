@@ -18,7 +18,7 @@ class SimplifiedResearch(unittest.TestCase):
     def test_official_profile_dated(self):
         self.assertIsNone(profile('IDC',ROOT/'data',date(2026,11,10)))
         item=profile('IDC',ROOT/'data',date(2026,12,11));self.assertIn('2027–2030',item['text']);self.assertIn('dự kiến',item['text']);self.assertEqual(item['source'],'IDICO')
-        self.assertIsNone(profile('FPT',ROOT/'data',date(2026,12,11)))
+        self.assertIsNone(profile('ZZZZ',ROOT/'data',date(2026,12,11)))
     def test_sector_actual_not_plan(self):
         rows=D.sector_rows('IDC',ROOT/'data',date(2026,12,11),'kcn');item=next(r for r in rows if r['metric']=='Doanh thu chưa thực hiện (tỷ)');self.assertEqual(item['value'],5593);self.assertIn('xấp xỉ',item['period'])
     def test_chart_configuration(self):

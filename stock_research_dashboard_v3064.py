@@ -174,13 +174,18 @@ def render_thesis(st,code,manual,root,asof,latest_metrics=None):
     if thesis:
         hi=named_highlights(thesis)
         if hi:
-            st.html(facts_html([(k,v) for k,v,_ in hi]))
+            st.html(facts_html([('Quỹ đất mới dự kiến' if k=='Quỹ đất mới' else k, v+' đồng' if v.endswith(' tỷ') else v) for k,v,_ in hi]))
             st.caption('Nguồn: Nhận định MIN Trading; số liệu chưa đối chiếu độc lập.')
         with st.container(border=True):
             st.markdown(emphasized_note(thesis))
     if risks:quote_card(st,'RỦI RO ĐẦU TƯ',plain(risks),'#e27d86')
     warning=note_review(thesis,latest_metrics)
     if warning:st.warning(warning)
+    if code=='IDC' and '1.400 ha' in thesis and re.search(r'quý\s+I/2027',thesis,re.I):
+        from stock_official_v3067 import profile
+        official=profile(code,root,asof)
+        if official and '2027–2030' in official['text']:
+            st.caption('Lưu ý: 1.400 ha là quỹ đất dự kiến khai thác từng bước giai đoạn 2027–2030, không phải toàn bộ trong quý I/2027. Nguồn: ['+official['source']+']('+official['url']+').')
     if manual.get('sources'):st.markdown('Nguồn tham khảo: '+manual['sources'])
     history=archive_notes(code,root,asof)
     with st.expander('Lịch sử luận điểm'):
@@ -234,13 +239,15 @@ SECTOR_FIELDS={
  'bank':('NIM (%)','CASA (%)','NPL (%)','CIR (%)','Bao phủ nợ xấu (%)'),
  'broker':('Dư nợ margin (tỷ)','Doanh thu môi giới (tỷ)','Doanh thu tự doanh (tỷ)'),
  'housing':('Tồn kho (tỷ)','Người mua trả trước (tỷ)','Nợ vay (tỷ)','Presales (tỷ)'),
- 'manufacturing':('Biên LN gộp (%)','Vòng quay tồn kho (lần)','Công suất (%)'),
+ 'manufacturing':('Biên LN gộp (%)','Vòng quay tồn kho (lần)','Công suất (%)','Công suất thép (triệu tấn/năm)','Sản lượng thép thô (triệu tấn)'),
  'retail':('Tăng trưởng doanh thu (%)','Vòng quay tồn kho (lần)','Doanh thu/cửa hàng (tỷ)'),
- 'technology':('Tăng trưởng doanh thu (%)','Biên LN gộp (%)','Doanh thu mảng kinh doanh (tỷ)'),
+ 'technology':('Tăng trưởng doanh thu (%)','Biên LN gộp (%)','Doanh thu mảng kinh doanh (tỷ)','Doanh thu khối Công nghệ (tỷ)','Doanh thu CNTT nước ngoài (tỷ)'),
 }
 def sector_key(code,groups):
     from stock_peer_ui_v3063 import KCN
     if code in KCN:return 'kcn'
+    if code=='FPT':return 'technology'
+    if code=='HPG':return 'manufacturing'
     labels=' '.join(k.casefold() for k,v in groups.items() if code in v)
     for terms,key in [(('ngân hàng',),'bank'),(('chứng khoán',),'broker'),(('bất động sản',),'housing'),(('bán lẻ',),'retail'),(('công nghệ',),'technology'),(('thép','sản xuất','phân bón'),'manufacturing')]:
         if any(t in labels for t in terms):return key

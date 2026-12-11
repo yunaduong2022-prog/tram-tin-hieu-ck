@@ -104,4 +104,5 @@ def show_valuations(st,rows,key,expanded=False):
                     st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key=key+'_'+ratio)
                 else:st.caption('Chưa có dữ liệu '+ratio.upper())
         st.caption('Nguồn: Vietcap & SSI, theo kỳ báo cáo. Phương pháp định giá có thể khác nhau giữa hai nguồn; chỉ tham khảo.')
-        st.dataframe(rows,hide_index=True,use_container_width=True)
+        from stock_research_quality_v3068 import valuation_detail
+        st.dataframe(valuation_detail(rows),hide_index=True,use_container_width=True)

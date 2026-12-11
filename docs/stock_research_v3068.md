@@ -1,0 +1,10 @@
+# V3.0.6.8 — Định giá và chất lượng dữ liệu
+
+- Giữ biểu đồ, app.py, engine.py, mặc định 5 chỉ báo và bố cục nghiên cứu một trang.
+- Trung vị lịch sử theo 12/20 quý đã kết thúc, riêng từng nguồn, chỉ lấy hệ số dương. Không tính chênh lệch nếu thiếu kỳ. Giá hiện tại có thể khác phương pháp định giá kỳ báo cáo. So sánh ngành lấy đúng rổ đang hiển thị, gồm mã đang xem, ghi số mã có hệ số hợp lệ; không thay đổi FA.
+- Khối ngoại: phiên hiện tại vẫn để trống nếu thiếu. Bản gần nhất có ngày riêng và tính lũy kế theo lịch VNINDEX đến ngày đó, không bỏ qua phiên thiếu. Không gọi API trên web, không đổi nguồn hoặc quy trình cấp phép.
+- Chẩn đoán ở repo Windows (môi trường Python đã có pandas): `py -3.12 audit_foreign_v3068.py --code IDC --asof 2026-12-11`. Nếu file có phiên 11/12 nhưng web chưa có, kiểm tra bước xuất bản/đồng bộ R2. Nếu file local thiếu phiên, kiểm tra collector trên máy được cấp quyền; có thể thu lại IDC bằng `py -3.12 foreign_stock_collector.py --collect --symbols IDC --max-symbols 1` nếu nguồn VCI được cấp quyền đang hoạt động, rồi kiểm tra kết quả và sử dụng quy trình publish R2 hiện có. Không lấy ranking top mua/bán làm lịch sử đầy đủ. Chưa kiểm tra được R2 thật hoặc dữ liệu mới nhất trên máy Windows.
+- CFO quý chỉ hiển thị nếu BCTC quý riêng hợp nhất đã đối chiếu có trường cfo_vnd; không suy ra CFO quý từ TTM. Chưa có CAPEX quý cùng cơ sở để tính FCF. Không tạo số liệu FCF giả.
+- Bổ sung nguồn công bố FPT 21/10/2026, HPG 29/10/2026 và MB 17/01/2026 (mô tả dự phòng nếu chưa có mô tả đã duyệt). FPT và HPG có chỉ tiêu vận hành ghi riêng kỳ. Các ngành và mã khác giữ dữ liệu cũ, không tuyên bố đã phủ toàn bộ 496 mã. Không đưa dữ liệu mới vào thuật toán FA.
+- Tách kế hoạch 1.400 ha IDC (2027–2030) khỏi số liệu thực tế; nội dung luận điểm gốc không sửa. Ghi chú cuối trang được giữ một lần ở trang cha.
+- Kiểm thử mới: 7/7; kiểm thử card khối ngoại 34/34 trong môi trường pandas. Bộ kiểm thử rộng trên source tái dựng: 236 tests, 7 failure + 1 error trùng đúng tên với bản nền, 1 skip do thiếu Streamlit. CI trên repository thật bắt buộc PASS. Không sửa các lỗi cũ bằng cách bỏ test.
