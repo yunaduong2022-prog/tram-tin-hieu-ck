@@ -1,0 +1,26 @@
+name: MIN Research V3.0.6.7.1
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    name: Stock chart widget runtime hotfix validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile app.py stock_workspace_v302.py tests/test_research_v30671.py
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_research_v30*.py' -v
+      - run: python -m pip install 'streamlit>=1.51,<2' 'pandas>=2,<3' 'plotly>=5.20,<7' 'pypdf>=5,<7' 'Pillow>=10,<13'
+      - name: Real Streamlit widget first load, rerun, click and reset
+        run: python -m unittest discover -s tests -p 'test_research_v30671.py' -v
+      - run: python -m unittest discover -s tests -p 'test_research_v30*.py' -v

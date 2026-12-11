@@ -12,6 +12,10 @@ STATE_PREFIXES=('min302_', 'rng_', 'dnse_rng_', 'mob_bars_', 'mob_chart_', 'vip_
 def preserve_state(state):
     # Interrupt Streamlit widget cleanup for this workspace, not large frames or other tabs.
     for k in list(state.keys()):
+        # Buttons are ephemeral; Streamlit rejects assigning their session state.
+        # Also ignore reset keys from sessions created before V3.0.6.7.1.
+        if k in ('min302_layers_eod_reset', 'min302_layers_hour_reset', 'min302_layers_dnse_reset'):
+            continue
         if k.startswith(STATE_PREFIXES):
             state[k]=state[k]
 
