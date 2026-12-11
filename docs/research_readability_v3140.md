@@ -1,0 +1,7 @@
+# MIN Trading V3.1.4 — Research readability
+- EOD D/W/M main stock page: all seven historical MA values visible in one horizontal desktop line in the price header (wrap on narrow screens), independent of preset or toggles. MA traces remain controlled by actual indicators. No change to historical MA calculation, including incomplete current W/M candles. Other routes unchanged.
+- Peer table: rank by original FA total within current scope; same score same competition rank; missing score unranked; median row has no rank; selected stock highlighted, not forced to #1. Sorting header does not recalculate ranks. No FA membership or formula changes.
+- Technical details: single responsive three-card grid, closed by default; all prior values and ATR model details retained, separate Backtest unchanged.
+- Facts: numbered readable rows, 16px body, highlighted explicit quantities, risk/context cards, source notes. IDC expansion uses existing dated profile, quarterly observations and eligible seasonality only; no generated approved opinions. Preserve original editorial and review flags. No outside data imported.
+- Latest available positive/zero earnings bar gold, negative red; no growth implication. Keep dark theme and existing chart volume proportions.
+- CI requires V3.1.1, V3.1.2, V3.1.3 and V3.1.4 success. Old assertions updated for intentional MA/header and version changes, not disabled. MA value toggle removed in EOD only because it did not draw traces; actual MA20/EMA controls remain.

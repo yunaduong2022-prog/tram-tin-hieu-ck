@@ -45,7 +45,7 @@ class Hotfix(unittest.TestCase):
     def test_five_eod_defaults(self):
         self.assertEqual(self.ns['STOCK_EOD_LAYER_DEFAULT'],['Dual Ichimoku','Giá MA (D/W/M)','Khối lượng','RS vs VNINDEX','RSI'])
         src=(ROOT/'app.py').read_text(encoding='utf-8-sig')
-        self.assertIn('layers = render_layer_controls(st,LAYER_OPTS,"min302_layers_eod",STOCK_EOD_LAYER_DEFAULT)',src)
+        self.assertIn('layers = render_layer_controls(st,_chart_opts,"min302_layers_eod",_chart_defaults)',src);self.assertIn('_chart_defaults=[x for x in STOCK_EOD_LAYER_DEFAULT if x != MA_LAYER]',src)
     def test_reset_each_mode_twice(self):
         for key,defaults in [('min302_layers_eod',self.ns['STOCK_EOD_LAYER_DEFAULT']),('min302_layers_hour',self.ns['LAYER_DEFAULT']),('min302_layers_dnse',self.ns['LAYER_DEFAULT']+['MA20'])]:
             self.ns['reset_stock_layers'](key,defaults)
