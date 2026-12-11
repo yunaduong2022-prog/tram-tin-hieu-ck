@@ -73,10 +73,10 @@ def render_comparison(st,meta,rows,asof):
                 fig=go.Figure(go.Bar(x=vals,y=labels,orientation='h',marker_color=(['#d7b675'] if current is not None else [])+['#7396c2']*len(refs),text=[fmt_ratio(v) for v in vals],textposition='auto',hovertemplate='%{y}: %{x:.2f}x<extra></extra>'))
                 fig.update_layout(height=max(150,40*len(vals)+45),margin=dict(l=5,r=5,t=10,b=5),yaxis=dict(autorange='reversed'),xaxis=dict(rangemode='tozero'),showlegend=False)
                 st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key='valuation_compare_'+label)
-    st.dataframe(data,hide_index=True,use_container_width=True)
-    summary=[r for r in data if r['Nguồn']=='VIETCAP' and r['Khoảng']=='3 năm' and r['Chênh lệch']!='—']
+    summary=[r for r in data if str(r['Nguồn']).upper()=='VIETCAP' and r['Khoảng']=='3 năm' and r['Chênh lệch']!='—']
     if summary:
-        st.caption('So với trung vị Vietcap 3 năm: '+ ' · '.join(r['Chỉ tiêu']+' '+r['Chênh lệch'] for r in summary)+'.')
+        st.markdown('**So với trung vị Vietcap 3 năm:** '+ ' · '.join(r['Chỉ tiêu']+' '+r['Chênh lệch'] for r in summary)+'. Hệ số thấp hơn không tự chứng minh định giá hấp dẫn.')
+    st.dataframe(data,hide_index=True,use_container_width=True)
     st.caption('Trung vị các kỳ có hệ số dương, riêng từng nguồn. Chênh lệch chỉ tính khi đủ số kỳ; phương pháp EOD và báo cáo có thể khác nhau. Hệ số thấp hơn không đồng nghĩa định giá rẻ.')
 
 
