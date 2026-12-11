@@ -58,24 +58,73 @@ LABELS={
  'breakout':'VƯỢT CẢN CÓ KHỐI LƯỢNG XÁC NHẬN','above_unconfirmed':'VƯỢT CẢN · CHƯA XÁC NHẬN',
  'retest':'ĐANG KIỂM ĐỊNH ĐỈNH CŨ','extended':'GIÁ XA MỐC VỪA VƯỢT','breakdown':'DƯỚI HỖ TRỢ'}
 
+def caution_at_resistance(ctx):
+    """Display warning on either side of the current resistance, independently of retest of an older level."""
+    if not ctx:return False
+    if ctx.get('near_resistance') or ctx.get('status')=='near_resistance':return True
+    c,r,atr=(number(ctx.get(k)) for k in ('close','resistance','atr'))
+    return (c is not None and r is not None and atr is not None and c>0 and atr>0
+            and abs(c-r)<=max(.5*atr,.005*c))
+
+
 def short_note(ctx):
-    if ctx and ctx.get('status')=='retest' and ctx.get('near_resistance'):
+    status=(ctx or {}).get('status')
+    if status=='retest' and caution_at_resistance(ctx):
         return 'Đang kiểm định đỉnh cũ, đồng thời sát cản kế tiếp; không mua đuổi.'
-    return {'near_resistance':'Giá sát cản; không mua đuổi.','near_support':'Theo dõi phản ứng tại hỗ trợ.','middle':'Chờ vị trí giao dịch thuận lợi.', 'breakout':'Đóng cửa vượt cản, khối lượng xác nhận; theo dõi giữ nền.', 'above_unconfirmed':'Vượt cản nhưng chưa đủ xác nhận khối lượng.', 'retest':'Đang kiểm định đỉnh cũ; chưa kết luận retest thành công.', 'extended':'Giá xa mốc vừa vượt; tránh mua đuổi.', 'breakdown':'Giá dưới hỗ trợ; theo dõi rủi ro.'}.get((ctx or {}).get('status'),'')
+    if status=='breakout' and caution_at_resistance(ctx):
+        return 'Vừa vượt cản, chưa xác nhận giữ nền; không mua đuổi.'
+    return {'near_resistance':'Giá sát cản; không mua đuổi.',
+            'near_support':'Theo dõi phản ứng tại hỗ trợ.',
+            'middle':'Giá trong vùng tham chiếu; chưa xác nhận hướng thoát vùng.',
+            'breakout':'Đóng cửa vượt cản, khối lượng xác nhận; theo dõi giữ nền.',
+            'above_unconfirmed':'Vượt cản nhưng chưa đủ xác nhận khối lượng; không mua đuổi.',
+            'retest':'Đang kiểm định đỉnh cũ; chưa kết luận retest thành công.',
+            'extended':'Giá xa mốc vừa vượt; tránh mua đuổi.',
+            'breakdown':'Giá dưới hỗ trợ; theo dõi rủi ro.'}.get(status,'')
+
+
+def context_scenarios(ctx):
+    """Two conditional paths, not price targets or trade instructions."""
+    r,s,low=(fmt_vn(ctx[k],2) for k in ('resistance','support','range_low'))
+    status=ctx['status']
+    lower='Nếu mất hỗ trợ '+s+', theo dõi biên dưới '+low+'.' if number(ctx['range_low'])<number(ctx['support']) else 'Nếu mất vùng hỗ trợ, cấu trúc giá có thể suy yếu thêm.'
+    failure='Có thể quay lại kiểm định hỗ trợ '+s+'. '+lower
+    if status=='breakdown':
+        return (('Nếu lấy lại hỗ trợ','Theo dõi khả năng đóng cửa trở lại trên '+s+' và duy trì vùng giá; chưa xác nhận phục hồi bền vững.'),
+                ('Nếu tiếp tục dưới hỗ trợ','Rủi ro điều chỉnh còn hiện hữu. '+('Theo dõi biên dưới '+low+' nếu chưa bị mất.' if number(ctx['close'])>number(ctx['range_low']) else 'Biên dưới tham chiếu đã bị chạm hoặc xuyên thủng; chưa xác định hỗ trợ thấp hơn.')))
+    if status in ('near_support','middle'):
+        return (('Nếu giữ được hỗ trợ','Nếu phản ứng tại '+s+' tích cực, giá có thể hồi phục trong vùng tham chiếu; theo dõi kháng cự '+r+'.'),
+                ('Nếu mất hỗ trợ',lower+' Chưa mặc định giá sẽ về biên dưới.'))
+    if status=='retest':
+        old=number(ctx.get('retest'))
+        if old is not None:
+            mark=fmt_vn(old,2)
+            if old>number(ctx['support']) and old<number(ctx['resistance']):
+                failure='Có thể kiểm định lại mốc đã vượt '+mark+' trước; nếu mất mốc này, theo dõi hỗ trợ '+s+'. '+lower
+            else:
+                failure='Theo dõi khả năng giữ mốc đã vượt '+mark+'. '+failure
+    return (('Nếu vượt và giữ được kháng cự','Theo dõi đóng cửa trên '+r+', khối lượng xác nhận và khả năng duy trì trên vùng vừa vượt; nhịp tăng có thể tiếp diễn.'),
+            ('Nếu không vượt hoặc mất vùng vừa vượt',failure+' Không mặc định giá sẽ quay về các mốc này.'))
+
 
 def render_context(st,ctx):
     if not ctx:return
     from stock_profile_ui_v3062 import facts_html
     r,s,low=(fmt_vn(ctx[k],2) for k in ('resistance','support','range_low'))
+    st.markdown('**Vị trí giá & hai kịch bản**')
     st.markdown('**Vị trí giá Ngày · '+LABELS[ctx['status']]+'**')
     st.html(facts_html([('Kháng cự tham chiếu',r),('Hỗ trợ tham chiếu',s),('Biên dưới 20 phiên trước',low)]))
-    st.caption('Mốc từ đỉnh/đáy 20 phiên trước và swing đã xác nhận; nghìn đồng/CP (chỉ số: điểm).')
-    if ctx['status']=='retest':st.caption('Mốc breakout đang kiểm định: '+fmt_vn(ctx['retest'],2))
+    if ctx['status']=='retest' and number(ctx.get('retest')) is not None:
+        st.caption('Mốc breakout trước đó đang kiểm định: '+fmt_vn(ctx['retest'],2)+'. Khác với kháng cự hiện tại.')
+    if caution_at_resistance(ctx) or ctx['status'] in ('extended','above_unconfirmed'):
+        st.warning('Không mua đuổi khi giá sát đỉnh cũ hoặc kháng cự, chưa xác nhận vượt và giữ được vùng giá. CÓ THỂ TRADING không đồng nghĩa mua ngay.')
+    elif ctx['status']=='breakdown':
+        st.warning('Giá dưới hỗ trợ; chưa có xác nhận phục hồi.')
     a,b=st.columns(2)
-    with a:
-        st.markdown('**Nếu vượt và giữ được kháng cự**')
-        st.write('Theo dõi đóng cửa trên '+r+', khối lượng xác nhận và phản ứng retest; nhịp tăng có thể tiếp diễn.')
-    with b:
-        st.markdown('**Nếu không vượt hoặc mất vùng vừa vượt**')
-        st.write('Có thể quay lại kiểm định '+s+'; nếu mất hỗ trợ, theo dõi biên dưới '+low+'. Không mặc định giá sẽ quay về đó.')
-    st.caption('Đang nắm giữ: theo dõi phản ứng giá tại các mốc. Chưa có vị thế: tránh mua đuổi khi sát cản hoặc đã chạy xa; chờ xác nhận. Đây là kịch bản tham khảo, không phải lệnh mới.')
+    for col,(title,detail) in zip((a,b),context_scenarios(ctx)):
+        with col:
+            st.markdown('**'+title+'**')
+            st.write(detail)
+    st.caption('Đang nắm giữ: theo dõi phản ứng giá tại các mốc. Chưa có vị thế: chờ xác nhận, tránh mua đuổi. Kịch bản tham khảo, không phải tín hiệu vào lệnh.')
+    with st.expander('Phương pháp xác định vùng giá',expanded=False):
+        st.caption('Đỉnh/đáy 20 phiên trước và swing đã xác nhận; nghìn đồng/CP (chỉ số: điểm). Ngưỡng ATR và khối lượng mang tính thử nghiệm; không phải dự báo chắc chắn.')
