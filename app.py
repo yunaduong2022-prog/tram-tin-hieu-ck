@@ -187,6 +187,7 @@ MA20_COLOR = "#FF4FD8"          # đường MA20 + nhãn giá bên phải: hồn
 LAYER_OPTS = ["Dự báo", "Tín hiệu quá khứ", "Dual Ichimoku", "Vùng giá", MA_LAYER, "MA20", "Bollinger",
               "Wyckoff", "EMA 50/200", "Supertrend", "Hull Suite", "Khối lượng", "VNINDEX", "RS vs VNINDEX", "MACD", "RSI", "StochRSI"]
 LAYER_DEFAULT = ["Dự báo", "Dual Ichimoku", MA_LAYER, "Bollinger", "Hull Suite", "Khối lượng", "VNINDEX", "RS vs VNINDEX", "MACD", "RSI", "StochRSI"]      # các lớp bật sẵn; lớp khác bấm vào mới hiện
+STOCK_EOD_LAYER_DEFAULT = ["Dual Ichimoku", MA_LAYER, "Khối lượng", "RS vs VNINDEX", "RSI"]  # mặc định biểu đồ cổ phiếu D/W/M
 
 
 # ------------------------------------------------------------------ DỮ LIỆU
@@ -4435,9 +4436,17 @@ def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag=
 MOBILE_MODES = ["Cuộn trang", "Kéo & zoom"]
 
 
+def _restore_stock_layers(key, defaults):
+    # Callback runs before widgets are rebuilt. Never assign a button's state.
+    st.session_state[key] = list(defaults)
+
+
 def reset_stock_layers(key, defaults=None):
-    if st.button("Chỉ báo mặc định", key=key+"_reset", help="Khôi phục các lớp chỉ báo mặc định."):
-        st.session_state[key] = list(LAYER_DEFAULT if defaults is None else defaults)
+    # Button keys must NOT start with min302_ (workspace state persistence).
+    preset = tuple(LAYER_DEFAULT if defaults is None else defaults)
+    st.button("Chỉ báo mặc định", key="stock_layers_reset_" + key,
+              help="Khôi phục các lớp chỉ báo mặc định.",
+              on_click=_restore_stock_layers, args=(key, preset))
 
 
 def desktop_chart_opts():
@@ -4913,8 +4922,8 @@ def page_stock():
         return
     include_short = c3.toggle("Mô phỏng cả lệnh Bán (short)", value=False, key="min302_short",
                               help="Thị trường VN không bán khống được, mặc định chỉ tính lệnh Mua.")
-    reset_stock_layers("min302_layers_eod")
-    layers = pick_layers(key="min302_layers_eod")
+    reset_stock_layers("min302_layers_eod", STOCK_EOD_LAYER_DEFAULT)
+    layers = pick_layers(default=STOCK_EOD_LAYER_DEFAULT, key="min302_layers_eod")
 
     # Allow the full EOD inventory in charts. The trading screener stays
     # conservative: no stale ticker is promoted into active signals.
