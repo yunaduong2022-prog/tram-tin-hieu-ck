@@ -377,8 +377,8 @@ def render_vip_scores(code, frames_d, screener, fundamentals, asof, *, key, mode
     import vip_picks as vip
 
     # Explicit horizon avoids silently displaying VIP long-horizon weights as medium.
-    frame = st.selectbox('Khung chấm điểm (theo Khuyến nghị khách hàng)', FRAMES,
-                         key=key + '_frame', help='Đối chiếu đúng khung Trung hạn hoặc Dài hạn trong Khuyến nghị khách hàng.')
+    frame = st.selectbox('Góc nhìn tham khảo' if mode in ('stock','stock_compact','stock_side') else 'Khung chấm điểm (theo Khuyến nghị khách hàng)', FRAMES,
+                         key=key + '_frame', help='Khung Trung hạn hoặc Dài hạn; điểm TA lấy nến Ngày EOD.')
     result = compute_vip_scores(code, frames_d, screener, fundamentals, frame=frame,
                                 asof=asof, vip_module=vip)
     bank = result.get('bank')

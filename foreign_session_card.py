@@ -116,8 +116,9 @@ def flow_conclusion(model):
 
 def _fmt(v, value=False):
     if v is None: return '—'
-    if value: return f'{v/1e9:,.2f} tỷ'
-    return f'{v:,.0f}'
+    from stock_foundation_v310 import fmt_vn
+    if value: return fmt_vn(v/1e9)+" tỷ"
+    return fmt_vn(v,0)
 
 
 def _tone(v):
@@ -182,7 +183,8 @@ def assessment_html(assessment, dark=True):
     spans=[]
     for label,v in zip(('Phiên','10 phiên','20 phiên'),assessment['values']):
         c=green if v is not None and v>0 else red if v is not None and v<0 else muted
-        txt='—' if v is None else f'{v/1e9:+,.2f} tỷ' if v else '0.00 tỷ'
+        from stock_foundation_v310 import fmt_vn
+        txt='—' if v is None else fmt_vn(v/1e9,signed=bool(v))+' tỷ'
         spans.append(f'<span style="white-space:nowrap">{label}: <b style="color:{c}">{txt}</b></span>')
     return (f'<div style="font-size:12px;line-height:1.5;border-top:1px solid {border};margin-top:6px;padding-top:5px;color:{fg}">'
             '<div style="font-weight:800;font-size:12px">ĐÁNH GIÁ DÒNG TIỀN KHỐI NGOẠI</div>'
@@ -239,6 +241,15 @@ def latest_available(flows, code, asof, daily, *, calendar_path=CALENDAR_FILE):
     return tuple(build_summary(flows,code,latest,sessions,period=p) for p in (10,20))
 
 
+def choose_snapshot(flows,code,asof,daily,*,sessions=None,calendar_path=CALENDAR_FILE):
+    if sessions is None:sessions=calendar_sessions(daily,asof,path=calendar_path,period=20)
+    m10,m20=(build_summary(flows,code,asof,sessions,period=p) for p in (10,20))
+    if m10['today'] is None:
+        prior=latest_available(flows,code,asof,daily,calendar_path=calendar_path)
+        if prior:return prior[0],prior[1],True
+    return m10,m20,False
+
+
 def render(code,daily,asof,*,key,dark=True):
     """Uses existing R2 mirror, no network/provider requests and no writes."""
     import streamlit as st
@@ -257,25 +268,17 @@ def render(code,daily,asof,*,key,dark=True):
                             format_func=lambda n:f'{n} phiên', key=f'foreign_period_v3_{key}',
                             label_visibility='collapsed')
             sessions=calendar_sessions(daily,asof,period=20)
-            m10=build_summary(flows,code,asof,sessions,period=10)
-            m20=build_summary(flows,code,asof,sessions,period=20)
+            m10,m20,stale=choose_snapshot(flows,code,asof,daily,sessions=sessions)
             m=m10 if period==10 else m20
-            assessment=multi_horizon(m10,m20)
-            st.markdown(card_html(m,dark=dark,assessment=assessment),unsafe_allow_html=True)
-            if m['today'] is None:
-                prior=latest_available(flows,code,asof,daily)
-                if prior:
-                    old10,old20=prior
-                    st.caption(f"Dữ liệu gần nhất có sẵn: {old10['day']:%d/%m/%Y}. Chưa bao gồm phiên giá {m['day']:%d/%m/%Y}.")
-                    st.markdown(card_html(old10 if period==10 else old20,dark=dark,assessment=multi_horizon(old10,old20),historical=True),unsafe_allow_html=True)
-                    st.caption('Đánh giá trên chỉ áp dụng đến ngày dữ liệu gần nhất; không phải kết luận cho phiên hiện tại.')
-                else:st.caption('Chưa có bản dữ liệu trước đó khớp lịch giao dịch để đối chiếu.')
+            if stale:
+                st.caption(f"Cập nhật đến {m['day']:%d/%m/%Y}; phiên {pd.Timestamp(asof):%d/%m/%Y} chưa có dữ liệu. Đánh giá chỉ áp dụng đến ngày dữ liệu gần nhất.")
+            st.markdown(card_html(m,dark=dark,assessment=multi_horizon(m10,m20),historical=stale),unsafe_allow_html=True)
             if m['coverage']:
                 dates=[d.strftime('%d/%m') for d in m['dates']]
                 net=[r['net_val']/1e9 if r is not None else None for r in m['rows']]
                 fig=go.Figure(go.Bar(x=dates,y=net,marker_color=[_tone(v) for v in net],hovertemplate='%{x}<br>Ròng: %{y:,.2f} tỷ<extra></extra>'))
                 fig.add_hline(y=0,line_color='#8794a4',line_width=1)
-                fig.update_layout(title=dict(text=f'Giá trị ròng {period} phiên · tỷ đồng',font=dict(size=12)),height=155,showlegend=False,template='plotly_dark' if dark else 'plotly_white',paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',margin=dict(l=5,r=5,t=30,b=20),xaxis=dict(type='category',categoryorder='array',categoryarray=dates,tickfont=dict(size=10),tickmode='array',tickvals=dates if period==10 else dates[::2]+[dates[-1]]),yaxis=dict(tickfont=dict(size=10)))
+                fig.update_layout(separators=',.',title=dict(text=f'Giá trị ròng {period} phiên · tỷ đồng',font=dict(size=12)),height=155,showlegend=False,template='plotly_dark' if dark else 'plotly_white',paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',margin=dict(l=5,r=5,t=30,b=20),xaxis=dict(type='category',categoryorder='array',categoryarray=dates,tickfont=dict(size=10),tickmode='array',tickvals=dates if period==10 else dates[::2]+[dates[-1]]),yaxis=dict(tickfont=dict(size=10)))
                 st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key=f'foreign_session_{key}_{code}')
     except Exception:
         # Optional display must not interrupt charts or signals.
