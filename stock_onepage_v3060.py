@@ -205,6 +205,9 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
                     st.caption('Chỉ tiêu đối chiếu từ nguồn khác hoặc chưa xác định phạm vi. Không gộp với bảng Vietcap.')
                     st.html(facts_html([(k,fmt(v)) for k,v in detail]))
     if not blocks and not growth and not quarters and not all_quarters:st.caption('Chưa có số liệu tài chính phù hợp cho mã này.')
+    if navigation:
+        from stock_sector_context_v312 import render_sector_context
+        render_sector_context(st,code,group,all_quarters,asof)
     from stock_research_dashboard_v3064 import render_sector_facts
     render_sector_facts(st,code,groups,root,asof,hide_empty=foundation)
     if not foundation or manual["thesis"] or manual["risks"]:

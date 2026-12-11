@@ -4934,8 +4934,10 @@ def page_stock():
     summary_slot = st.container()
     _presets = presets(LAYER_OPTS)
     _preset_cols=st.columns(3)
+    _selected_layers=set(st.session_state.get("min302_layers_eod",STOCK_EOD_LAYER_DEFAULT) or [])
     for _col,(_label,_values) in zip(_preset_cols,_presets.items()):
-        _col.button(_label,key="stock311_preset_"+_label,on_click=_restore_stock_layers,args=("min302_layers_eod",tuple(_values)),use_container_width=True)
+        _col.button(_label,key="stock311_preset_"+_label,on_click=_restore_stock_layers,args=("min302_layers_eod",tuple(_values)),use_container_width=True,type="primary" if _selected_layers==set(_values) else "secondary")
+    if not any(_selected_layers==set(v) for v in _presets.values()):st.caption("Chế độ biểu đồ: Tùy chỉnh")
     with st.expander("Tùy chỉnh chỉ báo",expanded=False):
         reset_stock_layers("min302_layers_eod", STOCK_EOD_LAYER_DEFAULT)
         layers = render_layer_controls(st,LAYER_OPTS,"min302_layers_eod",STOCK_EOD_LAYER_DEFAULT)
