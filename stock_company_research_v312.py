@@ -150,17 +150,32 @@ def render_research_facts(st,code,root,asof,groups,rows,quarter_yoy):
     from stock_sector_context_v312 import seasonality
     facts=[];watch=[]
     p=idc_profile(profile(code,root,asof)) if code=='IDC' else None
-    if p:facts.append(('Quỹ đất dự kiến', 'Khoảng 1.400 ha khai thác từng bước 2027–2030, phụ thuộc tiến độ đầu tư và cho thuê.',p['source']+' · '+p['date']))
+    if p:
+        src=p['source']+' · '+p['date']
+        facts.append(('Quỹ đất và dư địa phát triển', 'Danh mục 14 khu công nghiệp với tổng diện tích hơn 4.500 ha. Khoảng 1.400 ha dự kiến đưa vào khai thác từng bước 2027–2030; khả năng tạo doanh thu phụ thuộc tiến độ đầu tư, pháp lý, cho thuê và bàn giao. Đây là kế hoạch, không phải diện tích đã khai thác.',src))
+        facts.append(('Nguồn doanh thu ngoài cho thuê đất', 'Điện, nước, dịch vụ và BOT chiếm khoảng 63% doanh thu thuần 9T/2026. Cơ cấu này giúp nhận diện thêm nguồn doanh thu ngoài bàn giao đất; cần đối chiếu biên lợi nhuận và dòng tiền từng mảng trước khi đánh giá độ ổn định.',src))
     for r in sector_rows(code,root,asof,sector_key(code,groups)):
-        if 'chưa thực hiện' in r['metric'].casefold():facts.append((r['metric'],fmt_vn(r['value'])+' · '+r['period']+'. Không đồng nhất số dư với lợi nhuận tương lai.',r['source']+' · '+r['published']))
+        if 'chưa thực hiện' in r['metric'].casefold():facts.append((r['metric'],fmt_vn(r['value'])+' · '+r['period']+'. Đây là số dư tại thời điểm báo cáo; cần theo dõi điều kiện và tiến độ ghi nhận doanh thu. Không đồng nhất số dư với lợi nhuận tương lai.',r['source']+' · '+r['published']))
+        else:facts.append((r['metric'],fmt_vn(r['value'])+' · '+r['period']+'. Chỉ tiêu đặc thù ngành, cần đối chiếu diễn biến qua các kỳ.',r['source']+' · '+r['published']))
     ytd=comparable_ytd(rows,asof);comment=earnings_comment(ytd,quarter_yoy)
-    if comment:watch.append(('Xu hướng lợi nhuận',comment,'Vietcap · quý riêng, chưa đối chiếu BCTC gốc'))
+    if comment:
+        profit=next((x for x in ytd if x['key']=='parent_profit_vnd'),None)
+        detail=comment
+        if profit:detail+=' LNST mẹ lũy kế '+fmt_vn(profit['current']/1e9)+' tỷ so với '+fmt_vn(profit['prior']/1e9)+' tỷ cùng kỳ.'
+        watch.append(('Xu hướng lợi nhuận',detail,'Vietcap · quý riêng, chưa đối chiếu BCTC gốc'))
     q=quality(code,root)
     from stock_foundation_v310 import cashflow_warning
     text=cashflow_warning(q) or cashflow_comment(q)
     if text:watch.append(('Chuyển hóa lợi nhuận thành tiền',text,'Bảng FA · '+q['period']))
     key=sector_key(code,groups)
-    if key in SECTORS:watch.append(('Yếu tố ngành cần theo dõi',SECTORS[key][0],'Khung phân tích định tính'))
+    if key in SECTORS:
+        watch.append(('Bối cảnh ngành & chi phí vốn',SECTORS[key][0]+' '+SECTORS[key][1],'Khung phân tích định tính'))
+    season=seasonality(rows,asof)
+    if key=='kcn' and len(season)>=3:
+        peaks=sum(x['peak']==4 for x in season)
+        detail=f"Q4 là quý LNST mẹ cao nhất trong {peaks}/{len(season)} năm hợp lệ; trung vị tỷ trọng Q4/cả năm {fmt_vn(median(x['q4'] for x in season),1)}%. "
+        detail+=('Chưa thấy tập trung nhất quán vào Q4.' if peaks*3<2*len(season) else 'Có dấu hiệu tập trung vào Q4 trong mẫu, cần kiểm chứng thêm.')
+        watch.append(('Tính mùa vụ và thời điểm bàn giao',detail+' Không ngoại suy lợi nhuận quý tới.','Vietcap · lịch sử quý riêng; loại năm thiếu quý, có quý lỗ hoặc tổng không dương'))
     if not facts and not watch:return
     from stock_reading_v313 import research_cards
     research_cards(st,facts,watch)

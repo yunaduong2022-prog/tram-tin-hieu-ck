@@ -103,7 +103,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         anchor(st,"research")
         # The single research jump bar is placed above the summary in page_stock.
     else:st.divider()
-    st.caption("MIN TRADING · NGHIÊN CỨU CỔ PHIẾU "+("V3.1.3" if navigation else "V3.1.0" if foundation else "V3.0.6.8"))
+    st.caption("MIN TRADING · NGHIÊN CỨU CỔ PHIẾU "+("V3.1.4" if navigation else "V3.1.0" if foundation else "V3.0.6.8"))
     left,right=st.columns([1,1.2]) if navigation else (st.container(),st.container())
     with left:
         heading('overview','Tổng quan doanh nghiệp')

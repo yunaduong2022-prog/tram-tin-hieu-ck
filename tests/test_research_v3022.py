@@ -24,9 +24,9 @@ class Hotfix322(unittest.TestCase):
     def test_overview_in_side_and_layout(self):
         s=(ROOT/'app.py').read_text(); f=next(n for n in ast.parse(s).body if isinstance(n,ast.FunctionDef) and n.name=='page_stock'); p=ast.get_source_segment(s,f)
         self.assertEqual(p.count('SC.overview('),1)
-        self.assertIn('        st.markdown(SC.overview(',p);self.assertNotIn('col_main, col_side = st.columns([2.2, 1])',p)
+        self.assertIn('st.html(detail_html(SC.mtf_summary(',p);self.assertNotIn('col_main, col_side = st.columns([2.2, 1])',p)
         self.assertIn('st.html(SC.chart_header(',p);self.assertIn('SC.responsive_figure(_fig, _brand_tag())',p)
-        self.assertIn('DT.inject(code, tf)',p);self.assertIn('_ma_row_html(code) if MA_LAYER in layers else ""',p)
+        self.assertIn('DT.inject(code, tf)',p);self.assertIn('_ma_row_html(code, localized=True)',p);self.assertNotIn('_ma_row_html(code) if MA_LAYER in layers',p)
     def test_ram_units(self):
         s=(ROOT/'app.py').read_text();self.assertIn('rss / 1048576:.0f} MiB',s);self.assertIn('V3.0.2.2 · RAM sau chuẩn bị dữ liệu',s)
         self.assertNotIn('rss / 1e6:.0f} MB',s)

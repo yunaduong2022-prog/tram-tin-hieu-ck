@@ -38,13 +38,7 @@ def peer_readout(own,med):
     return ' · '.join(parts)
 
 def research_cards(st,facts,watch):
-    # Separate sourced facts and monitoring items; do not turn them into approved opinions.
+    from stock_reading_v314 import research_html
     st.markdown('**Dữ kiện & yếu tố cần theo dõi**')
-    groups=[('Động lực / dữ kiện',facts),('Rủi ro & điều cần xác minh',watch)]
-    active=[(label,rows) for label,rows in groups if rows]
-    for col,(label,rows) in zip(st.columns(len(active)),active):
-        with col:
-            st.markdown('**'+label+'**')
-            for title,text,source in rows:
-                st.html('<div style="border:1px solid rgba(128,145,160,.22);border-radius:7px;padding:9px 11px;margin:3px 0;font-size:13px;line-height:1.45"><b>'+escape(str(title))+'</b><div>'+escape(str(text))+'</div><small style="opacity:.72">'+escape(str(source))+'</small></div>')
+    if facts or watch:st.html(research_html(facts,watch))
     st.caption('Tổng hợp tự động · chưa phải luận điểm đã duyệt; không dự báo lợi nhuận.')

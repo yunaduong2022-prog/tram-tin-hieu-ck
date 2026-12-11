@@ -3999,7 +3999,7 @@ def _brand_tag() -> str:
             f'<b style="color:#E8C47C">{BR.BRAND.upper()}</b>')
 
 
-def _ma_row_html(code, split=False) -> str:
+def _ma_row_html(code, split=False, localized=False) -> str:
     """MA20/MA50 ngày, tuần, tháng và MA200 ngày từ toàn lịch sử; gồm nến kỳ đang chạy."""
     parts = []
     for col, tf_, nm, color in (("MA20", "D", "MA20(D)", "#F5A623"), ("MA20", "W", "MA20(W)", "#FF7A1A"),
@@ -4022,6 +4022,8 @@ def _ma_row_html(code, split=False) -> str:
         except Exception:  # noqa: BLE001
             v = float("nan")
         value = "-" if pd.isna(v) or not float("-inf") < v < float("inf") else f"{v:,.2f}"
+        if localized:
+            value = "—" if value == "-" else value.translate(str.maketrans(",.", ".,"))
         parts.append(f'<span style="color:{color}">{nm}</span>&nbsp;<b style="color:{TH.palette()["txt"]}">{value}</b>')
     sep = " &nbsp; "
     return sep.join(parts[:3]) + "<br>" + sep.join(parts[3:]) if split else sep.join(parts)
@@ -4934,16 +4936,20 @@ def page_stock():
                               help="Thị trường VN không bán khống được, mặc định chỉ tính lệnh Mua.")
     summary_slot = st.container()
     from stock_chart_layout_v312 import preset_label, rebalance
-    _presets = presets(LAYER_OPTS)
+    # MA values belong to the header; the EOD chart controls only actual traces.
+    _chart_opts=[x for x in LAYER_OPTS if x != MA_LAYER]
+    _chart_defaults=[x for x in STOCK_EOD_LAYER_DEFAULT if x != MA_LAYER]
+    _presets={k:[x for x in v if x != MA_LAYER] for k,v in presets(LAYER_OPTS).items()}
     _preset_cols=st.columns(3)
-    _selected_layers=set(st.session_state.get("min302_layers_eod",STOCK_EOD_LAYER_DEFAULT) or [])
+    _selected_layers=set(st.session_state.get("min302_layers_eod",_chart_defaults) or []) & set(_chart_opts)
     _active_preset=preset_label(_presets,_selected_layers)
     st.caption("Chế độ biểu đồ: "+_active_preset)
     for _col,(_label,_values) in zip(_preset_cols,_presets.items()):
         _col.button(("✓ " if _label==_active_preset else "")+_label,key="stock311_preset_"+_label,on_click=_restore_stock_layers,args=("min302_layers_eod",tuple(_values)),use_container_width=True,type="primary" if _selected_layers==set(_values) else "secondary")
     with st.expander("Tùy chỉnh chỉ báo",expanded=False):
-        reset_stock_layers("min302_layers_eod", STOCK_EOD_LAYER_DEFAULT)
-        layers = render_layer_controls(st,LAYER_OPTS,"min302_layers_eod",STOCK_EOD_LAYER_DEFAULT)
+        reset_stock_layers("min302_layers_eod", _chart_defaults)
+        layers = render_layer_controls(st,_chart_opts,"min302_layers_eod",_chart_defaults)
+        st.caption("Giá trị MA20/MA50 D/W/M và MA200(D) luôn hiện ở thẻ giá. Các đường MA trên nến chỉ hiện khi bật chỉ báo tương ứng.")
 
     # Allow the full EOD inventory in charts. The trading screener stays
     # conservative: no stale ticker is promoted into active signals.
@@ -5011,8 +5017,9 @@ def page_stock():
                 if _metric.get("label")=="Giá":
                     _metric["value"]=fmt_vn(info["Giá"],2)
                     _metric["label"]="Giá"
-            st.html(SC.chart_header(code, _chart_name(code), _metrics, _brand_tag(), _ohlc_header(code, tf, a["g"]), _ma_row_html(code) if MA_LAYER in layers else ""))
-            st.caption("Giá biểu đồ: nghìn đồng/CP · "+str(E.TF_NAME[tf])+" · EOD "+str(_day or latest_date)[:10] if not _is_index else "Chỉ số · điểm")
+            from stock_reading_v314 import MA_HEADER_CSS
+            st.html(SC.chart_header(code, _chart_name(code), _metrics, _brand_tag(), _ohlc_header(code, tf, a["g"]), _ma_row_html(code, localized=True)) + MA_HEADER_CSS)
+            st.caption(("Giá biểu đồ: nghìn đồng/CP · "+str(E.TF_NAME[tf])+" · EOD "+str(_day or latest_date)[:10] if not _is_index else "Chỉ số · điểm")+" · MA tuần/tháng có thể chưa chốt; —: thiếu dữ liệu.")
             st.html("<style>.mvs-side .mvs-item{padding:3px 2px}.mvs-side .mvs-label{min-height:20px}.mvs-side .mvs-bar{height:3px;margin:3px auto}.mvs-side details{margin:2px 0!important;padding:3px 0!important}</style>")
             _views_slot,_score_slot=st.columns([2.3,1],gap="small")
             with _score_slot:
@@ -5064,13 +5071,14 @@ def page_stock():
     _display_conc=neutral_conclusion(_conc,A)
     with st.expander("Chi tiết đa khung & vùng giá", expanded=False):
         st.caption("Thiên hướng chỉ báo · không phải tín hiệu vào lệnh. Vị trí giá ở trên là bối cảnh chính.")
-        st.markdown(SC.mtf_summary(_display_conc, A, _ma_states), unsafe_allow_html=True)
-        st.markdown(SC.forecast_zones(dict(a,fc=None), _last.get("Giá đóng cửa"), E.TF_NAME[tf]), unsafe_allow_html=True)
+        from stock_reading_v314 import detail_html
+        st.html(detail_html(SC.mtf_summary(_display_conc, A, _ma_states),
+                            SC.forecast_zones(dict(a,fc=None), _last.get("Giá đóng cửa"), E.TF_NAME[tf]),
+                            SC.overview(a, _bt_stats, WYK.label, MAV.trend_state(_daily_last, "Ngắn hạn"),
+                                        _last.get("RSI"), E.TF_NAME[tf])))
         with st.expander("Mô hình ATR · số liệu nghiên cứu", expanded=False):
             st.caption("Mốc tính toán giả định, không phải giá mua, bán hoặc mục tiêu khuyến nghị; chưa xác nhận vượt kháng cự.")
             st.markdown(model_html(SC.forecast_zones(a, _last.get("Giá đóng cửa"), E.TF_NAME[tf])), unsafe_allow_html=True)
-        st.markdown(SC.overview(a, _bt_stats, WYK.label, MAV.trend_state(_daily_last, "Ngắn hạn"),
-                                _last.get("RSI"), E.TF_NAME[tf]), unsafe_allow_html=True)
         if _bt_stats and _bt_stats.get("pf") is not None and _bt_stats["pf"]<1:
             st.caption("Backtest PF dưới 1: tổng lãi gộp thấp hơn tổng lỗ gộp trong mẫu mô phỏng. Thiên hướng kỹ thuật không đồng nghĩa chiến lược có lợi nhuận.")
     with st.expander("Phân tích kỹ thuật chi tiết & Backtest", expanded=(st.session_state.get("rt_focus") or {}).get("id") == "wyckoff-detail"):

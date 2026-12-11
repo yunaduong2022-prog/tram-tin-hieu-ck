@@ -31,7 +31,7 @@ jobs:
               assert not a.exception, (code, a.exception)
               assert not a.tabs, (code, 'unexpected tabs')
               captions = [c.value for c in a.caption]
-              assert any('MIN TRADING · NGHIÊN CỨU CỔ PHIẾU V3.1.3' == c for c in captions), (code, 'wrong version', captions)
+              assert any('MIN TRADING · NGHIÊN CỨU CỔ PHIẾU V3.1.4' == c for c in captions), (code, 'wrong version', captions)
               assert not any('Chưa có nhận định được cập nhật' in c for c in captions), (code, 'empty editorial')
               assert not any('Chưa có thông tin mô hình kinh doanh' in c for c in captions), (code, 'empty profile')
               headings = [h.value for h in a.subheader]

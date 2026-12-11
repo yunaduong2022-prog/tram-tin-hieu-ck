@@ -14,7 +14,7 @@ def subgroup(code,name):
 def median_row(rows,columns):
     out={'Mã':'Trung vị'}
     for k in columns:
-        if k=='Mã':continue
+        if k in ('Mã','HẠNG'):continue
         v=[n for r in rows if (n:=R.number(r.get(k))) is not None]
         out[k]=median(v) if v else None
     return out
@@ -23,7 +23,7 @@ def compact_columns(rows,name):
     keys=list(dict.fromkeys(k for r in rows for k in r))
     # Retain engine order; hide auxiliary benchmark/year-specific fields in details.
     # The score is the original total, not recalculated from displayed subset.
-    main=[k for k in keys if k not in ('Mã','Điểm FA','Độ phủ (%)') and not any(x in k for x in ('mốc','CFO 202','MNTTT YoY'))]
+    main=[k for k in keys if k not in ('Mã','HẠNG','Điểm FA','Độ phủ (%)') and not any(x in k for x in ('mốc','CFO 202','MNTTT YoY'))]
     if name=='bds_fa':
         wanted=['ROE (%)','Biên LNG (%)','Tăng trưởng LNST (%)','Nợ vay/VCSH (lần)','P/B','P/E (lần)','P/E']
         main=[k for k in wanted if k in keys]
@@ -64,6 +64,8 @@ def render_tables(st,results,weights,labels,code,name,universe,records):
         if len(compatible)<2:st.caption('Phân ngành chưa đủ hai mã đối chiếu; chọn Toàn ngành để xem rổ rộng hơn.')
     a,b=records(results,weights,labels,code)
     if not a:return
+    from stock_reading_v314 import rank_rows
+    a=rank_rows(a);b=rank_rows(b)
     from stock_research_quality_v3068 import peer_benchmarks,fmt_ratio,multiple
     refs=peer_benchmarks(a)
     own=next((r for r in a if r['Mã']==code),{})
@@ -81,21 +83,25 @@ def render_tables(st,results,weights,labels,code,name,universe,records):
     points={r['Mã']:r for r in b};mapping=value_mapping(results,weights,labels,code,records)
     pweights={labels.get(k,k)+f' /{w:g}':w for k,w in weights.items()}
     def show(rows,cols,kind,view):
+        cols=['HẠNG']+[c for c in cols if c!='HẠNG']
         table=rows+([median_row(rows,cols)] if len(rows)>=2 else [])
         df=pd.DataFrame(table).reindex(columns=cols)
+        df['HẠNG']=pd.array(df['HẠNG'],dtype='Int64')
         def style(row):
             symbol=row['Mã'];styles=[]
             for c in cols:
                 css='background-color: rgba(39,158,133,.13);' if symbol==code else 'font-weight: 600;' if symbol=='Trung vị' else ''
-                if symbol!='Trung vị' and c!='Mã' and R.number(row[c]) is not None:
+                if c=='HẠNG' and symbol!='Trung vị' and R.number(row[c])==1:css+='color:#d7b675;font-weight:700;'
+                if symbol!='Trung vị' and c not in ('Mã','HẠNG') and R.number(row[c]) is not None:
                     if kind=='points' and c in pweights:css+=score_color(row[c],pweights[c])
                     elif kind=='values' and c in mapping:
                         pkey,w=mapping[c];css+=score_color(points[symbol].get(pkey),w)
                 styles.append(css)
             return styles
-        sty=df.style.apply(style,axis=1).format(precision=2,na_rep='—',decimal=',',thousands='.')
-        st.dataframe(sty,hide_index=True,use_container_width=True,column_config={'Mã':st.column_config.TextColumn('Mã',pinned=True)},key='peer_'+code+'_'+view)
+        sty=df.style.apply(style,axis=1).format(precision=2,na_rep='—',decimal=',',thousands='.').format({'HẠNG':lambda v: str(int(v)) if pd.notna(v) else '—'})
+        st.dataframe(sty,hide_index=True,use_container_width=True,column_config={'HẠNG':st.column_config.NumberColumn('HẠNG',format='%d',pinned=True,width='small'),'Mã':st.column_config.TextColumn('Mã',pinned=True)},key='peer_'+code+'_'+view)
     main=compact_columns(a,name);show(a,main,'values','compact')
+    st.caption('HẠNG theo điểm FA giảm dần trong phạm vi đang xem; đồng điểm cùng hạng, thiếu điểm không xếp hạng. Không phải xếp hạng cơ hội mua.')
     st.caption('Trung vị theo từng chỉ tiêu. Màu xanh/đỏ: điểm tiêu chí ≥80%/≤30% mức tối đa. Nhấn tiêu đề cột để sắp xếp.')
     with st.expander('Toàn bộ chỉ tiêu FA ngành'):
         show(a,list(dict.fromkeys(k for r in a for k in r)),'values','full')
