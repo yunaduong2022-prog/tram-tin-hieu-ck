@@ -4435,6 +4435,16 @@ def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag=
 MOBILE_MODES = ["Cuộn trang", "Kéo & zoom"]
 
 
+def reset_stock_layers(key, defaults=None):
+    if st.button("Chỉ báo mặc định", key=key+"_reset", help="Khôi phục các lớp chỉ báo mặc định."):
+        st.session_state[key] = list(LAYER_DEFAULT if defaults is None else defaults)
+
+
+def desktop_chart_opts():
+    """Wheel zoom within loaded candles; matched time axes move together."""
+    return {"displayModeBar": True, "displaylogo": False, "scrollZoom": True, "doubleClick": "reset"}
+
+
 def mobile_chart_opts(mode: str):
     """Điện thoại. 'Cuộn trang': khóa kéo/zoom, vuốt trang không bị biểu đồ giữ lại (dùng thanh 'Số nến hiển thị' để phóng to).
     'Kéo & zoom': một ngón kéo ngang để xem, có thanh công cụ phóng to / thu nhỏ / đặt lại, chạm đúp để đặt lại."""
@@ -4699,6 +4709,7 @@ def page_stock():
             st.caption("Ichimoku dài hạn có thể chưa đủ lịch sử để hiển thị.")
         # Match Livestream: show the D/W MA values row and draw the MA20 curve.
         # MA row values come from confirmed EOD; MA20 curve is native DNSE bars.
+        reset_stock_layers("min302_layers_dnse", LAYER_DEFAULT + ["MA20"])
         _layers = [x for x in pick_layers(default=LAYER_DEFAULT + ["MA20"], key="min302_layers_dnse") if x in {
             MA_LAYER, "MA20", "Bollinger", "Dual Ichimoku", "EMA 50/200", "Hull Suite",
             "Supertrend", "Khối lượng", "MACD", "RSI", "StochRSI"}]
@@ -4723,7 +4734,7 @@ def page_stock():
                 _r = pd.to_numeric(_g["Vol_vs_MA10"].iat[-1], errors="coerce")
                 _met["value"] = f"{float(_r):.1f}x" if pd.notna(_r) else "—"
         _mob = is_mobile()
-        _drag, _plot_cfg = "pan", {"displayModeBar": True}
+        _drag, _plot_cfg = "pan", desktop_chart_opts()
         _n = None
         if _mob:
             st.markdown(metrics_html(_metrics, code, _chart_name(code)),
@@ -4841,6 +4852,7 @@ def page_stock():
         st.caption(f"Nguồn gốc: VCI · interval=1H · nến cuối {stamp:%H:%M %d/%m/%Y} (giờ VN) "
                    f"· {len(hourly_g)} nến đã lưu · KHÔNG phải nến 15m tổng hợp.")
         st.caption("Dữ liệu 1H là dữ liệu quan sát; không kết hợp giá EOD vào nến hoặc tự sinh tín hiệu giao dịch 1H.")
+        reset_stock_layers("min302_layers_hour")
         hourly_layers_all = pick_layers(key="min302_layers_hour")
         hourly_allowed = {"MA20", "Bollinger", "Dual Ichimoku", "EMA 50/200",
                           "Hull Suite", "Supertrend", "Khối lượng", "MACD", "RSI", "StochRSI"}
@@ -4866,7 +4878,7 @@ def page_stock():
                 r = pd.to_numeric(hourly_g['Vol_vs_MA10'].iat[-1], errors='coerce')
                 m['value'] = f"{float(r):.1f}x" if pd.notna(r) else '—'
         mob = is_mobile()
-        drag, cfg, bars = 'pan', {'displayModeBar': True}, None
+        drag, cfg, bars = 'pan', desktop_chart_opts(), None
         if mob:
             st.markdown(metrics_html(header_metrics, code, _chart_name(code)), unsafe_allow_html=True)
             mode = st.radio("Thao tác trên biểu đồ", MOBILE_MODES, horizontal=True,
@@ -4901,6 +4913,7 @@ def page_stock():
         return
     include_short = c3.toggle("Mô phỏng cả lệnh Bán (short)", value=False, key="min302_short",
                               help="Thị trường VN không bán khống được, mặc định chỉ tính lệnh Mua.")
+    reset_stock_layers("min302_layers_eod")
     layers = pick_layers(key="min302_layers_eod")
 
     # Allow the full EOD inventory in charts. The trading screener stays
@@ -4935,7 +4948,7 @@ def page_stock():
             st.markdown(metrics_html(metric, code, _chart_name(code)), unsafe_allow_html=True)
         fig = make_chart({"g": g, "enough": False}, code, tf, safe_layers,
                          None if mobile else metric, mobile=mobile, bars=min(len(g), BARS_SHOWN[tf]))
-        st.plotly_chart(fig, config={"displayModeBar": True}, **_STRETCH)
+        st.plotly_chart(fig, config=mobile_chart_opts("Cuộn trang")[1] if mobile else desktop_chart_opts(), **_STRETCH)
         _stock_score_panel_below_chart()
         _company_profile_below_chart()
         return
@@ -4958,7 +4971,7 @@ def page_stock():
             st.warning(f"Khung {E.TF_NAME[tf]} chỉ có {a['n']} nến (< {E.MIN_BARS}): chưa đủ để tính điểm, dự báo "
                        "và backtest. Hãy chọn khung nhỏ hơn hoặc tải dữ liệu lịch sử dài hơn.")
         _mob = is_mobile()
-        _drag, _cfg, _bars = "pan", {"displayModeBar": True}, None
+        _drag, _cfg, _bars = "pan", desktop_chart_opts(), None
         # MIN_RESEARCH_V3022: flow layout outside Plotly, independent of sidebar width.
         st.html(SC.chart_header(code, _chart_name(code), chart_metrics, _brand_tag(),
                                _ohlc_header(code, tf, a["g"]), _ma_row_html(code) if MA_LAYER in layers else ""))
@@ -4974,6 +4987,8 @@ def page_stock():
             _bars = range_bars(tf, len(a["g"]))
         _fig = make_chart(a, code, tf, layers, None, _mob, _bars, _drag, sub_hdr_right=not _mob)
         st.plotly_chart(SC.responsive_figure(_fig, _brand_tag()), config=_cfg, **_STRETCH)
+        if not _mob:
+            st.caption("Lăn chuột để thu/phóng vùng thời gian; kéo ngang để di chuyển. Chọn khoảng dài hơn để tải thêm nến.")
         if not _mob:
             range_bar_ui(tf, len(a["g"]))           # thanh 5D · 1M · 3M · 6M · 1Y · 2Y · 3Y · Tất cả ngay dưới biểu đồ
             CH.inject()                # đường gióng dọc/ngang + nhãn Thứ, Ngày Tháng Năm và nhãn giá khi rê chuột

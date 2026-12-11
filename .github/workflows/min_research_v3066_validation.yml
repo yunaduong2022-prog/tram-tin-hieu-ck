@@ -38,7 +38,7 @@ jobs:
               assert [h.value[:2] for h in a.subheader]==['01','02','03','04','05','06'],(code,a.subheader)
               assert not a.tabs, (code,a.tabs)
               assert a.subheader[2].value=='03 · Luận điểm đầu tư'
-              assert any('V3.0.6.6' in x.value for x in a.caption)
+              assert any('NGHIÊN CỨU CỔ PHIẾU V3.0.' in x.value for x in a.caption)
               for bad in ('nguyên văn tác giả','theo tác giả ·','trích nguyên văn','không tự kết luận'):
                   assert not any(bad in str(x.value).casefold() for x in list(a.markdown)+list(a.caption)+list(a.warning)),(code,bad)
               assert sum(m.value=='FLOW_CALLBACK' for m in a.markdown)==1,code

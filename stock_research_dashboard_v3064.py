@@ -171,33 +171,14 @@ def render_thesis(st,code,manual,root,asof,latest_metrics=None):
     thesis=manual.get('thesis','');risks=manual.get('risks','')
     st.caption('MIN TRADING · '+code+(' · Cập nhật nhận định: '+manual['updated'] if manual.get('updated') else ''))
     if not thesis:st.caption('Chưa có nhận định được cập nhật.')
-    items=excerpts(thesis)
-    if items:
-        quote_card(st,'LUẬN ĐIỂM TRỌNG TÂM',items[0])
+    if thesis:
         hi=named_highlights(thesis)
         if hi:
-            st.markdown('**Số liệu nổi bật**')
             st.html(facts_html([(k,v) for k,v,_ in hi]))
             st.caption('Nguồn: Nhận định MIN Trading; số liệu chưa đối chiếu độc lập.')
-            with st.expander('Chi tiết số liệu'):
-                for k,v,s in hi:st.markdown('**'+k+' · '+v+'**');st.text(s)
-        drivers=growth_excerpts(thesis)
-        if drivers and risks:
-            left,right=st.columns([1,1])
-            with left:quote_card(st,'ĐỘNG LỰC TĂNG TRƯỞNG','\n\n'.join('• '+d for d in drivers),'#55b99b')
-            with right:quote_card(st,'RỦI RO ĐẦU TƯ',plain(risks),'#e27d86')
-        elif drivers:quote_card(st,'ĐỘNG LỰC TĂNG TRƯỞNG','\n\n'.join('• '+d for d in drivers),'#55b99b')
-        elif risks:quote_card(st,'RỦI RO ĐẦU TƯ',plain(risks),'#e27d86')
-        times=compact_milestones(thesis)
-        if times:
-            st.markdown('**Triển vọng & các mốc theo dõi**')
-            for col,(t,s) in zip(st.columns(len(times)),times):
-                with col:quote_card(st,t,s)
-            st.caption('Mốc kỳ vọng trong nhận định, chưa phải lịch sự kiện đã xác nhận.')
         with st.container(border=True):
-            st.markdown('**Phân tích chi tiết**')
             st.markdown(emphasized_note(thesis))
-    elif risks:quote_card(st,'RỦI RO ĐẦU TƯ',plain(risks),'#e27d86')
+    if risks:quote_card(st,'RỦI RO ĐẦU TƯ',plain(risks),'#e27d86')
     warning=note_review(thesis,latest_metrics)
     if warning:st.warning(warning)
     if manual.get('sources'):st.markdown('Nguồn tham khảo: '+manual['sources'])
@@ -267,7 +248,8 @@ def sector_key(code,groups):
 
 def sector_rows(code,root,asof,key):
     allowed=SECTOR_FIELDS.get(key,());out={};bad=set()
-    for r in R.rows(root,'stock_sector_facts_v3064/'+R.symbol(code)+'.csv'):
+    from itertools import chain
+    for r in chain(R.rows(root,'stock_sector_facts_v3064/'+R.symbol(code)+'.csv'), R.rows(root,'stock_official_v3067/'+R.symbol(code)+'_sector.csv')):
         label=R.clean(r.get('metric'));value=R.number(r.get('value'));url=R.source_url(r.get('url'));source=R.clean(r.get('source'));period=R.clean(r.get('period'))
         try:stamp=date.fromisoformat(R.clean(r.get('published')))
         except ValueError:continue
@@ -287,4 +269,4 @@ def render_sector_facts(st,code,groups,root,asof):
         for r in rows:st.markdown(f"[{r['source']} · {r['metric']}]({r['url']})")
     missing=[k for k in SECTOR_FIELDS[key] if k not in {r['metric'] for r in rows}]
     if missing:st.caption('Chưa có dữ liệu: '+', '.join(missing)+'.')
-    st.caption('Nguồn tham khảo bổ sung; chưa đối chiếu độc lập, không dùng để tính điểm FA.')
+    st.caption('Chỉ tiêu tham khảo, không dùng để tính điểm FA.')
