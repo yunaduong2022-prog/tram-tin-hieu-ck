@@ -57,9 +57,9 @@ def render_tables(st,results,weights,labels,code,name,universe,records):
         scope=st.radio('Phạm vi so sánh',['Cùng phân ngành','Toàn ngành'],horizontal=True,key='peer_scope_'+code)
         if scope=='Cùng phân ngành':
             results=compatible
-            st.caption(label+' · '+str(len(results))+' mã đủ dữ liệu cùng cơ sở; chỉ lọc rổ FA hiện hành, không tính lại điểm. BCM/VGC là doanh nghiệp đa ngành có hoạt động KCN.')
+            st.caption(label+' · '+str(len(results))+' mã đủ dữ liệu so sánh. BCM/VGC có hoạt động KCN.')
             outside=sorted(members-set(universe))
-            if outside:st.caption('Chưa thuộc rổ FA ngành hiện tại: '+', '.join(outside)+'. Không tự gán điểm.')
+            if outside:st.caption('Chưa thuộc rổ FA ngành hiện tại: '+', '.join(outside)+'.')
         if len(compatible)<2:st.caption('Phân ngành chưa đủ hai mã đối chiếu; chọn Toàn ngành để xem rổ rộng hơn.')
     a,b=records(results,weights,labels,code)
     if not a:return
@@ -81,10 +81,10 @@ def render_tables(st,results,weights,labels,code,name,universe,records):
         sty=df.style.apply(style,axis=1).format(precision=2,na_rep='—',decimal=',',thousands='.')
         st.dataframe(sty,hide_index=True,use_container_width=True,column_config={'Mã':st.column_config.TextColumn('Mã',pinned=True)},key='peer_'+code+'_'+view)
     main=compact_columns(a,name);show(a,main,'values','compact')
-    st.caption('Trung vị tính riêng từng cột trên các mã có số liệu trong bảng, gồm mã đang xem; không phải chuẩn chấm điểm mới. Màu chữ theo tỷ lệ điểm gốc/điểm tối đa của tiêu chí: ≥80% xanh, ≤30% đỏ; cột tổng hợp hoặc thiếu điểm để trung tính. Nhấn tiêu đề cột để sắp xếp.')
+    st.caption('Trung vị theo từng chỉ tiêu. Màu xanh/đỏ: điểm tiêu chí ≥80%/≤30% mức tối đa. Nhấn tiêu đề cột để sắp xếp.')
     with st.expander('Toàn bộ chỉ tiêu FA ngành'):
         show(a,list(dict.fromkeys(k for r in a for k in r)),'values','full')
     with st.expander('Điểm từng tiêu chí FA (theo trọng số ngành)'):
         show(b,list(dict.fromkeys(k for r in b for k in r)),'points','scores')
-        st.caption('Điểm lấy trực tiếp từ engine hiện có; ô trống là thiếu dữ liệu, không phải 0. Điểm tổng không tính lại.')
-    st.caption(f'Đang xem {len(results)}/{all_count} mã đủ cơ sở trong rổ {len(universe)} mã của engine. Khác kỳ/khác cơ sở định giá không ghép vào bảng.')
+        st.caption('Ô trống: chưa có dữ liệu. Điểm FA theo bộ tiêu chí hiện hành.')
+    st.caption(f'Đang xem {len(results)}/{all_count} mã đủ cơ sở trong rổ {len(universe)} mã. Chỉ so sánh dữ liệu cùng cơ sở.')

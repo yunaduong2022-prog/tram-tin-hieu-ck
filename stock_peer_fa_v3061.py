@@ -117,7 +117,7 @@ def render(code,groups,root=R.ROOT,frames_d=None,asof=None):
                 if rows2:
                     rows2.sort(key=lambda x:(x['Mã CP']!=code,x['Xếp hạng'] is None,x['Xếp hạng'] or 0))
                     with st.expander('Bảng xếp hạng cao su lưu trữ'):
-                        st.caption('Theo bảng xếp hạng ngành hiện có; không phải điểm FA tính lại hoặc định giá EOD.')
+                        st.caption('Nguồn: Bảng xếp hạng ngành MIN Trading.')
                         st.dataframe(rows2,hide_index=True,use_container_width=True)
         return
     name,label,m,universe=info
@@ -135,7 +135,7 @@ def render(code,groups,root=R.ROOT,frames_d=None,asof=None):
     results,basis=result_set(name,m,code,universe,frames_d,asof,bank_reference)
     st.caption(label+' · '+basis+' · Cùng bộ tiêu chí chấm điểm FA hiện có.')
     if not results or code not in results:
-        st.caption('Chưa đủ dữ liệu so sánh theo cùng cơ sở. Không lấy điểm từ bộ FA khác thay thế.')
+        st.caption('Chưa đủ dữ liệu để so sánh cùng cơ sở.')
         return
     labels={**getattr(m,'LABELS',{}),**LABELS}
     for k in ('roe','roa','margin','net_margin','rev_growth','profit_growth','equity_ratio','ROE','ROA','NIM','CASA','NPL','LLR','Biên LNG','Biên LNR','Tăng trưởng DT','Tăng trưởng LNST','VCSH/TTS','Margin/VCSH'):

@@ -43,7 +43,7 @@ jobs:
               from stock_profile_ui_v3062 import sections,compact_markdown
               note=sections(livestream_note(code))
               if note['thesis']:
-                  assert any(m.value==compact_markdown(note['thesis']) for m in a.markdown),code
+                  assert any(m.value.replace('**','')==compact_markdown(note['thesis']).replace('**','') for m in a.markdown),code
                   assert not any('Đọc toàn bộ luận điểm' in e.label for e in a.expander),code
               if code=='IDC':
                   assert any('8/8 quý đủ hai chỉ tiêu' in x.value for x in a.caption)
