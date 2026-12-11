@@ -85,8 +85,9 @@ def show_quarters(st,rows,asof,key,selection="8 quý"):
                     st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key=key+'_'+k)
                 else:st.caption('Chưa có dữ liệu.')
         n=sum(r.get('revenue_vnd') is not None and r.get('parent_profit_vnd') is not None for r in rows)
-        st.caption(f'{n}/{len(periods)} '+('năm' if annual else 'quý')+' đủ hai chỉ tiêu · Vietcap (isa3, isa22) · '+('tổng 4 quý riêng' if annual else 'quý riêng')+' · VND quy đổi tỷ đồng. Theo tệp xuất người dùng cung cấp; chưa đối chiếu phạm vi hợp nhất với BCTC gốc. Ô thiếu để trống.')
-        with st.expander('Số liệu và ngày công bố theo tệp'):
+        st.caption(f'{n}/{len(periods)} '+('năm' if annual else 'quý')+' đủ hai chỉ tiêu · Vietcap · '+('tổng 4 quý riêng' if annual else 'quý riêng')+' · Tỷ đồng. Chưa đối chiếu BCTC gốc.')
+        with st.expander('Chi tiết số liệu & ngày công bố'):
+            st.caption('Nguồn Vietcap (isa3, isa22); VND quy đổi tỷ đồng, kỳ thiếu để trống. Chưa đối chiếu phạm vi hợp nhất với BCTC gốc.')
             st.dataframe([{'Quý':r['period'],'Ngày công bố':r.get('published','Tổng 4 quý'),'Doanh thu (tỷ)':r['revenue_vnd']/1e9 if r['revenue_vnd'] is not None else None,'LNST mẹ (tỷ)':r['parent_profit_vnd']/1e9 if r['parent_profit_vnd'] is not None else None} for r in rows],hide_index=True,use_container_width=True)
 
 def show_valuations(st,rows,key,expanded=False):
@@ -102,5 +103,5 @@ def show_valuations(st,rows,key,expanded=False):
                     fig.update_layout(height=200,margin=dict(l=5,r=5,t=15,b=5),title=ratio[0].upper()+'/'+ratio[1].upper(),legend=dict(orientation='h'),xaxis=dict(type='category',tickangle=-40))
                     st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key=key+'_'+ratio)
                 else:st.caption('Chưa có dữ liệu '+ratio.upper())
-        st.caption('Nguồn: Stock Metrics History.csv · từng nguồn giữ riêng; cách xác định giá có thể khác nhau. Nhãn là kỳ báo cáo, không phải ngày giao dịch hoặc ngày công bố. Chỉ tham khảo, không dùng cho backtest.')
+        st.caption('Nguồn: Vietcap & SSI, theo kỳ báo cáo. Phương pháp định giá có thể khác nhau giữa hai nguồn; chỉ tham khảo.')
         st.dataframe(rows,hide_index=True,use_container_width=True)

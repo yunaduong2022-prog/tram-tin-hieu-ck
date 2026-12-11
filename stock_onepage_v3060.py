@@ -77,7 +77,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     from client_presentation_v30553 import download,public_allowed
     from research_ui_v30552 import forecast_rows
     from stock_financial_history_v3063 import quarters as export_quarters, valuations as export_valuations, show_quarters, show_valuations, manual_targets
-    from stock_research_dashboard_v3064 import render_thesis, period_metrics, format_bn, format_pct, LABELS, valuation_stats
+    from stock_research_dashboard_v3064 import render_thesis, period_metrics, format_bn, format_pct, LABELS, valuation_stats, financial_table, separate_financial_facts
     from stock_financial_history_v3063 import source_rows, window
     code=R.symbol(code);asof=today();p=R.profile(code,root);meta=meta or {}
     try: all_quarters=source_rows(code,root,"quarterly.csv",asof)
@@ -90,9 +90,9 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         shared='';manual={k:'' for k in ('thesis','risks','sources','updated','profile')};st.warning('Chưa đọc được bản nhận định.')
     group,_=R.peer_group(code,groups)
     st.divider()
-    st.caption("MIN TRADING · ONE PAGE RESEARCH V3.0.6.5")
+    st.caption("MIN TRADING · NGHIÊN CỨU CỔ PHIẾU V3.0.6.6")
     st.subheader('01 · Tổng quan doanh nghiệp')
-    with st.container(border=True):
+    with st.container():
         st.markdown('**'+code+' · '+p['name']+'**')
         st.caption(' · '.join(x for x in (p['sector'] or group,p['exchange']) if x))
         info=R.row_for(root,'thong_tin_chung.csv',code)
@@ -104,14 +104,14 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         # Only approved company-profile descriptions, not automatic thesis/risk narratives.
         if manual.get('profile'):
             st.markdown(compact_markdown(manual['profile']))
-            st.caption('Tổng quan do tác giả MIN Trading cập nhật.')
+            st.caption('Nguồn: MIN Trading.')
         else:
             for item in notes.get('profile',[]):
                 st.markdown(item['text']);st.caption(item['source']+' · '+item['date'])
-            if not notes.get('profile'):st.caption('Chưa có mô tả mô hình kinh doanh đã cập nhật.')
+            if not notes.get('profile'):st.caption('Chưa có thông tin mô hình kinh doanh.')
         if p["valuation"]:
             st.html(facts_html([(k,fmt(v)) for k,v in p["valuation"].items()]))
-            st.caption("Định giá metadata tham khảo · "+(p["valuation_date"] or "chưa rõ ngày"))
+            st.caption("Định giá tham khảo · "+(p["valuation_date"] or "chưa rõ ngày"))
         website=R.source_url(info.get('Website'))
         if website:st.markdown('[Website doanh nghiệp]('+website+')')
     st.subheader('02 · Kết quả kinh doanh & sức khỏe tài chính')
@@ -121,13 +121,15 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     if all_quarters:
         selection=st.radio('Kỳ hiển thị',['4 quý','8 quý','12 quý','Theo năm'],index=1,horizontal=True,key='min3064_period_'+code)
         with st.container(border=True):
-            st.markdown('**TTM · '+last_period+' · theo tệp Vietcap**')
-            st.html(facts_html([(LABELS[k]+' TTM',format_bn(v)) for k,v in ttm.items()]+[(LABELS[k]+' quý YoY',format_pct(v)) for k,v in quarter_yoy.items()]+[(LABELS[k]+' TTM YoY',format_pct(v)) for k,v in ttm_yoy.items()]))
-            st.caption('LNST mẹ và hợp nhất là hai chỉ tiêu riêng. YoY chỉ tính khi mẫu số dương và đủ kỳ. Không ghép với nguồn khác.')
+            st.markdown('**Kết quả kinh doanh · '+last_period+'**')
+            st.html(financial_table(all_quarters,last_period,ttm,quarter_yoy,ttm_yoy))
+            st.caption('Nguồn: Vietcap · Chưa đối chiếu BCTC gốc.')
+            with st.expander('Phương pháp tính'):
+                st.caption('LNST mẹ và hợp nhất là hai chỉ tiêu riêng. TTM là tổng 4 quý liên tiếp. YoY chỉ tính khi đủ kỳ và mẫu số dương; không trộn nguồn.')
         show_quarters(st,all_quarters,asof,'export_quarters_'+code,selection=selection)
         if quarters:
-            with st.expander('BCTC gốc đã đối chiếu · nguồn riêng'):
-                st.caption('Giữ nguyên dữ liệu đã đối chiếu; không ghép hoặc ghi đè lên chuỗi Vietcap.')
+            with st.expander('Báo cáo tài chính đã đối chiếu'):
+                st.caption('Nguồn: BCTC gốc, trình bày riêng với Vietcap.')
                 st.dataframe([{'Quý':r['period'],'Doanh thu (tỷ)':r['revenue_vnd']/1e9 if r['revenue_vnd'] is not None else None,'LNST mẹ (tỷ)':r['parent_profit_vnd']/1e9 if r['parent_profit_vnd'] is not None else None} for r in quarters],hide_index=True,use_container_width=True)
                 st.markdown('Nguồn: '+' · '.join(f"[{r['period']} · {r['source']}]({r['url']})" for r in quarters))
     elif quarters:
@@ -160,18 +162,29 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
             st.caption('Dự phóng, không phải kết quả thực tế. Nguồn: ['+f['source']+' ('+f['date']+')]('+f['url']+').')
     blocks=R.financial_blocks(code,root)
     for i,b in enumerate(blocks):
+        visible,detail=separate_financial_facts(b,last_period,ttm,quarter_yoy,ttm_yoy) if all_quarters else (list(b['values'].items()),[])
         with st.container(border=True):
-            st.markdown('**Chỉ tiêu tài chính · '+(b['period'] or 'Kỳ chưa xác định')+'**')
-            data=[(k if k not in ('Tăng trưởng LNST TTM YoY (%)','Tăng trưởng LNST TTM (%)','LNST TTM (tỷ)') else k+' · phạm vi theo nguồn',v) for k,v in b['values'].items()]
-            st.html(facts_html([(k,fmt(v)) for k,v in data]))
-            st.caption('Nguồn: '+(b['source'] or 'Dữ liệu tài chính MIN Trading')+(' · '+b['updated'] if b['updated'] else '')+(' · '+b['caution'] if b['caution'] else ''))
+            st.markdown('**Hiệu quả hoạt động & sức khỏe tài chính · '+(b['period'] or 'Kỳ chưa xác định')+'**')
+            data=[(k if k not in ('Tăng trưởng LNST TTM YoY (%)','Tăng trưởng LNST TTM (%)','LNST TTM (tỷ)') else k+' · phạm vi theo nguồn',v) for k,v in visible]
+            if data:st.html(facts_html([(k,fmt(v)) for k,v in data]))
+            source_label=b['source'] or 'MIN Trading · tổng hợp'
+            if source_label.startswith('ZIP financials-industry_2020-2026 (Vietcap; lịch sử chỉ số có SSI bổ sung)'):
+                source_label='Vietcap · SSI (lịch sử chỉ số)'
+            st.caption('Nguồn: '+source_label+(' · '+b['updated'] if b['updated'] else '')+' · Chưa đối chiếu độc lập.')
+            if detail:st.caption('Số liệu đối chiếu và khác biệt phạm vi: xem chi tiết nguồn.')
+            with st.expander('Chi tiết nguồn và phương pháp'):
+                if b['source']:st.caption('Nguồn chi tiết: '+b['source'])
+                if b['caution']:st.caption(b['caution'])
+                if detail:
+                    st.caption('Chỉ tiêu đối chiếu từ nguồn khác hoặc chưa xác định phạm vi. Không gộp với bảng Vietcap.')
+                    st.html(facts_html([(k,fmt(v)) for k,v in detail]))
     if not blocks and not growth and not quarters and not all_quarters:st.caption('Chưa có số liệu tài chính phù hợp cho mã này.')
     from stock_research_dashboard_v3064 import render_sector_facts
     render_sector_facts(st,code,groups,root,asof)
     st.divider()
-    st.subheader('03 · Luận điểm đầu tư & rủi ro')
+    st.subheader('03 · Luận điểm đầu tư')
     render_thesis(st,code,manual,root,asof,quarter_yoy if imported else None)
-    if shared:st.caption('Nhận định MIN Trading · số liệu theo thời điểm tác giả cập nhật; không tự viết lại.')
+    if shared:st.caption('Nhận định MIN Trading')
     if manual['thesis'] or manual['risks']:
         # Export only the manual content; never export historic AI or unapproved notes.
         def plain(s):return re.sub(r'^\s*#{1,6}\s*|\*\*|__','',s,flags=re.M)
@@ -180,7 +193,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
             # The existing exporter caps each item and reports overflow beyond 10 items.
             rows=[]
             for paragraph in plain(s).splitlines():
-                if paragraph.strip():rows.extend(('',v,'Theo tác giả MIN Trading') for v in textwrap.wrap(paragraph,800,break_long_words=True,break_on_hyphens=False))
+                if paragraph.strip():rows.extend(('',v,'MIN Trading') for v in textwrap.wrap(paragraph,800,break_long_words=True,break_on_hyphens=False))
             return rows
         export=dict(code=code,name=p['name'],asof=str(asof),subtitle='Nhận định đầu tư'+(' · '+manual['updated'] if manual['updated'] else ''),sections=[(h,export_rows(manual[k])) for h,k in [('LUẬN ĐIỂM ĐẦU TƯ','thesis'),('RỦI RO','risks')]],metrics=[],metric_date='',sources=[plain(manual['sources'])] if manual['sources'] else [],forecasts=[],growth=[])
         from stock_research_export_v3064 import download_research
@@ -190,7 +203,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     st.subheader('04 · Định giá & so sánh cùng ngành')
     values=[(k,str(meta[k])) for k in ('P/E','P/B') if R.clean(meta.get(k))]
     if values:
-        st.html(facts_html(values));st.caption(valuation_note or 'Định giá metadata tham chiếu')
+        st.html(facts_html(values));st.caption(valuation_note or 'Định giá tham khảo')
     s=snapshot(notes.get('targets',[]),price,day,asof)
     if s['rows']:
         st.dataframe([{'CTCK':t['broker'],'Ngày':t['date'],'Khuyến nghị':t.get('rating') or '—','Giá mục tiêu (đ)':fmt(t['target_vnd']),'So với EOD':pct(t['gap'])} for t in s['rows']],hide_index=True,use_container_width=True)
@@ -204,9 +217,9 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     except (OSError,ValueError,TypeError,KeyError):mt={'rows':[]}
     if mt['rows']:
         with st.container(border=True):
-            st.markdown('**Giá mục tiêu CTCK · MIN Trading nhập thủ công**')
+            st.markdown('**Giá mục tiêu CTCK · tham khảo**')
             st.dataframe([{'CTCK':t['broker'],'Ngày':t['date'],'Khuyến nghị':t['rating'],'Giá mục tiêu (đ)':fmt(t['target_vnd']),'So với EOD':pct(t['gap'])} for t in mt['rows']],hide_index=True,use_container_width=True)
-            st.caption('Dữ liệu tác giả nhập, chưa được hệ thống đối chiếu độc lập; không gộp với mẫu báo cáo đã đối chiếu.')
+            st.caption('Chưa đối chiếu độc lập; trình bày riêng với báo cáo đã đối chiếu.')
             st.markdown('Nguồn: '+' · '.join(f"[{t['broker']} ({t['date']})]({t['url']})" for t in mt['rows']))
     vh=export_valuations(code,root,asof)
     if vh:
@@ -216,7 +229,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
             with col:
                 st.markdown('**'+ratio.upper()+' · trung vị lịch sử theo nguồn**')
                 st.dataframe(valuation_stats(raw_valuation,ratio,asof),hide_index=True,use_container_width=True)
-        st.caption('Trung vị trên số kỳ có hệ số dương trong cửa sổ; số kỳ ít không đại diện đủ lịch sử. Không trộn Vietcap và SSI; so sánh ngành ngay bên dưới.')
+        st.caption('Trung vị tính từ các kỳ có hệ số dương, riêng từng nguồn. Số kỳ ít có thể không đại diện đủ lịch sử.')
     hist=R.history(code,root)
     if hist:
         with st.expander('Lịch sử định giá', expanded=False):
@@ -232,7 +245,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         from stock_peer_fa_v3061 import render as render_peers
         render_peers(code,groups,root,frames_d,asof_prices)
     except (OSError,ValueError,TypeError,KeyError,ImportError,OverflowError):
-        st.caption('Chưa thể đọc bộ dữ liệu chấm điểm ngành cùng cơ sở.')
+        st.caption('Chưa có dữ liệu so sánh ngành phù hợp.')
     links={}
     for key in ('profile','catalysts','targets'):
         for item in notes.get(key,[]):

@@ -1,0 +1,64 @@
+name: MIN Research V3.0.6.6
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    name: Research visual refinement and client language validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile app.py stock_onepage_v3060.py stock_financial_history_v3063.py stock_research_dashboard_v3064.py stock_research_export_v3064.py archive_research_v3064.py
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_research_v30*.py' -v
+      - run: python -m pip install 'streamlit>=1.51,<2' 'pandas>=2,<3' 'plotly>=5.20,<7' 'pypdf>=5,<7' 'Pillow>=10,<13'
+      - run: python -m unittest discover -s tests -p 'test_research_v30*.py' -v
+      - name: One page research presentation and period switch
+        run: |
+          python - <<'PY'
+          from streamlit.testing.v1 import AppTest
+          for code in ('IDC','MBB','SSI','FPT','HPG','VHM','VRE','GVR','KDH','MWG'):
+              a=AppTest.from_string(f'''from stock_onepage_v3060 import render
+          from watchlist import GROUPS
+          import research_context_v30551
+          from datetime import date
+          research_context_v30551.today=lambda:date(2026,12,10)
+          import streamlit as st
+          render({code!r},GROUPS,{{}},None,None,'',flow=lambda:st.markdown('FLOW_CALLBACK'),events=lambda:st.markdown('EVENT_CALLBACK'))''',default_timeout=120).run()
+              assert not a.exception,(code,a.exception)
+              assert [h.value[:2] for h in a.subheader]==['01','02','03','04','05','06'],(code,a.subheader)
+              assert not a.tabs, (code,a.tabs)
+              assert a.subheader[2].value=='03 · Luận điểm đầu tư'
+              assert any('V3.0.6.6' in x.value for x in a.caption)
+              for bad in ('nguyên văn tác giả','theo tác giả ·','trích nguyên văn','không tự kết luận'):
+                  assert not any(bad in str(x.value).casefold() for x in list(a.markdown)+list(a.caption)+list(a.warning)),(code,bad)
+              assert sum(m.value=='FLOW_CALLBACK' for m in a.markdown)==1,code
+              assert sum(m.value=='EVENT_CALLBACK' for m in a.markdown)==1,code
+              from stock_onepage_v3060 import livestream_note
+              from stock_profile_ui_v3062 import sections,compact_markdown
+              note=sections(livestream_note(code))
+              if note['thesis']:
+                  assert any(m.value.replace('**','')==compact_markdown(note['thesis']).replace('**','') for m in a.markdown),code
+                  assert not any('Đọc toàn bộ luận điểm' in e.label for e in a.expander),code
+              if code=='IDC':
+                  assert any('8/8 quý đủ hai chỉ tiêu' in x.value for x in a.caption)
+                  for value,expected in [('4 quý','4/4 quý'),('12 quý','/12 quý'),('Theo năm','/5 năm'),('8 quý','8/8 quý')]:
+                      a.radio(key='min3064_period_IDC').set_value(value).run()
+                      assert not a.exception,a.exception
+                      assert any(expected in x.value for x in a.caption),value
+                  a.radio(key='peer_scope_IDC').set_value('Toàn ngành').run()
+                  assert not a.exception,a.exception
+                  assert a.radio(key='min3064_period_IDC').value=='8 quý'
+              print(code,'PASS')
+          PY
+      - name: Technical dashboard regression
+        run: python tests/research321_engine_smoke.py
