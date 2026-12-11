@@ -75,12 +75,9 @@ def render_tables(st,results,weights,labels,code,name,universe,records):
                 st.markdown(f'**{label}: {fmt_ratio(current)} · Trung vị {fmt_ratio(ref)}**')
                 st.caption(f'{count} mã có hệ số dương (gồm mã đang xem). '+(f'Chênh lệch {(current/ref-1)*100:+.2f}%.' if current is not None else 'Chưa có hệ số hiện tại.'))
     if name=='bds_fa' and len(a)>=2:
-        med=median_row(a,['ROE (%)','ROA (%)','Nợ vay/VCSH (lần)'])
-        parts=[]
-        for k,label in [('ROE (%)','ROE'),('ROA (%)','ROA'),('Nợ vay/VCSH (lần)','Nợ vay/VCSH')]:
-            x,y=R.number(own.get(k)),R.number(med.get(k))
-            if x is not None and y is not None:parts.append(label+(' cao hơn' if x>y else ' thấp hơn' if x<y else ' bằng')+' trung vị')
-        if parts:st.caption(' · '.join(parts)+'. Đối chiếu tăng trưởng và dòng tiền; hệ số thấp không tự chứng minh định giá rẻ.')
+        from stock_reading_v313 import peer_readout
+        insight=peer_readout(own,median_row(a,['ROE (%)','Nợ vay/VCSH (lần)','Tăng trưởng LNST (%)']))
+        if insight:st.markdown('**So sánh nhanh:** '+insight+'.')
     points={r['Mã']:r for r in b};mapping=value_mapping(results,weights,labels,code,records)
     pweights={labels.get(k,k)+f' /{w:g}':w for k,w in weights.items()}
     def show(rows,cols,kind,view):

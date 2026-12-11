@@ -78,7 +78,7 @@ def render_comparison(st,meta,rows,asof):
         st.markdown('**So với trung vị Vietcap 3 năm:** '+ ' · '.join(r['Chỉ tiêu']+' '+r['Chênh lệch'] for r in summary)+'. Hệ số thấp hơn không tự chứng minh định giá hấp dẫn.')
     with st.expander('Chi tiết trung vị 3/5 năm theo nguồn'):
         st.dataframe(data,hide_index=True,use_container_width=True)
-    st.caption('Trung vị các kỳ có hệ số dương, riêng từng nguồn. Chênh lệch chỉ tính khi đủ số kỳ; phương pháp EOD và báo cáo có thể khác nhau. Hệ số thấp hơn không đồng nghĩa định giá rẻ.')
+        st.caption('Trung vị các kỳ có hệ số dương, riêng từng nguồn. Chênh lệch chỉ tính khi đủ số kỳ; phương pháp EOD và báo cáo có thể khác nhau. Hệ số thấp hơn không đồng nghĩa định giá rẻ.')
 
 
 def cashflow_rows(quarters):

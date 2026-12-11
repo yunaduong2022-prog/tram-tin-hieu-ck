@@ -162,7 +162,5 @@ def render_research_facts(st,code,root,asof,groups,rows,quarter_yoy):
     key=sector_key(code,groups)
     if key in SECTORS:watch.append(('Yếu tố ngành cần theo dõi',SECTORS[key][0],'Khung phân tích định tính'))
     if not facts and not watch:return
-    st.markdown('**Dữ kiện & yếu tố cần theo dõi**')
-    for title,text,source in facts+watch:
-        st.markdown('**'+title+'** · '+text);st.caption(source)
-    st.caption('Tổng hợp tự động từ dữ liệu hiện có, không phải luận điểm đầu tư đã duyệt hay dự báo lợi nhuận.')
+    from stock_reading_v313 import research_cards
+    research_cards(st,facts,watch)
