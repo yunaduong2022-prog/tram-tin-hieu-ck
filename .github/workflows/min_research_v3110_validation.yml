@@ -27,6 +27,30 @@ jobs:
         run: |
           python - <<'PY'
           from streamlit.testing.v1 import AppTest
+          def check(a, code):
+              assert not a.exception, (code, a.exception)
+              assert not a.tabs, (code, 'unexpected tabs')
+              captions = [c.value for c in a.caption]
+              assert any('MIN TRADING · NGHIÊN CỨU CỔ PHIẾU V3.1.2' == c for c in captions), (code, 'wrong version', captions)
+              assert not any('Chưa có nhận định được cập nhật' in c for c in captions), (code, 'empty editorial')
+              assert not any('Chưa có thông tin mô hình kinh doanh' in c for c in captions), (code, 'empty profile')
+              headings = [h.value for h in a.subheader]
+              numbered = [h for h in headings if re.match(r'^\d{2} · ', h)]
+              labels = [h.split(' · ', 1)[1] for h in numbered]
+              expected = ['Tổng quan doanh nghiệp', 'Kết quả kinh doanh & sức khỏe tài chính']
+              if 'Luận điểm đầu tư' in labels:
+                  expected.append('Luận điểm đầu tư')
+              expected += ['Định giá & so sánh cùng ngành', 'Dòng tiền']
+              assert labels == expected, (code, 'wrong sections or order', numbered)
+              assert numbered == [f'{i:02d} · {label}' for i, label in enumerate(expected, 1)], (code, 'wrong numbering', numbered)
+              markdown = [m.value for m in a.markdown]
+              assert 'FLOW_CALLBACK' in markdown, (code, 'missing flow callback')
+              if code in ('IDC', 'KBC'):
+                  assert 'Luận điểm đầu tư' in labels, (code, 'missing research section')
+                  assert any('Dữ kiện & yếu tố cần theo dõi' in m for m in markdown), (code, 'missing automatic research')
+              if code == 'KBC':
+                  assert any('Dòng tiền kinh doanh theo năm' in m for m in markdown), (code, 'missing CFO history')
+          import re
           for code in ('IDC','KBC','FPT','HPG','MBB','SSI'):
               a=AppTest.from_string(f'''from stock_onepage_v3060 import render
           from watchlist import GROUPS
@@ -39,18 +63,9 @@ jobs:
           page.livestream_note=lambda code,root: '## Luận điểm đầu tư\\nNội dung kiểm thử bố cục.' if code=='IDC' else ''
           page.manual_notes=lambda code,root: dict(thesis='',risks='',sources='',updated='',profile='')
           render({code!r},GROUPS,{{'P/E':'8,34','P/B':'2,09'}},None,None,'Định giá tham khảo',flow=lambda:st.markdown('FLOW_CALLBACK'),events=lambda:None,foundation=True,navigation=True)''',default_timeout=120).run()
-              assert not a.exception,(code,a.exception)
-              assert not a.tabs
-              assert any('V3.1.1' in c.value for c in a.caption)
-              assert not any('Chưa có nhận định được cập nhật' in c.value for c in a.caption)
-              assert not any('Chưa có thông tin mô hình kinh doanh' in c.value for c in a.caption)
-              if code=='KBC':
-                  assert any('Dòng tiền kinh doanh theo năm' in m.value for m in a.markdown)
-                  assert any('03 · Định giá' in h.value for h in a.subheader)
-              if code=='IDC':
-                  assert any('03 · Luận điểm' in h.value for h in a.subheader)
-                  assert any('04 · Định giá' in h.value for h in a.subheader)
-              a.run(); assert not a.exception,(code,a.exception)
+              check(a, code)
+              a.run()
+              check(a, code)
               print(code,'PASS')
           PY
       - run: python tests/research321_engine_smoke.py
