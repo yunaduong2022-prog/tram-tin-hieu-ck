@@ -166,11 +166,12 @@ def growth_excerpts(text):
         if v not in out:out.append(v)
     return out[:3]
 
-def render_thesis(st,code,manual,root,asof,latest_metrics=None):
+def render_thesis(st,code,manual,root,asof,latest_metrics=None,*,hide_empty=False):
     from stock_profile_ui_v3062 import compact_markdown, facts_html
     thesis=manual.get('thesis','');risks=manual.get('risks','')
+    if hide_empty and not (thesis or risks):return
     st.caption('MIN TRADING · '+code+(' · Cập nhật nhận định: '+manual['updated'] if manual.get('updated') else ''))
-    if not thesis:st.caption('Chưa có nhận định được cập nhật.')
+    if not thesis and not hide_empty:st.caption('Chưa có nhận định được cập nhật.')
     if thesis:
         hi=named_highlights(thesis)
         if hi:
@@ -188,10 +189,11 @@ def render_thesis(st,code,manual,root,asof,latest_metrics=None):
             st.caption('Lưu ý: 1.400 ha là quỹ đất dự kiến khai thác từng bước giai đoạn 2027–2030, không phải toàn bộ trong quý I/2027. Nguồn: ['+official['source']+']('+official['url']+').')
     if manual.get('sources'):st.markdown('Nguồn tham khảo: '+manual['sources'])
     history=archive_notes(code,root,asof)
-    with st.expander('Lịch sử luận điểm'):
-        if not history:st.caption('Chưa có nhận định trước đây.')
-        for stamp,note in history:
-            st.markdown('**'+stamp+'**');st.markdown(compact_markdown(note['thesis']));st.markdown(compact_markdown(note['risks']))
+    if history or not hide_empty:
+        with st.expander('Lịch sử luận điểm'):
+            if not history:st.caption('Chưa có nhận định trước đây.')
+            for stamp,note in history:
+                st.markdown('**'+stamp+'**');st.markdown(compact_markdown(note['thesis']));st.markdown(compact_markdown(note['risks']))
 
 # Pure presentation; no changes to accounting calculations or FA engine.
 def financial_table(rows,period,ttm,quarter_yoy,ttm_yoy):
@@ -266,14 +268,15 @@ def sector_rows(code,root,asof,key):
         elif item['published']==out[label]['published'] and item!=out[label]:bad.add(label)
     return [v for k,v in out.items() if k not in bad]
 
-def render_sector_facts(st,code,groups,root,asof):
+def render_sector_facts(st,code,groups,root,asof,*,hide_empty=False):
     key=sector_key(code,groups)
     if not key:return
-    st.markdown('**Chỉ tiêu đặc thù ngành**')
     rows=sector_rows(code,root,asof,key)
+    if hide_empty and not rows:return
+    st.markdown('**Chỉ tiêu đặc thù ngành**')
     if rows:
         st.dataframe([{'Chỉ tiêu':r['metric'],'Giá trị':r['value'],'Kỳ':r['period'],'Ngày công bố':r['published'],'Nguồn':r['source']} for r in rows],hide_index=True,use_container_width=True)
         for r in rows:st.markdown(f"[{r['source']} · {r['metric']}]({r['url']})")
     missing=[k for k in SECTOR_FIELDS[key] if k not in {r['metric'] for r in rows}]
-    if missing:st.caption('Chưa có dữ liệu: '+', '.join(missing)+'.')
+    if missing and not hide_empty:st.caption('Chưa có dữ liệu: '+', '.join(missing)+'.')
     st.caption('Chỉ tiêu tham khảo, không dùng để tính điểm FA.')

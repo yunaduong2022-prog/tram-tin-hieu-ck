@@ -36,7 +36,7 @@ class ForeignCard(unittest.TestCase):
             self.assertEqual(calendar_sessions(None,self.end,p),self.days)
             self.assertEqual(calendar_sessions(None,self.end+pd.Timedelta(days=3),p),[])
     def test_html(self):
-        a=card_html(self.m(),dark=False);self.assertIn('LŨY KẾ 10 PHIÊN LIỀN KỀ',a);self.assertIn('30.00 tỷ',a);self.assertIn('Mua ròng',a)
+        a=card_html(self.m(),dark=False);self.assertIn('LŨY KẾ 10 PHIÊN LIỀN KỀ',a);self.assertIn('30,00 tỷ',a);self.assertIn('Mua ròng',a)
         self.assertIn('Chưa đủ 10 phiên',card_html(self.m(self.data.iloc[:-1])))
     def test_conclusion_buy(self):
         q=flow_conclusion(self.m());self.assertEqual((q['buy'],q['sell'],q['streak']), (10,0,10));self.assertEqual(q['direction'],'Mua ròng')
@@ -60,7 +60,7 @@ class ForeignCard(unittest.TestCase):
         self.assertEqual(m['coverage'],20);self.assertEqual(m['totals']['net_val'],60e9)
         self.assertEqual(flow_conclusion(m)['streak'],20)
         self.assertIn('LŨY KẾ 20 PHIÊN LIỀN KỀ',card_html(m))
-        self.assertIn('60.00 tỷ',card_html(m))
+        self.assertIn('60,00 tỷ',card_html(m))
         self.assertEqual(build_summary(d,'BSR',end,days)['coverage'],10)
         self.assertIsNone(build_summary(d.drop(index=2),'BSR',end,days,period=20)['totals']['net_val'])
     def test_twenty_calendar(self):
@@ -103,6 +103,6 @@ class MultiHorizon(unittest.TestCase):
         for dark in (True,False):
             for m in (m10,m20):
                 h=card_html(m,dark=dark,assessment=a)
-                self.assertIn(assessment_html(a,dark),h);self.assertIn('+55.50 tỷ',h);self.assertIn('-234.50 tỷ',h);self.assertEqual(h.count('ĐÁNH GIÁ DÒNG TIỀN KHỐI NGOẠI'),1)
+                self.assertIn(assessment_html(a,dark),h);self.assertIn('+55,50 tỷ',h);self.assertIn('-234,50 tỷ',h);self.assertEqual(h.count('ĐÁNH GIÁ DÒNG TIỀN KHỐI NGOẠI'),1)
 
 if __name__=='__main__':unittest.main()

@@ -74,6 +74,9 @@ def render_comparison(st,meta,rows,asof):
                 fig.update_layout(height=max(150,40*len(vals)+45),margin=dict(l=5,r=5,t=10,b=5),yaxis=dict(autorange='reversed'),xaxis=dict(rangemode='tozero'),showlegend=False)
                 st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key='valuation_compare_'+label)
     st.dataframe(data,hide_index=True,use_container_width=True)
+    summary=[r for r in data if r['Nguồn']=='VIETCAP' and r['Khoảng']=='3 năm' and r['Chênh lệch']!='—']
+    if summary:
+        st.caption('So với trung vị Vietcap 3 năm: '+ ' · '.join(r['Chỉ tiêu']+' '+r['Chênh lệch'] for r in summary)+'.')
     st.caption('Trung vị các kỳ có hệ số dương, riêng từng nguồn. Chênh lệch chỉ tính khi đủ số kỳ; phương pháp EOD và báo cáo có thể khác nhau. Hệ số thấp hơn không đồng nghĩa định giá rẻ.')
 
 

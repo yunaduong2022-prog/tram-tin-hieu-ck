@@ -20,7 +20,7 @@ class OnePageLayout(unittest.TestCase):
     def test_sections_direct_and_ordered(self):
         tree=ast.parse((ROOT/'stock_onepage_v3060.py').read_text())
         fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='render')
-        headings=[n.value.args[0].value for n in fn.body if isinstance(n,ast.Expr) and isinstance(n.value,ast.Call) and ast.unparse(n.value.func)=='st.subheader']
+        headings=[n.value.args[0].value for n in sorted(ast.walk(fn),key=lambda n:getattr(n,"lineno",0)) if isinstance(n,ast.Expr) and isinstance(n.value,ast.Call) and ast.unparse(n.value.func)=='st.subheader']
         self.assertEqual(headings,['01 · Tổng quan doanh nghiệp','02 · Kết quả kinh doanh & sức khỏe tài chính','03 · Luận điểm đầu tư','04 · Định giá & so sánh cùng ngành','05 · Dòng tiền','06 · Sự kiện doanh nghiệp'])
         self.assertFalse(any(isinstance(n,ast.Call) and ast.unparse(n.func)=='st.tabs' for n in ast.walk(fn)))
         calls=[ast.unparse(n) for n in ast.walk(fn) if isinstance(n,ast.Call)]

@@ -65,7 +65,7 @@ def fmt(v):
     return (f'{n:,.2f}'.rstrip('0').rstrip('.').translate(str.maketrans(',.','.,')) if n is not None else R.clean(v)) or '—'
 
 
-def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frames_d=None,asof_prices=None,events=None):
+def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frames_d=None,asof_prices=None,events=None,foundation=False):
     import streamlit as st
     from stock_profile_ui_v3062 import sections, compact_markdown, facts_html
     import pandas as pd
@@ -90,8 +90,8 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         shared='';manual={k:'' for k in ('thesis','risks','sources','updated','profile')};st.warning('Chưa đọc được bản nhận định.')
     group,_=R.peer_group(code,groups)
     st.divider()
-    st.caption("MIN TRADING · NGHIÊN CỨU CỔ PHIẾU V3.0.6.8")
-    st.subheader('01 · Tổng quan doanh nghiệp')
+    st.caption("MIN TRADING · NGHIÊN CỨU CỔ PHIẾU "+("V3.1.0" if foundation else "V3.0.6.8"))
+    if not foundation or p.get('name'):st.subheader('01 · Tổng quan doanh nghiệp')
     with st.container():
         st.markdown('**'+code+' · '+p['name']+'**')
         st.caption(' · '.join(x for x in (p['sector'] or group,p['exchange']) if x))
@@ -115,7 +115,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
                     st.markdown(official['text'])
                     st.caption('Nguồn: '+official['source']+' · '+official['published'])
                     st.markdown('[Công bố doanh nghiệp]('+official['url']+')')
-                else:st.caption('Chưa có thông tin mô hình kinh doanh.')
+                elif not foundation:st.caption('Chưa có thông tin mô hình kinh doanh.')
         if p["valuation"]:
             st.html(facts_html([(k,fmt(v)) for k,v in p["valuation"].items()]))
             st.caption("Định giá tham khảo · "+(p["valuation_date"] or "chưa rõ ngày"))
@@ -187,11 +187,12 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
                     st.html(facts_html([(k,fmt(v)) for k,v in detail]))
     if not blocks and not growth and not quarters and not all_quarters:st.caption('Chưa có số liệu tài chính phù hợp cho mã này.')
     from stock_research_dashboard_v3064 import render_sector_facts
-    render_sector_facts(st,code,groups,root,asof)
-    st.divider()
-    st.subheader('03 · Luận điểm đầu tư')
-    render_thesis(st,code,manual,root,asof,quarter_yoy if imported else None)
-    if shared:st.caption('Nhận định MIN Trading')
+    render_sector_facts(st,code,groups,root,asof,hide_empty=foundation)
+    if not foundation or manual["thesis"] or manual["risks"]:
+        st.divider()
+        st.subheader('03 · Luận điểm đầu tư')
+        render_thesis(st,code,manual,root,asof,quarter_yoy if imported else None,hide_empty=foundation)
+        if shared:st.caption('Nhận định MIN Trading')
     if manual['thesis'] or manual['risks']:
         # Export only the manual content; never export historic AI or unapproved notes.
         def plain(s):return re.sub(r'^\s*#{1,6}\s*|\*\*|__','',s,flags=re.M)
@@ -219,7 +220,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
             st.html(facts_html([('Trung vị mẫu (đ)',fmt(s['median'])),('Chênh lệch so với EOD',pct(s['gap']))]))
         st.caption('Báo cáo đã đối chiếu trong 180 ngày · giá EOD '+str(day or 'chưa có')+' · không phải giá mục tiêu của MIN Trading.')
         st.markdown('Nguồn: '+' · '.join(f"[{t['broker']} ({t['date']})]({t['url']})" for t in s['rows']))
-    else:st.caption('Chưa có giá mục tiêu CTCK được đối chiếu trong 180 ngày gần nhất.')
+    elif not foundation:st.caption('Chưa có giá mục tiêu CTCK được đối chiếu trong 180 ngày gần nhất.')
     try:
         mt=snapshot(manual_targets(code,root,asof),price,day,asof)
     except (OSError,ValueError,TypeError,KeyError):mt={'rows':[]}
@@ -271,11 +272,17 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     else:st.caption('Chưa có dòng tiền doanh nghiệp cùng cơ sở.')
     from stock_research_quality_v3068 import render_cashflow_history
     render_cashflow_history(st,quarters,code)
+    if foundation:
+        from stock_foundation_v310 import render_annual_cfo,cashflow_warning
+        render_annual_cfo(st,R.row_for(root,'bds_fa_inputs.csv',code),q,code)
+        caution=cashflow_warning(q)
+        if caution:st.caption(caution)
     st.markdown('**Dòng tiền giao dịch**')
     if flow:flow()
     else:st.caption('Chưa có dữ liệu dòng tiền giao dịch phù hợp.')
-    st.divider()
-    st.subheader('06 · Sự kiện doanh nghiệp')
+    if not foundation:
+        st.divider()
+        st.subheader('06 · Sự kiện doanh nghiệp')
     if events is not None:events()
     else:
         from stock_events_v3055 import render as render_events

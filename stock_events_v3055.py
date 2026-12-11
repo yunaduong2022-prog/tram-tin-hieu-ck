@@ -50,18 +50,22 @@ def upcoming(code,root=R.ROOT,asof=None,days=90):
         seen.add(key);rows.append(dict(id=eid,start=start,end=end,title=title[:200],detail=detail[:400],kind=KINDS[r['kind']],status=r['status'],published=published,source=R.clean(r['source']),url=R.source_url(r['url']),auto=r.get('validation')=='official_schema'))
     return sorted(rows,key=lambda r:(max(r['start'],asof),r['end'],r['title']))
 
-def render(code):
+def render(code,*,hide_empty=False):
     import streamlit as st
-    from events_ui_v30552 import render_rows
+    from events_ui_v30552 import render_rows,merge_rows
+    try:
+        state=read_state(R.ROOT/'stock_events_auto'/f'{R.symbol(code)}.json',R.symbol(code))
+        holds=bool(state['holds']);state_error=False
+    except (OSError,ValueError,TypeError,KeyError):holds=False;state_error=True
+    try:rows=upcoming(code)
+    except (OSError,ValueError,TypeError,KeyError):
+        st.caption('Chưa thể hiển thị lịch sự kiện.');return
+    from earnings_calendar_v30551 import estimate
+    predicted=[] if any(r['kind']==KINDS['earnings'] for r in rows) else estimate(code)
+    if hide_empty and not holds and not merge_rows(rows,predicted):
+        st.session_state.pop('min_client_png_events',None);return
     with st.container(border=True):
         st.markdown('**📅 SỰ KIỆN SẮP TỚI · '+R.symbol(code)+'**')
-        try:
-            state=read_state(R.ROOT/'stock_events_auto'/f'{R.symbol(code)}.json',R.symbol(code))
-            if state['holds']:st.warning('Có thông báo điều chỉnh/hủy hoặc mâu thuẫn lịch; sự kiện liên quan tạm ẩn để kiểm chứng.')
-        except (OSError,ValueError,TypeError,KeyError):st.caption('Chưa thể xác nhận trạng thái cập nhật lịch.')
-        try:rows=upcoming(code)
-        except (OSError,ValueError,TypeError,KeyError) as exc:
-            st.caption('Chưa thể hiển thị lịch sự kiện.');return
-        from earnings_calendar_v30551 import estimate
-        predicted=[] if any(r['kind']==KINDS['earnings'] for r in rows) else estimate(code)
+        if holds:st.warning('Có thông báo điều chỉnh/hủy hoặc mâu thuẫn lịch; sự kiện liên quan tạm ẩn để kiểm chứng.')
+        if state_error:st.caption('Chưa thể xác nhận trạng thái cập nhật lịch.')
         render_rows(rows,predicted,R.symbol(code))
