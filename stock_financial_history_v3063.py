@@ -83,6 +83,9 @@ def show_quarters(st,rows,asof,key,selection="8 quý"):
                     fig=go.Figure(go.Bar(x=periods,y=values,marker_color=[('#c36c70' if v is not None and v<0 else color) for v in values],text=[fmt(v) if v is not None else '' for v in values],textposition='outside',cliponaxis=False))
                     fig.update_layout(height=255,margin=dict(l=8,r=8,t=25,b=15),showlegend=False,xaxis=dict(type='category',categoryorder='array',categoryarray=periods,tickangle=-40),yaxis=dict(zeroline=True))
                     st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key=key+'_'+k)
+                    from stock_reading_v313 import period_readout
+                    insight=period_readout(periods,values)
+                    if insight:st.caption(insight)
                 else:st.caption('Chưa có dữ liệu.')
         n=sum(r.get('revenue_vnd') is not None and r.get('parent_profit_vnd') is not None for r in rows)
         st.caption(f'{n}/{len(periods)} '+('năm' if annual else 'quý')+' đủ hai chỉ tiêu · Vietcap · '+('tổng 4 quý riêng' if annual else 'quý riêng')+' · Tỷ đồng. Chưa đối chiếu BCTC gốc.')

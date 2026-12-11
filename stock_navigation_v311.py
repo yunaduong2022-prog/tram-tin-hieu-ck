@@ -87,6 +87,12 @@ def render_views(st,frames,ma_states,plan,*,fresh=True,valuation=None,fa=None,sh
     from stock_trading_context_v3111 import from_daily,render_context
     ctx=from_daily((frames.get('D') or {}).get('g')) if fresh else None
     views=horizon_views(frames,ma_states,plan,fresh=fresh,valuation=valuation,fa=fa,price_ctx=ctx)
+    if ctx:
+        from stock_trading_context_v3111 import caution_at_resistance
+        label,color,detail=views['Ngắn hạn']
+        if caution_at_resistance(ctx):
+            detail='Đang kiểm định kháng cự '+fmt_vn(ctx['resistance'],2)+'; chưa xác nhận giữ vùng giá. Không mua đuổi.'
+            views['Ngắn hạn']=(label,'amber' if color=='green' else color,detail)
     # Numeric FA/valuation context already appears alongside the summary.
     long=views['Dài hạn'];views['Dài hạn']=(long[0],long[1],long[2].split(' FA ')[0].split(' FA:')[0])
     st.html(views_html(views))

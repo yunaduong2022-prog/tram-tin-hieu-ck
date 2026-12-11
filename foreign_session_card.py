@@ -283,7 +283,7 @@ def render(code,daily,asof,*,key,dark=True):
                     fig.add_scatter(x=dates,y=cum,name='Ròng tích lũy',mode='lines+markers',line=dict(color='#d7b675',width=1.5),yaxis='y2',hovertemplate='%{x}<br>Tích lũy: %{y:,.2f} tỷ<extra></extra>')
                     fig.update_layout(yaxis2=dict(overlaying='y',side='right',showgrid=False,tickfont=dict(size=9),title='Tích lũy'))
                 fig.add_hline(y=0,line_color='#8794a4',line_width=1)
-                fig.update_layout(separators=',.',title=dict(text=f'Giá trị ròng {period} phiên · tỷ đồng',font=dict(size=12)),height=190,showlegend=False,template='plotly_dark' if dark else 'plotly_white',paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',margin=dict(l=5,r=5,t=30,b=20),xaxis=dict(type='category',categoryorder='array',categoryarray=dates,tickfont=dict(size=10),tickmode='array',tickvals=dates if period==10 else dates[::2]+[dates[-1]]),yaxis=dict(tickfont=dict(size=10)))
+                fig.update_layout(separators=',.',title=dict(text=f'Giá trị ròng {period} phiên · tỷ đồng',font=dict(size=12)),height=165,showlegend=False,template='plotly_dark' if dark else 'plotly_white',paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',margin=dict(l=5,r=5,t=30,b=20),xaxis=dict(type='category',categoryorder='array',categoryarray=dates,tickfont=dict(size=10),tickmode='array',tickvals=dates if period==10 else dates[::2]+[dates[-1]]),yaxis=dict(tickfont=dict(size=10)))
                 st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key=f'foreign_session_{key}_{code}')
                 if cum:st.caption('Đường vàng: giá trị ròng tích lũy trong đúng kỳ đang xem (trục phải).')
     except Exception:

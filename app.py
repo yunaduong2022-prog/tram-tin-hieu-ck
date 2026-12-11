@@ -5013,15 +5013,16 @@ def page_stock():
                     _metric["label"]="Giá"
             st.html(SC.chart_header(code, _chart_name(code), _metrics, _brand_tag(), _ohlc_header(code, tf, a["g"]), _ma_row_html(code) if MA_LAYER in layers else ""))
             st.caption("Giá biểu đồ: nghìn đồng/CP · "+str(E.TF_NAME[tf])+" · EOD "+str(_day or latest_date)[:10] if not _is_index else "Chỉ số · điểm")
-            _views_slot,_score_slot=st.columns([2.3,1])
+            st.html("<style>.mvs-side .mvs-item{padding:3px 2px}.mvs-side .mvs-label{min-height:20px}.mvs-side .mvs-bar{height:3px;margin:3px auto}.mvs-side details{margin:2px 0!important;padding:3px 0!important}</style>")
+            _views_slot,_score_slot=st.columns([2.3,1],gap="small")
             with _score_slot:
                 _score_result=_stock_score_panel_below_chart(side=True) or {}
             with _views_slot:
                 st.markdown("**Góc nhìn đa khung thời gian**")
                 _price_ctx=render_views(st,A,{h.split(" ·")[0]:v for h,v,_ in _ma_states},_plan,fresh=_fresh,valuation=_stock_meta,fa=_score_result,show_context=False)
-            from stock_trading_context_v3111 import render_context
-            if _price_ctx:render_context(st,_price_ctx)
-            else:st.caption("Vị trí giá: chưa đủ dữ liệu Ngày cập nhật.")
+                from stock_trading_context_v3111 import render_context
+                if _price_ctx:render_context(st,_price_ctx)
+                else:st.caption("Vị trí giá: chưa đủ dữ liệu Ngày cập nhật.")
     anchor(st,"technical")
     alert_banner(a, tf)
     with st.container():
@@ -5059,12 +5060,19 @@ def page_stock():
     _ma_states = [(h + " · MA", MAV.trend_state(_daily_last, h), "neutral") for h in ("Ngắn hạn", "Trung hạn", "Dài hạn")]
     _upcoming_events_below_chart()
     _events_done=True
+    from stock_reading_v313 import neutral_conclusion, model_html
+    _display_conc=neutral_conclusion(_conc,A)
     with st.expander("Chi tiết đa khung & vùng giá", expanded=False):
-        st.caption("Kết quả kỹ thuật tổng hợp cũ và dự báo ATR độc lập, không phải kế hoạch trading.")
-        st.markdown(SC.mtf_summary(_conc, A, _ma_states), unsafe_allow_html=True)
-        st.markdown(SC.forecast_zones(a, _last.get("Giá đóng cửa"), E.TF_NAME[tf]), unsafe_allow_html=True)
+        st.caption("Thiên hướng chỉ báo · không phải tín hiệu vào lệnh. Vị trí giá ở trên là bối cảnh chính.")
+        st.markdown(SC.mtf_summary(_display_conc, A, _ma_states), unsafe_allow_html=True)
+        st.markdown(SC.forecast_zones(dict(a,fc=None), _last.get("Giá đóng cửa"), E.TF_NAME[tf]), unsafe_allow_html=True)
+        with st.expander("Mô hình ATR · số liệu nghiên cứu", expanded=False):
+            st.caption("Mốc tính toán giả định, không phải giá mua, bán hoặc mục tiêu khuyến nghị; chưa xác nhận vượt kháng cự.")
+            st.markdown(model_html(SC.forecast_zones(a, _last.get("Giá đóng cửa"), E.TF_NAME[tf])), unsafe_allow_html=True)
         st.markdown(SC.overview(a, _bt_stats, WYK.label, MAV.trend_state(_daily_last, "Ngắn hạn"),
                                 _last.get("RSI"), E.TF_NAME[tf]), unsafe_allow_html=True)
+        if _bt_stats and _bt_stats.get("pf") is not None and _bt_stats["pf"]<1:
+            st.caption("Backtest PF dưới 1: tổng lãi gộp thấp hơn tổng lỗ gộp trong mẫu mô phỏng. Thiên hướng kỹ thuật không đồng nghĩa chiến lược có lợi nhuận.")
     with st.expander("Phân tích kỹ thuật chi tiết & Backtest", expanded=(st.session_state.get("rt_focus") or {}).get("id") == "wyckoff-detail"):
         if (st.session_state.get("rt_focus") or {}).get("id") == "wyckoff-detail":
             st.session_state["min302_technical_detail"] = "Wyckoff & vùng giá"
@@ -5074,14 +5082,13 @@ def page_stock():
             _left, _right = st.columns(2)
             with _left:
                 with st.expander("Kết luận đa khung · cấu trúc MA & quy tắc", expanded=False):
-                    st.markdown(mtf_card(_conc, A, code, info["Giá"], d_chg).replace('id="mtf-conclusion"', 'id="mtf-conclusion-full"'), unsafe_allow_html=True)
-                try:
-                    st.markdown(setup_card(A["D"]["g"]), unsafe_allow_html=True)
-                except Exception as _e:        # thẻ phụ không được làm hỏng cả trang
-                    st.caption(f"Không tính được phân loại trạng thái: {_e}")
+                    st.markdown(mtf_card(_display_conc, A, code, info["Giá"], d_chg).replace('Nếu nến đóng ngay lúc này:', 'Thiên hướng khi đánh giá nến:').replace('id="mtf-conclusion"', 'id="mtf-conclusion-full"'), unsafe_allow_html=True)
+                st.caption("Tham chiếu vị trí giá và hai kịch bản ở đầu trang. Không hiển thị thiết lập vào lệnh/2R/3R ở đây.")
             with _right:
                 if a["enough"]:
-                    st.markdown(forecast_card(a, tf, compact=True), unsafe_allow_html=True)
+                    with st.expander("Mô hình ATR & độ nghiêng chỉ báo · nghiên cứu", expanded=False):
+                        st.caption("Mô hình giả định, không phải tín hiệu giao dịch.")
+                        st.markdown(model_html(forecast_card(a, tf, compact=True)), unsafe_allow_html=True)
         elif _detail == "Backtest":
             st.markdown(backtest_card(a, tf, code, include_short, compact=True, stats=_bt_stats), unsafe_allow_html=True)
         elif _detail == "RSI":

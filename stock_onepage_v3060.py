@@ -103,7 +103,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         anchor(st,"research")
         # The single research jump bar is placed above the summary in page_stock.
     else:st.divider()
-    st.caption("MIN TRADING · NGHIÊN CỨU CỔ PHIẾU "+("V3.1.2" if navigation else "V3.1.0" if foundation else "V3.0.6.8"))
+    st.caption("MIN TRADING · NGHIÊN CỨU CỔ PHIẾU "+("V3.1.3" if navigation else "V3.1.0" if foundation else "V3.0.6.8"))
     left,right=st.columns([1,1.2]) if navigation else (st.container(),st.container())
     with left:
         heading('overview','Tổng quan doanh nghiệp')
@@ -200,7 +200,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
             if source_label.startswith('ZIP financials-industry_2020-2026 (Vietcap; lịch sử chỉ số có SSI bổ sung)'):
                 source_label='Vietcap · SSI (lịch sử chỉ số)'
             st.caption('Nguồn: '+source_label+(' · '+b['updated'] if b['updated'] else '')+' · Chưa đối chiếu độc lập.')
-            if detail:st.caption('Số liệu đối chiếu và khác biệt phạm vi: xem chi tiết nguồn.')
+
             with st.expander('Chi tiết nguồn và phương pháp'):
                 if b['source']:st.caption('Nguồn chi tiết: '+b['source'])
                 if b['caution']:st.caption(b['caution'])
@@ -223,7 +223,10 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
             from stock_research_dashboard_v3064 import note_review
             review=note_review(manual.get('thesis',''),quarter_yoy if imported else None)
             if review:flags.insert(0,review)
-            if flags:st.warning('Bài nhận định cần rà soát trước khi sử dụng: '+' '.join(flags))
+            if flags:
+                st.caption('Bài nhận định gốc cần rà soát · '+str(len(flags))+' điểm cần kiểm chứng.')
+                with st.expander('Rà soát nhận định · chi tiết',expanded=False):
+                    for flag in flags:st.write(flag)
             if has_thesis:
                 with st.expander('Đọc bài nhận định MIN Trading · nội dung gốc',expanded=False):
                     render_thesis(st,code,manual,root,asof,quarter_yoy if imported else None,hide_empty=foundation)
