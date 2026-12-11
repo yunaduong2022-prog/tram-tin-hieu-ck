@@ -481,3 +481,5 @@ def render_vip_scores(code, frames_d, screener, fundamentals, asof, *, key, mode
             st.caption('Chưa có tổng điểm theo dữ liệu hiện có trong chế độ này.')
         else:
             st.caption('Tổng điểm được chuẩn hóa theo các thành phần có dữ liệu như trang VIP; không tự coi dữ liệu thiếu là 0.')
+
+    return display

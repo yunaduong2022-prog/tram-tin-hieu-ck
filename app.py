@@ -4627,7 +4627,6 @@ def _dnse_chart_cached(code, tf, api_key, api_secret):
 
 
 def page_stock():
-    st.caption("Thông tin tham khảo, không phải khuyến nghị đầu tư.")
     st.title("📊 Cổ phiếu")
     from stock_workspace_v302 import preserve_state, valuation
     preserve_state(st.session_state)
@@ -4668,6 +4667,11 @@ def page_stock():
     if code in _sess.index and int(_sess.loc[code]) < 60:
         st.warning(f"{code}: chưa đủ 60 phiên; chỉ báo dài hạn và backtest có thể thiếu.")
 
+    from stock_navigation_v311 import render_views, chart_identity, chart_config, presets, anchor, nav, render_layer_controls
+    _events_done = False
+    anchor(st,"chart")
+    if not _is_index: nav(st,[("chart","Biểu đồ"),("research","Nghiên cứu doanh nghiệp")])
+
     def _company_profile_below_chart():
         if _is_index:
             return
@@ -4679,11 +4683,12 @@ def page_stock():
             if st.checkbox("Hiển thị dòng tiền DNSE (nếu đã cấu hình)", key="min302_onepage_dnse_flow"):
                 from dnse_online_private import render as _dnse
                 _dnse(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
+        if not _events_done:
+            _upcoming_events_below_chart()
         try:
-            _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date, events=_upcoming_events_below_chart, foundation=True)
+            _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date, events=lambda: None, foundation=True, navigation=True)
         except (OSError, ValueError, TypeError, KeyError, ImportError) as _err:
             st.warning("Chưa thể hiển thị đầy đủ hồ sơ doanh nghiệp. Biểu đồ và phân tích kỹ thuật vẫn được giữ nguyên.")
-            _upcoming_events_below_chart()
 
     tf = c2.selectbox("Khung thời gian", ["1H", "D", "W", "M"], index=1, format_func=TF_LABEL.get, key="min302_tf")
     # MIN_VIP_SCORE_BRIDGE_CHART_LIVE_20261124
@@ -4696,7 +4701,7 @@ def page_stock():
             _render_events(code, hide_empty=True)
 
     def _stock_score_panel_below_chart(side=False):
-        _render_vip_scores_chart(code, frames["D"], res_df, _wb_meta_maps(WY_KEY)[1], latest_date,
+        return _render_vip_scores_chart(code, frames["D"], res_df, _wb_meta_maps(WY_KEY)[1], latest_date,
                                  key="vip_scores_stock_chart", mode="stock_compact" if not side else "stock_side")
 
     # Chart-only DNSE mode: leave EOD/VCI scanners, VIP, forecasts, Backtest,
@@ -4768,7 +4773,7 @@ def page_stock():
             _figure = make_chart({"g": _g, "enough": False, "ma_values_source": "EOD"}, code, tf, _layers,
                                  None if _mob else _metrics, _mob, _n, _drag,
                                  sub_hdr_right=not _mob)
-            st.plotly_chart(_figure, config=_plot_cfg, **_STRETCH)
+            st.plotly_chart(chart_identity(_figure,code,_chart_name(code),tf,_last.strftime("%d/%m/%Y %H:%M"),mobile=_mob), config=chart_config(_plot_cfg,code,tf), **_STRETCH)
             if not _mob:
                 range_bar_ui(tf, len(_g), ns="dnse_")
                 CH.inject()
@@ -4908,7 +4913,7 @@ def page_stock():
             figure = make_chart({'g': hourly_g, 'enough': False}, code, '1H', hourly_layers,
                                 None if mob else header_metrics, mob, bars, drag,
                                 sub_hdr_right=not mob)
-            st.plotly_chart(figure, config=cfg, **_STRETCH)
+            st.plotly_chart(chart_identity(figure,code,_chart_name(code),"1H",pd.Timestamp(hourly_g["Ngày"].iat[-1]).strftime("%d/%m/%Y %H:%M"),mobile=mob), config=chart_config(cfg,code,"1H"), **_STRETCH)
             if not mob:
                 range_bar_ui('1H', len(hourly_g))
                 CH.inject()
@@ -4927,8 +4932,13 @@ def page_stock():
     include_short = c3.toggle("Mô phỏng cả lệnh Bán (short)", value=False, key="min302_short",
                               help="Thị trường VN không bán khống được, mặc định chỉ tính lệnh Mua.")
     summary_slot = st.container()
-    reset_stock_layers("min302_layers_eod", STOCK_EOD_LAYER_DEFAULT)
-    layers = pick_layers(default=STOCK_EOD_LAYER_DEFAULT, key="min302_layers_eod")
+    _presets = presets(LAYER_OPTS)
+    _preset_cols=st.columns(3)
+    for _col,(_label,_values) in zip(_preset_cols,_presets.items()):
+        _col.button(_label,key="stock311_preset_"+_label,on_click=_restore_stock_layers,args=("min302_layers_eod",tuple(_values)),use_container_width=True)
+    with st.expander("Tùy chỉnh chỉ báo",expanded=False):
+        reset_stock_layers("min302_layers_eod", STOCK_EOD_LAYER_DEFAULT)
+        layers = render_layer_controls(st,LAYER_OPTS,"min302_layers_eod",STOCK_EOD_LAYER_DEFAULT)
 
     # Allow the full EOD inventory in charts. The trading screener stays
     # conservative: no stale ticker is promoted into active signals.
@@ -4962,7 +4972,7 @@ def page_stock():
             st.markdown(metrics_html(metric, code, _chart_name(code)), unsafe_allow_html=True)
         fig = make_chart({"g": g, "enough": False}, code, tf, safe_layers,
                          None if mobile else metric, mobile=mobile, bars=min(len(g), BARS_SHOWN[tf]))
-        st.plotly_chart(fig, config=mobile_chart_opts("Cuộn trang")[1] if mobile else desktop_chart_opts(), **_STRETCH)
+        st.plotly_chart(chart_identity(fig,code,_chart_name(code),tf,latest_symbol_date.strftime("%d/%m/%Y"),mobile=mobile), config=chart_config(mobile_chart_opts("Cuộn trang")[1] if mobile else desktop_chart_opts(),code,tf), **_STRETCH)
         _stock_score_panel_below_chart()
         _company_profile_below_chart()
         return
@@ -4978,19 +4988,34 @@ def page_stock():
     chart_metrics = _chart_metrics(code, info, _stock_meta if not _is_index else None)
 
     import stock_compact_v3021 as SC
-    from stock_foundation_v310 import summary
+    from stock_foundation_v310 import fmt_vn
     _conc = E.mtf_conclusion(A)
+    _daily_last = A["D"]["g"].iloc[-1] if not A["D"]["g"].empty else {}
+    _ma_states = [(h + " · MA", MAV.trend_state(_daily_last, h), "neutral") for h in ("Ngắn hạn", "Trung hạn", "Dài hạn")]
+    try:
+        _plan=SU.plan(A["D"]["g"])
+    except (ValueError,TypeError,KeyError,IndexError,ArithmeticError):
+        _plan=None
+    _fresh=not _MARKET_EOD_STALE and bool(_day) and str(_daily_last.get("Ngày", ""))[:10]==_day
+    # The index uses its real daily bar, but does not receive a stock investment grade.
+    if _is_index: _fresh=not _MARKET_EOD_STALE and str(_daily_last.get("Ngày", ""))[:10]==str(latest_date)[:10]
     with summary_slot:
         with st.container(border=True):
-            _identity, _signal, _score = st.columns([1.2,1.1,1])
-            with _identity:
-                st.html(SC.chart_header(code, _chart_name(code), chart_metrics, _brand_tag(), _ohlc_header(code, tf, a["g"]), _ma_row_html(code) if MA_LAYER in layers else ""))
-                if _day: st.caption("Dữ liệu EOD · "+_day)
-            with _signal: summary(st,_conc,a,A,E.TF_NAME[tf])
-            with _score: _stock_score_panel_below_chart(side=True)
+            _metrics=[dict(x) for x in chart_metrics]
+            for _metric in _metrics:
+                if _metric.get("label")=="Giá":
+                    _metric["value"]=fmt_vn(info["Giá"],2)
+                    _metric["label"]="Giá"
+            st.html(SC.chart_header(code, _chart_name(code), _metrics, _brand_tag(), _ohlc_header(code, tf, a["g"]), _ma_row_html(code) if MA_LAYER in layers else ""))
+            st.caption("Giá biểu đồ: nghìn đồng/CP · "+str(E.TF_NAME[tf])+" · EOD "+str(_day or latest_date)[:10] if not _is_index else "Chỉ số · điểm")
+            _views_slot,_score_slot=st.columns([2.3,1])
+            with _score_slot:
+                _score_result=_stock_score_panel_below_chart(side=True) or {}
+            with _views_slot:
+                st.markdown("**Góc nhìn đa khung thời gian**")
+                render_views(st,A,{h.split(" ·")[0]:v for h,v,_ in _ma_states},_plan,fresh=_fresh,valuation=_stock_meta,fa=_score_result)
     alert_banner(a, tf)
-    col_main, col_side = st.columns([2.2, 1])
-    with col_main:
+    with st.container():
         if not a["enough"]:
             st.warning(f"Khung {E.TF_NAME[tf]} chỉ có {a['n']} nến (< {E.MIN_BARS}): chưa đủ để tính điểm, dự báo "
                        "và backtest. Hãy chọn khung nhỏ hơn hoặc tải dữ liệu lịch sử dài hơn.")
@@ -5008,7 +5033,8 @@ def page_stock():
         if not _mob:
             _bars = range_bars(tf, len(a["g"]))
         _fig = make_chart(a, code, tf, layers, None, _mob, _bars, _drag, sub_hdr_right=not _mob)
-        st.plotly_chart(SC.responsive_figure(_fig, _brand_tag()), config=_cfg, **_STRETCH)
+        _fig=chart_identity(SC.responsive_figure(_fig, _brand_tag()),code,_chart_name(code),tf,pd.Timestamp(a["g"]["Ngày"].iat[-1]).strftime("%d/%m/%Y"),mobile=_mob)
+        st.plotly_chart(_fig, config=chart_config(_cfg,code,tf), **_STRETCH)
         if not _mob:
             st.caption("Lăn chuột để thu/phóng vùng thời gian; kéo ngang để di chuyển. Chọn khoảng dài hơn để tải thêm nến.")
         if not _mob:
@@ -5022,10 +5048,12 @@ def page_stock():
     _daily_last = A["D"]["g"].iloc[-1] if not A["D"]["g"].empty else {}
     st.markdown(SC.CSS, unsafe_allow_html=True)
     _ma_states = [(h + " · MA", MAV.trend_state(_daily_last, h), "neutral") for h in ("Ngắn hạn", "Trung hạn", "Dài hạn")]
-    with col_side:
-        with st.expander("Chi tiết đa khung & vùng giá", expanded=False):
-            st.markdown(SC.mtf_summary(_conc, A, _ma_states), unsafe_allow_html=True)
-            st.markdown(SC.forecast_zones(a, _last.get("Giá đóng cửa"), E.TF_NAME[tf]), unsafe_allow_html=True)
+    _upcoming_events_below_chart()
+    _events_done=True
+    with st.expander("Chi tiết đa khung & vùng giá", expanded=False):
+        st.caption("Kết quả kỹ thuật tổng hợp cũ và dự báo ATR độc lập, không phải kế hoạch trading.")
+        st.markdown(SC.mtf_summary(_conc, A, _ma_states), unsafe_allow_html=True)
+        st.markdown(SC.forecast_zones(a, _last.get("Giá đóng cửa"), E.TF_NAME[tf]), unsafe_allow_html=True)
         st.markdown(SC.overview(a, _bt_stats, WYK.label, MAV.trend_state(_daily_last, "Ngắn hạn"),
                                 _last.get("RSI"), E.TF_NAME[tf]), unsafe_allow_html=True)
     with st.expander("Phân tích kỹ thuật chi tiết & Backtest", expanded=(st.session_state.get("rt_focus") or {}).get("id") == "wyckoff-detail"):
