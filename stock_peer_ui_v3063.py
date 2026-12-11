@@ -64,7 +64,7 @@ def render_tables(st,results,weights,labels,code,name,universe,records):
         if len(compatible)<2:st.caption('Phân ngành chưa đủ hai mã đối chiếu; chọn Toàn ngành để xem rổ rộng hơn.')
     a,b=records(results,weights,labels,code)
     if not a:return
-    from stock_reading_v314 import rank_rows
+    from stock_reading_v314 import rank_rows,rank_labels
     a=rank_rows(a);b=rank_rows(b)
     from stock_research_quality_v3068 import peer_benchmarks,fmt_ratio,multiple
     refs=peer_benchmarks(a)
@@ -75,7 +75,7 @@ def render_tables(st,results,weights,labels,code,name,universe,records):
             current=multiple(own.get(label,own.get(label+' (lần)')))
             with col:
                 st.markdown(f'**{label}: {fmt_ratio(current)} · Trung vị {fmt_ratio(ref)}**')
-                st.caption(f'{count} mã có hệ số dương (gồm mã đang xem). '+(f'Chênh lệch {(current/ref-1)*100:+.2f}%.' if current is not None else 'Chưa có hệ số hiện tại.'))
+                st.caption(f'{count} mã có hệ số dương (gồm mã đang xem). '+(('Chênh lệch '+format((current/ref-1)*100,'+.2f').replace('.',',')+'%.') if current is not None else 'Chưa có hệ số hiện tại.'))
     if name=='bds_fa' and len(a)>=2:
         from stock_reading_v313 import peer_readout
         insight=peer_readout(own,median_row(a,['ROE (%)','Nợ vay/VCSH (lần)','Tăng trưởng LNST (%)']))
@@ -86,7 +86,10 @@ def render_tables(st,results,weights,labels,code,name,universe,records):
         cols=['HẠNG']+[c for c in cols if c!='HẠNG']
         table=rows+([median_row(rows,cols)] if len(rows)>=2 else [])
         df=pd.DataFrame(table).reindex(columns=cols)
-        df['HẠNG']=pd.array(df['HẠNG'],dtype='Int64')
+        df['HẠNG']=rank_labels(df['HẠNG'])
+        # Keep every metric numeric, including missing values, for numerical sorting.
+        for c in cols:
+            if c not in ('HẠNG','Mã'):df[c]=pd.to_numeric(df[c],errors='coerce')
         def style(row):
             symbol=row['Mã'];styles=[]
             for c in cols:
@@ -98,8 +101,8 @@ def render_tables(st,results,weights,labels,code,name,universe,records):
                         pkey,w=mapping[c];css+=score_color(points[symbol].get(pkey),w)
                 styles.append(css)
             return styles
-        sty=df.style.apply(style,axis=1).format(precision=2,na_rep='—',decimal=',',thousands='.').format({'HẠNG':lambda v: str(int(v)) if pd.notna(v) else '—'})
-        st.dataframe(sty,hide_index=True,use_container_width=True,column_config={'HẠNG':st.column_config.NumberColumn('HẠNG',format='%d',pinned=True,width='small'),'Mã':st.column_config.TextColumn('Mã',pinned=True)},key='peer_'+code+'_'+view)
+        sty=df.style.apply(style,axis=1).format(precision=2,na_rep='—',decimal=',',thousands='.')
+        st.dataframe(sty,hide_index=True,use_container_width=True,column_config={'HẠNG':st.column_config.TextColumn('HẠNG',pinned=True,width='small'),'Mã':st.column_config.TextColumn('Mã',pinned=True)},key='peer_'+code+'_'+view)
     main=compact_columns(a,name);show(a,main,'values','compact')
     st.caption('HẠNG theo điểm FA giảm dần trong phạm vi đang xem; đồng điểm cùng hạng, thiếu điểm không xếp hạng. Không phải xếp hạng cơ hội mua.')
     st.caption('Trung vị theo từng chỉ tiêu. Màu xanh/đỏ: điểm tiêu chí ≥80%/≤30% mức tối đa. Nhấn tiêu đề cột để sắp xếp.')

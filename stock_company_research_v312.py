@@ -44,7 +44,7 @@ def render_ytd(st,rows,asof,quarter_yoy):
     from stock_profile_ui_v3062 import facts_html
     data=comparable_ytd(rows,asof)
     if not data:return
-    st.html(facts_html([(f"{r['label']} · {r['quarter']*3}T/{r['year']}",fmt_vn(r['current']/1e9,2)+' tỷ'+(' · '+fmt_vn(r['yoy'],2,True)+'% YoY' if r['yoy'] is not None else '')) for r in data if r['key']!='profit_vnd'])) if any(r['key']!='profit_vnd' for r in data) else None
+    st.html(facts_html([(f"{r['label']} · {r['quarter']*3}T/{r['year']}",fmt_vn(r['current']/1e9,2)+' tỷ',r['yoy']) for r in data if r['key']!='profit_vnd'])) if any(r['key']!='profit_vnd' for r in data) else None
     text=earnings_comment(data,quarter_yoy)
     if text:st.markdown(text)
     st.caption('Vietcap · cộng các quý riêng cùng kỳ; chưa đối chiếu BCTC gốc. YoY chỉ tính khi mẫu số dương.')
@@ -60,6 +60,7 @@ def idc_profile(official):
 
 def render_profile(st,code,official):
     from stock_profile_ui_v3062 import facts_html
+    from stock_reading_v314 import mix_html
     p=idc_profile(official) if code=='IDC' else None
     if not p:
         # Exact, dated source text already present in the official profile registry.
@@ -68,20 +69,14 @@ def render_profile(st,code,official):
         rule=rules.get(code)
         if not rule or official.get('source')!=rule[0] or official.get('published')!=rule[1] or rule[2] not in official.get('text',''):return False
         st.markdown(official['text'])
-        import plotly.graph_objects as go
-        fig=go.Figure(go.Pie(labels=[rule[4],'Doanh thu còn lại'],values=[rule[3],100-rule[3]],hole=.68,marker_colors=['#299e85','#7396c2'],textinfo='percent',sort=False))
-        fig.update_layout(height=175,margin=dict(l=4,r=4,t=4,b=4),legend=dict(orientation='h',y=-.05))
         st.markdown('**Cơ cấu doanh thu · 9T/2026**')
-        st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key='min312_mix_'+code)
+        st.html(mix_html(rule[4],rule[3]))
         st.caption('Phần còn lại tính theo 100% trừ tỷ trọng đã công bố; không nội suy từng mảng.')
         return True
     st.markdown('Phát triển và cho thuê hạ tầng khu công nghiệp, kết hợp điện, nước, dịch vụ và BOT.')
     st.html(facts_html([('Danh mục KCN','14'),('Tổng diện tích','> 4.500 ha'),('Quỹ đất mới dự kiến 2027–2030','~ 1.400 ha')]))
-    import plotly.graph_objects as go
-    fig=go.Figure(go.Pie(labels=['Điện, nước, dịch vụ và BOT','Doanh thu còn lại'],values=[63,37],hole=.68,marker_colors=['#299e85','#7396c2'],textinfo='percent',sort=False))
-    fig.update_layout(height=175,margin=dict(l=4,r=4,t=4,b=4),legend=dict(orientation='h',y=-.05),separators=',.')
     st.markdown('**Cơ cấu doanh thu thuần · 9T/2026 (xấp xỉ)**')
-    st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key='min312_mix_'+code)
+    st.html(mix_html('Điện, nước, dịch vụ và BOT',p['services']))
     st.caption('37% là phần còn lại tính theo 100% trừ nhóm 63%; chưa phân tách từng mảng. Kế hoạch quỹ đất không phải diện tích đã khai thác.')
     return True
 
@@ -162,11 +157,13 @@ def render_research_facts(st,code,root,asof,groups,rows,quarter_yoy):
         profit=next((x for x in ytd if x['key']=='parent_profit_vnd'),None)
         detail=comment
         if profit:detail+=' LNST mẹ lũy kế '+fmt_vn(profit['current']/1e9)+' tỷ so với '+fmt_vn(profit['prior']/1e9)+' tỷ cùng kỳ.'
-        watch.append(('Xu hướng lợi nhuận',detail,'Vietcap · quý riêng, chưa đối chiếu BCTC gốc'))
+        watch.append(('Xu hướng lợi nhuận',detail,'Vietcap · quý riêng, chưa đối chiếu BCTC gốc','negative' if number(quarter_yoy.get('parent_profit_vnd'))<0 or (profit and profit['yoy'] is not None and profit['yoy']<0) else 'context'))
     q=quality(code,root)
     from stock_foundation_v310 import cashflow_warning
     text=cashflow_warning(q) or cashflow_comment(q)
-    if text:watch.append(('Chuyển hóa lợi nhuận thành tiền',text,'Bảng FA · '+q['period']))
+    if text:
+        c,profit=number(q.get('cfo')),number(q.get('profit'))
+        watch.append(('Chuyển hóa lợi nhuận thành tiền',text,'Bảng FA · '+q['period'],'negative' if c<0<profit else 'watch' if c<profit else 'context'))
     key=sector_key(code,groups)
     if key in SECTORS:
         watch.append(('Bối cảnh ngành & chi phí vốn',SECTORS[key][0]+' '+SECTORS[key][1],'Khung phân tích định tính'))

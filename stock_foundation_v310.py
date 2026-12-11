@@ -63,11 +63,11 @@ def render_annual_cfo(st,row,quality,code):
     # Annual observations and trailing period are labelled separately; no 2026 FY inference.
     if quality and number(quality.get('cfo')) is not None:
         rows.append(('TTM · '+str(quality['period']),quality['cfo']))
-    fig=go.Figure(go.Bar(x=[k for k,v in rows],y=[v for k,v in rows],text=[fmt_vn(v,1) for k,v in rows],textposition='outside',cliponaxis=False,marker_color=['#299e85' if v>=0 else '#e36376' for k,v in rows],hovertemplate='%{x}: %{text} tỷ đồng<extra></extra>'))
+    fig=go.Figure(go.Bar(x=[k for k,v in rows],y=[v for k,v in rows],text=[fmt_vn(v,1) for k,v in rows],textposition='outside',cliponaxis=False,marker_color=['#e36376' if v<0 else '#d7b675' if k.startswith('TTM ·') else '#299e85' for k,v in rows],marker_pattern_shape=['/' if k.startswith('TTM ·') else '' for k,v in rows],hovertemplate='%{x}: %{text} tỷ đồng<extra></extra>'))
     fig.update_layout(height=255,margin=dict(l=5,r=5,t=32,b=22),showlegend=False,separators=',.',xaxis=dict(type='category'),yaxis=dict(title='Tỷ đồng',range=[min(0,min(v for _,v in rows))-max(1,max(abs(v) for _,v in rows))*.18,max(0,max(v for _,v in rows))+max(1,max(abs(v) for _,v in rows))*.18]))
     st.markdown('**Dòng tiền kinh doanh theo năm**')
     st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key='min310_cfo_'+code)
-    st.caption('Nguồn: '+str(row['Nguồn CFO 2023–2025'])+' · TTM không phải cả năm; chưa đối chiếu BCTC gốc.')
+    st.caption('Nguồn: '+str(row['Nguồn CFO 2023–2025'])+' · Cột gạch chéo: TTM (4 quý gần nhất), không phải cả năm; đỏ: CFO âm. Chưa đối chiếu BCTC gốc.')
 
 
 def cashflow_warning(q):
