@@ -32,7 +32,7 @@
 
 ## Rủi ro cần lưu ý – Giữ góc nhìn khách quan
 
-• Tuy nhiên, anh chị đầu tư KSB cần để ý 2 điểm nghẽn để không bị bất ngờ:"
+• Tuy nhiên, anh chị đầu tư KSB cần để ý 2 điểm nghẽn để không bị bất ngờ:
 	
 	1. Pháp lý mỏ: Tiến độ xin cấp phép khai thác xuống sâu tại mỏ Tân Mỹ, Tam Lập 3 và gia hạn mỏ Phước Vĩnh sẽ quyết định dư địa tăng trưởng.
   
