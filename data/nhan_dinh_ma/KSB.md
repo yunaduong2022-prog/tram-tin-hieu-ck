@@ -42,3 +42,33 @@ Biểu đồ bạn cung cấp sử dụng hệ thống chỉ báo Ichimoku Kinko
 • Các đường trung bình động (Tenkan-sen & Kijun-sen). Đường Tenkan (màu xanh dương, quanh mốc 12.61) đang nằm dưới đường Kijun (màu cam/vàng, quanh mốc 17.55) và cả hai đều dốc xuống. Đây là tín hiệu cho thấy động lượng giảm giá vẫn duy trì trong ngắn và trung hạn.
 
 • Thanh khoản. Khối lượng giao dịch trong những tuần gần đây duy trì ở mức thấp (trung bình khoảng 2,8 – 3 triệu cổ phiếu/tuần, tương đương 300.000 – 700.000 cổ phiếu/phiên). Thanh khoản cạn kiệt ở vùng giá thấp cho thấy lực bán tháo đã suy yếu, nhưng dòng tiền lớn vẫn đứng ngoài quan sát
+
+## Trong nhóm ba doanh nghiệp đá xây dựng lớn nhất phía Nam, VLB vượt trội hoàn toàn về quy mô trữ lượng, DHA dẫn đầu về biên lợi nhuận gộp và sức khỏe tài chính lành mạnh, còn KSB có mức định giá P/B rẻ nhất nhưng chịu áp lực nợ vay và pha loãng lớn.
+
+
+Phân tích chi tiết từng khía cạnh
+
+
+A. Trữ lượng và Năng lực cung ứng
+
+• VLB là "vua trữ lượng" tại Đồng Nai. Doanh nghiệp nắm giữ khoảng 84,4 triệu m³ đá, riêng cụm mỏ Tân Cang đã cung cấp hơn 1,6 triệu m³ đá cho Sân bay Long Thành trong năm 2026. Ngoài ra, VLB còn hưởng lợi từ đợt tăng giá bán 8–10%, giúp doanh thu quý 3 tăng gần 35%.
+
+• KSB mở rộng công suất nhờ mỏ mới và M&A. Bên cạnh mỏ Tam Lập 3 và mỏ Tân Mỹ nằm ngay tuyến Vành đai 4, KSB còn sở hữu cổ phần lớn tại chính VLB, giúp mang về hơn 20,5 tỷ đồng lợi nhuận từ công ty liên kết trong quý 3/2026. Tuy nhiên, điểm nghẽn của KSB là tiến độ gia hạn mỏ Phước Vĩnh và xin khai thác xuống sâu tại các mỏ hiện hữu.
+
+• DHA ổn định nhưng hạn chế dư địa mở rộng. DHA có lợi thế tại mỏ Tân Cang 3 và mỏ mới Tây Kà Rôm 1 (Khánh Hòa), nhưng tổng trữ lượng bằng khoảng 1/3 so với VLB và cũng cần theo dõi tiến độ gia hạn mỏ Thạnh Phú 2.
+
+B. Biên lợi nhuận và Chất lượng lợi nhuận
+
+• DHA dẫn đầu về biên lợi nhuận gộp (40,0%). Nhờ tập trung khai thác các dòng đá thành phẩm giá trị cao (đá 1x2, đá Dmax 25) và quản trị chi phí tốt, DHA luôn giữ được biên gộp cao nhất nhóm.
+
+• VLB bứt phá mạnh mẽ (34,6%). Biên gộp của VLB tăng vọt từ 25,1% lên 34,6% trong quý 3/2026 nhờ cả sản lượng và giá bán cùng tăng. Lưu ý rằng lợi nhuận ròng 9 tháng của VLB (566 tỷ đồng) và DHA (quý 3 đạt 80 tỷ) đều có sự đóng góp từ các khoản hoàn nhập tiền cấp quyền khai thác khoáng sản nộp thừa.
+
+• KSB chịu bào mòn bởi chi phí tài chính. Dù biên gộp mảng đá của KSB vẫn tốt (35,6% trên toàn doanh nghiệp), nhưng việc gánh khoản chi phí lãi vay lên tới 43 tỷ đồng mỗi quý để nuôi các dự án khu công nghiệp (Hoa Lư, Đất Cuốc) đã làm giảm đáng kể lợi nhuận ròng.
+
+C. Định giá và Khẩu vị đầu tư
+
+• VLB (An toàn & Cổ tức cao): Phù hợp với nhà đầu tư ưa thích dòng tiền thật. Doanh nghiệp không nợ vay, có hơn 800 tỷ tiền gửi ngân hàng (chiếm ~36% vốn hóa) và duy trì cổ tức tiền mặt rất cao. P/E cốt lõi chỉ quanh mức 5,9 lần.
+
+• DHA (Hiệu quả & Cô đặc): Phù hợp với chiến lược nắm giữ giá trị trên sàn HOSE với P/E quanh 5,9 lần, tài chính lành mạnh và cũng đang nắm giữ 8,3% cổ phần của VLB.
+
+• KSB (Rẻ về tài sản & Kỳ vọng phục hồi): Giao dịch ở vùng đáy lịch sử với P/B chỉ khoảng 0,46 lần. Cổ phiếu này phù hợp với nhà đầu tư chấp nhận rủi ro cao hơn để kỳ vọng vào câu chuyện tháo gỡ pháp lý mỏ đá và thu hồi vốn từ mảng khu công nghiệp trong năm 2027.
