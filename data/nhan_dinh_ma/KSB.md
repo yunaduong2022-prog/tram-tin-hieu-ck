@@ -1,4 +1,13 @@
-# Nhắc đến đầu tư công phía Nam năm 2027, không thể bỏ qua câu chuyện thiếu hụt vật liệu xây dựng. Hôm nay mình sẽ bóc tách nhanh KSB – doanh nghiệp đang nắm giữ những mỏ đá vị trí đắc địa nhất phục vụ Sân bay Long Thành và loạt cao tốc trọng điểm."
+# Nhắc đến đầu tư công phía Nam năm 2027, không thể bỏ qua câu chuyện thiếu hụt vật liệu xây dựng. Hôm nay mình sẽ bóc tách nhanh KSB – doanh nghiệp đang nắm giữ những mỏ đá vị trí đắc địa nhất phục vụ Sân bay Long Thành và loạt cao tốc trọng điểm.
+
+## Công ty Cổ phần Khoáng sản và Xây dựng Bình Dương (mã: KSB) hiện là một trong những đơn vị cung cấp đá xây dựng chủ lực cho đại dự án Sân bay Quốc tế Long Thành và chuỗi hạ tầng đầu tư công trọng điểm phía Nam. Doanh nghiệp sở hữu vị trí các mỏ đá chiến lược tại Bình Dương và Đồng Nai, giúp tối ưu chi phí vận chuyển và hưởng lợi trực tiếp từ nhu cầu vật liệu tăng cao trong giai đoạn 2026–2027.
+
+## Lợi thế mỏ đá và năng lực cung ứng hạ tầng
+
+Đặc thù ngành đá xây dựng có chi phí vận chuyển chiếm tỷ trọng lớn, nên vị trí mỏ gần công trình là yếu tố quyết định khả năng trúng thầu.
+• Cụm mỏ trực tiếp vận hành. KSB đang khai thác các mỏ lớn gồm Tân Mỹ, Tam Lập 3 và Thiện Tân 7. Đặc biệt, mỏ Tam Lập 3 (công suất 1,5 triệu m³/năm) đã vận hành ổn định, còn mỏ Tân Mỹ nằm ngay trên trục tuyến đường Vành đai 4.
+• Hưởng lợi gián tiếp qua M&A. KSB nắm giữ cổ phần tại CTCP Xây dựng và Sản xuất Vật liệu xây dựng Biên Hòa (VLB). VLB sở hữu cụm mỏ Tân Cang với trữ lượng trên 84 triệu m³ và được phân khai hơn 1,6 triệu m³ đá phục vụ riêng cho Sân bay Long Thành trong năm 2026.
+• Danh mục dự án tiêu thụ. Ngoài Sân bay Long Thành, nguồn đá của KSB cung ứng trực tiếp cho cao tốc Bắc – Nam phía Đông, cao tốc Biên Hòa – Vũng Tàu, Vành đai 3, Vành đai 4 TP.HCM và cao tốc TP.HCM – Thủ Dầu Một – Chơn Thành.
 
 ## Trọng tâm câu chuyện 2027
 • Sức cầu kéo dài sang năm 2027:
