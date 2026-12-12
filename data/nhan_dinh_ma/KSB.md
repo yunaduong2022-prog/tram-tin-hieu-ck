@@ -21,3 +21,15 @@
 	2. Áp lực vốn: Doanh nghiệp đang dồn hơn 1.000 tỷ để mở rộng mỏ và khu công nghiệp, khiến chi phí lãi vay ở mức cao, làm giá cổ phiếu thời gian qua chạy chậm hơn các mã thuần đá như VLB hay DHA.
 
 ## KSB là câu chuyện kỳ vọng vào sự bùng nổ sản lượng đá giai đoạn cao điểm 2027 và kỳ vọng tháo gỡ nút thắt pháp lý mỏ.
+
+## Biểu đồ khung tuần (1W) của cổ phiếu KSB cho thấy xu hướng giảm giá trung và dài hạn vẫn đang chiếm ưu thế, nhưng giá đang tiệm cận vùng hỗ trợ lịch sử quanh mốc 10.000 – 11.600 đồng. Dù câu chuyện cơ bản về đầu tư công năm 2027 rất tích cực, đồ thị kỹ thuật hiện tại phản ánh trạng thái cần thời gian tích lũy tạo đáy trước khi bước vào nhịp tăng mới.
+
+1. Phân tích cấu trúc kỹ thuật trên biểu đồ tuần
+
+Biểu đồ bạn cung cấp sử dụng hệ thống chỉ báo Ichimoku Kinko Hyo trên khung thời gian tuần (1W) của TradingView.
+
+• Vị trí giá và Mây Ichimoku. Thị giá KSB đang giao dịch quanh vùng 11.600 đồng, nằm hoàn toàn bên dưới đám mây Kumo đỏ dày. Điều này xác nhận xu hướng giảm (downtrend) dài hạn chưa kết thúc và áp lực cung treo lơ lửng phía trên rất lớn.
+
+• Các đường trung bình động (Tenkan-sen & Kijun-sen). Đường Tenkan (màu xanh dương, quanh mốc 12.61) đang nằm dưới đường Kijun (màu cam/vàng, quanh mốc 17.55) và cả hai đều dốc xuống. Đây là tín hiệu cho thấy động lượng giảm giá vẫn duy trì trong ngắn và trung hạn.
+
+• Thanh khoản. Khối lượng giao dịch trong những tuần gần đây duy trì ở mức thấp (trung bình khoảng 2,8 – 3 triệu cổ phiếu/tuần, tương đương 300.000 – 700.000 cổ phiếu/phiên). Thanh khoản cạn kiệt ở vùng giá thấp cho thấy lực bán tháo đã suy yếu, nhưng dòng tiền lớn vẫn đứng ngoài quan sát
