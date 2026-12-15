@@ -5401,20 +5401,19 @@ def _route_inner():
     if main == "Thị trường" and sub == "Nhóm ngành":
         _live = data_mode == MODE_LIVE          # giá trực tiếp: đổi khoá cache theo phút để số liệu nhóm luôn mới
         return NNH.render(raw, mkt, WL.GROUPS, DATA_KEY + (pd.Timestamp.now().strftime("|%H%M") if _live else ""), live=_live, asof=f"{latest_date:%d/%m/%Y}")
-    if main == "Ngành" and sub == "Dòng dẫn sóng":
-        return DDS.render(raw, mkt, WL.GROUPS, DATA_KEY, name_of=_chart_name, on_open=_cap_open, openable=set(res_df["Mã"]))
-    if main == "Ngành" and sub == "Tổng quan ngành":
-        import inspect  # sector_dashboard.py bản cũ chỉ nhận (raw): không truyền thêm số liệu để khỏi báo TypeError
-        if len(inspect.signature(SD.render).parameters) >= 3:
-            return SD.render(raw, *_wb_meta_maps(WY_KEY))
-        return SD.render(raw)
-    if main == "Ngành" and sub == "Cảnh báo luân chuyển dòng tiền":
-        header()
-        return SRT.render(raw, mkt, WL.GROUPS, mkt_src)
-    if main == "Ngành" and sub == "Vị thế cổ phiếu ngành":
-        return page_sector_ranking("profit")
-    if main == "Ngành" and sub == "Xếp hạng cổ phiếu":
-        return page_sector_ranking("rank")
+    if main == "Ngành":
+        import min_sector_ui_v3160 as MSI
+        caps, funds = _wb_meta_maps(WY_KEY)
+        def _sector_legacy(mode, sector=None):
+            if mode == "rotation":
+                DDS.render(raw, mkt, WL.GROUPS, DATA_KEY, name_of=_chart_name, on_open=_cap_open, openable=set(res_df["Mã"]))
+                return SRT.render(raw, mkt, WL.GROUPS, mkt_src)
+            if sector in WL.GROUPS:
+                st.session_state["sr_sector"] = sector
+                return page_sector_ranking(mode)
+            st.info("Nhóm con mới: sử dụng bảng đồng bộ phía trên; bảng cũ chỉ hỗ trợ rổ ngành gốc.")
+        return MSI.render(sub, raw, mkt, mkt_src, WL.GROUPS, WY_KEY, latest_date, caps, funds, res_df,
+                          _cap_open, lambda selected: FAF.enrich(selected, frames["D"], funds, latest_date, WY_KEY, st, VP), _sector_legacy)
     if main == "Bộ lọc & Backtest" and sub == "Trading T+2":
         return T2S.render(frames["D"], latest_date, WL.GROUPS, context_loader=lambda code: __import__("min_three_tab_context").build_context(code, frames["D"], _wb_table(), res_df, VV.index_daily(raw), latest_date, WL.GROUPS))  # MIN_3TAB_CONTEXT_V1
     if main == "Bộ lọc & Backtest" and sub == "Bản đồ trạng thái cổ phiếu":

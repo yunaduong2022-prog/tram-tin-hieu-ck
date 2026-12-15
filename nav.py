@@ -2,13 +2,14 @@
 import streamlit as st
 import streamlit.components.v1 as components
 from stock_menu_v315 import normalize_sub, display_sub
+from min_sector_v3160 import normalize_sub as normalize_sector_sub
 
 # Menu chính -> danh sách tab phụ (rỗng = không có sub-menu)
 MENU = {
     "Vĩ mô": [],
     "Thị trường": ["Tổng quan", "Góc nhìn thị trường", "Nhận định VNINDEX", "Nhóm vốn hóa", "Dòng tiền khối ngoại", "Dòng tiền tự doanh", "Thanh khoản & độ rộng",
                    "Nhóm ngành", "Kết quả kinh doanh"],
-    "Ngành": ["Tổng quan ngành", "Dòng dẫn sóng", "Cảnh báo luân chuyển dòng tiền", "Vị thế cổ phiếu ngành", "Xếp hạng cổ phiếu", "Tác động ngành", "Định giá ngành"],
+    "Ngành": ["Tổng quan ngành", "Dòng tiền & Luân chuyển", "Sức mạnh cổ phiếu", "Triển vọng ngành", "Tài chính & Định giá"],
     "Cổ phiếu": ["Biểu đồ", "Thống kê giao dịch", "Dòng tiền", "Tin tức"],
     "Bộ lọc & Backtest": ["Mua ngay", "Chờ mua", "Tăng mạnh", "Lọc tất cả CP", "Bộ lọc Realtime", "Giảm mạnh", "Cạn cung", "Đang phục hồi",
                           "Watchlist", "Cổ phiếu của tôi", "Khuyến nghị khách hàng", "Danh sách cảnh báo",
@@ -106,6 +107,8 @@ def _reset_sub():
     remembered = ss.get("_nav275_last_pages", {}).get(main)
     if main == "Cổ phiếu":
         remembered = normalize_sub(remembered, ss)
+    if main == "Ngành":
+        remembered = normalize_sector_sub(remembered)
     if main == "Bộ lọc & Backtest":
         ss["nav_filter_group"] = FILTER_DEFAULT
         ss["nav_sub"] = FILTER_GROUPS[FILTER_DEFAULT][0]
@@ -178,6 +181,10 @@ def render_nav():
                         group = FILTER_DEFAULT
                     subs = FILTER_GROUPS[group]
             with sub_parent.container(key="nav-sub"):
+                if main == "Ngành":
+                    current = st.session_state.get("nav_sub")
+                    normalized = normalize_sector_sub(current)
+                    if normalized != current: st.session_state["nav_sub"] = normalized
                 if main == "Cổ phiếu":
                     current = st.session_state.get("nav_sub")
                     normalized = normalize_sub(current, st.session_state)

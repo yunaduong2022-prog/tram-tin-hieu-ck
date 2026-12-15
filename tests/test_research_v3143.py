@@ -11,7 +11,7 @@ class StockNavigation(unittest.TestCase):
         menu=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='MENU' for t in n.targets))
         self.assertEqual(menu['Cổ phiếu'],['Biểu đồ','Thống kê giao dịch','Dòng tiền','Tin tức'])
         self.assertIn('Dòng tiền khối ngoại',menu['Thị trường'])
-        self.assertIn('Định giá ngành',menu['Ngành'])
+        self.assertEqual(menu['Ngành'],['Tổng quan ngành','Dòng tiền & Luân chuyển','Sức mạnh cổ phiếu','Triển vọng ngành','Tài chính & Định giá'])
     def test_chart_research_routes_retained(self):
         a=src('app.py'); o=src('stock_onepage_v3060.py')
         for token in ('return page_stock()', 'from stock_onepage_v3060 import render as _render_company', '("valuation","Định giá")', '("finance","Tài chính")', '("technical","Kỹ thuật")', 'render_views('):

@@ -225,9 +225,9 @@ def valuation_frame(sector: str, symbols: list[str], clean: pd.DataFrame, cap_ma
                                             ("P/B", "P/B hiện tại", "P/B TB 3 năm", "P/B chênh lệch")):
         agg[now_col] = _weighted_mult(caps, stocks[now_col].tolist())
         # TB 3 năm của ngành chỉ gộp các mã có đủ cả số hiện tại lẫn TB 3 năm, tránh lệch mẫu
-        both = stocks[stocks[now_col].notna() & stocks[avg_col].notna()]
+        both = stocks[(stocks[now_col] > 0) & (stocks[avg_col] > 0) & (stocks["Vốn hóa (tỷ)"] > 0)]
         agg[avg_col] = _weighted_mult(both["Vốn hóa (tỷ)"].tolist(), both[avg_col].tolist())
-        agg[diff_col] = _diff(agg[now_col], agg[avg_col])
+        agg[diff_col] = _diff(_weighted_mult(both["Vốn hóa (tỷ)"].tolist(), both[now_col].tolist()), agg[avg_col])
     return pd.concat([pd.DataFrame([agg], columns=VAL_COLS), stocks], ignore_index=True)
 
 
@@ -264,7 +264,7 @@ def _render_valuation(sector: str, symbols: list[str], clean: pd.DataFrame, cap_
     styler = styler.apply(lambda r: ["color:#8B7CF6;font-weight:700" if r.name == 0 else "" for _ in r], axis=1)
     st.dataframe(styler, hide_index=True, use_container_width=True)
     st.caption("Dòng đầu là cả ngành: P/E, P/B ngành = tổng vốn hóa chia tổng (vốn hóa / hệ số) của các mã có số hợp lệ; TB 3 năm của ngành chỉ gộp các mã có đủ cả số hiện tại và TB 3 năm. "
-               "Chênh lệch = hiện tại / TB 3 năm − 1. Thanh khoản = khối lượng khớp bình quân 20 phiên gần nhất; vốn hóa = giá mới nhất × số CP lưu hành. "
+               "Chênh lệch ngành dùng cùng tập mã có cả hiện tại và TB 3 năm; P/E, P/B hiện tại ở dòng ngành có thể dùng tập rộng hơn. Thanh khoản = khối lượng khớp bình quân 20 phiên gần nhất; vốn hóa = giá mới nhất × số CP lưu hành. "
                "Ô hiện \"—\" là chưa có số trong data/fundamentals.csv hoặc data/nhap_tay.csv (cột P/E, P/B, P/E TB 3N, P/B TB 3N).")
 
 
