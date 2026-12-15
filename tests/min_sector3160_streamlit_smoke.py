@@ -16,7 +16,7 @@ UI.render(page,raw,mkt,'VN-Index thử nghiệm',groups,'fixture',days[-1],{'AAA
 assert not app.exception,app.exception
 app.selectbox(key='min_sector_focus').set_value('A').run(timeout=60)
 app.number_input(key='min_sector_cap').set_value(5000).run(timeout=60)
-for tab in ('Dòng tiền & Luân chuyển','Sức mạnh cổ phiếu','Triển vọng ngành','Tài chính & Định giá','Tổng quan ngành'):
+for tab in ('Luân chuyển dòng tiền','Sức mạnh cổ phiếu','Triển vọng ngành','Tài chính & Định giá','Tổng quan ngành'):
     app.radio(key='page').set_value(tab).run(timeout=60)
     assert not app.exception,(tab,app.exception)
     assert app.selectbox(key='min_sector_focus').value=='A'
@@ -26,4 +26,4 @@ for tab in ('Dòng tiền & Luân chuyển','Sức mạnh cổ phiếu','Triển
         assert app.dataframe[0].value.columns[-1]=='Trạng thái FA'
         app.button(key='min_sector_open').click().run(timeout=60)
         assert app.session_state['opened']=='AAB'
-print('PASS: five tabs, shared selection and cap, ranking and research link.')
+print('PASS: existing sector tabs, shared selection and cap, ranking and research link.')

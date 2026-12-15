@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-TABS = ('Tổng quan ngành', 'Dòng tiền & Luân chuyển', 'Sức mạnh cổ phiếu', 'Triển vọng ngành', 'Tài chính & Định giá')
-ALIASES = dict(zip(('Dòng dẫn sóng','Cảnh báo luân chuyển dòng tiền','Vị thế cổ phiếu ngành','Xếp hạng cổ phiếu','Tác động ngành','Định giá ngành'), (TABS[1],TABS[1],TABS[2],TABS[2],TABS[3],TABS[4])))
+TABS = ('Tổng quan ngành', 'Dòng dẫn sóng', 'Luân chuyển dòng tiền', 'Sức mạnh cổ phiếu', 'Triển vọng ngành', 'Tài chính & Định giá')
+ALIASES = {'Dòng tiền & Luân chuyển': TABS[2], 'Cảnh báo luân chuyển dòng tiền': TABS[2], 'Vị thế cổ phiếu ngành': TABS[3], 'Xếp hạng cổ phiếu': TABS[3], 'Tác động ngành': TABS[4], 'Định giá ngành': TABS[5]}
 # Ranking uses four comparable factors; institutional data not yet integrated.
 WEIGHTS = {'RS 20':30,'GTGD 5/TB20':25,'Trên MA50 (%)':20,'Trên MA20 (%)':20}
 PERIODS = (1,5,20,60)
@@ -124,6 +124,8 @@ def analytics(raw, mkt, groups, asof=None):
         counts=[len(rs),s['Trên MA20'].count(),s['Trên MA50'].count(),len(t)]
         complete=s[['RS 20','Trên MA20','Trên MA50','GTGD gần','GTGD trước','% 5p']].dropna()
         row['Độ phủ điểm (%)']=100*len(complete)/total
+        row['Mã đủ điểm']=len(complete)
+        row['Chất lượng điểm']='Rổ ít mã (<3)' if total<3 else 'Thiếu độ phủ (<60%)' if len(complete)/total<.6 or len(complete)<3 else 'Đủ dữ liệu'
         row['Trạng thái']=_rotation(rs['RS 20'].mean(),row['Động lượng RS']) if min(counts[0],len(rs))>=3 and min(counts[0],len(rs))/total>=.6 else 'Thiếu dữ liệu'
         rows.append(row)
     out=pd.DataFrame(rows)
@@ -131,10 +133,14 @@ def analytics(raw, mkt, groups, asof=None):
     eligible=(out['Độ phủ điểm (%)']>=60)&(out['Độ phủ điểm (%)']*out['Rổ']/100>=3-1e-8)&out[list(WEIGHTS)+['% 5p']].notna().all(axis=1)
     out['Điểm ngành']=np.nan
     if eligible.any():
-        sub=out.loc[eligible,list(WEIGHTS)]; ranks=sub.rank(pct=True,method='average')*100
-        # A high turnover ratio on negative 5-session returns is not bullish confirmation.
-        ranks['GTGD 5/TB20']=np.where(out.loc[eligible,'% 5p']>0,ranks['GTGD 5/TB20'],100-ranks['GTGD 5/TB20'])
-        out.loc[eligible,'Điểm ngành']=sum(ranks[k]*w for k,w in WEIGHTS.items())/sum(WEIGHTS.values())
+        sub=out.loc[eligible,list(WEIGHTS)]
+        # Absolute anchored factors, independent of which other sectors are visible.
+        rs=(50+5*sub['RS 20']).clip(0,100)
+        ratio=sub['GTGD 5/TB20']; direction=out.loc[eligible,'% 5p']
+        # Low turnover is not bullish on a falling market. Neutral 50 for quiet rising market only.
+        flow=(50+25*(ratio-1)).clip(0,100).where(direction>0,(50-25*ratio).clip(0,50))
+        flow=flow.where(direction.ne(0),50)
+        out.loc[eligible,'Điểm ngành']=(30*rs+25*flow+20*sub['Trên MA50 (%)']+20*sub['Trên MA20 (%)'])/95
     return out.sort_values(['Điểm ngành','RS 20','Ngành'],ascending=[False,False,True],na_position='last').reset_index(drop=True),stock,latest
 
 def stock_table(stock, sector_members, cap_map, screener, min_cap=0, period=20):
