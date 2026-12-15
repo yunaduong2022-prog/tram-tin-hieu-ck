@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "date": "2026-12-14",
+  "market": "HOSE",
+  "scope": "HOSE_PUBLISHED_ARCHIVE",
+  "source": "Tin24h (bản lưu VTC News)",
+  "source_url": "https://tin24h.vn/chung-khoan/thi-truong-hom-nay/14-12-2026/",
+  "index_close": "1662.02",
+  "up": 155,
+  "down": 161,
+  "flat": 65,
+  "ceiling": 7,
+  "floor": 8
+}
