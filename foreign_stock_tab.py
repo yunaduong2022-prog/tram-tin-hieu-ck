@@ -82,16 +82,20 @@ def _rank_snapshot(code):
     except (OSError,ValueError,KeyError,ImportError):return None
 
 
-def render(df,codes,fund_map=None):
+def render(df,codes,fund_map=None, *, selected_code=None, requested_period=None):
     st.markdown('### 🌐 Giao dịch khối ngoại theo cổ phiếu')
     st.caption('Nguồn SSI iBoard / VNStock VCI (lịch sử) · Thu thập trên Windows → R2. Theo ngày nguồn công bố; không phải realtime.')
     if not codes:
         st.info('Chưa có danh sách mã EOD.')
         return
-    selected=st.session_state.get('selected_code')
-    idx=codes.index(selected) if selected in codes else 0
-    code=st.selectbox('Mã cổ phiếu',codes,index=idx,key='min_foreign_stock_selected_v1')
-    st.session_state['selected_code']=code
+    if selected_code is None:
+        selected=st.session_state.get('selected_code')
+        idx=codes.index(selected) if selected in codes else 0
+        code=st.selectbox('Mã cổ phiếu',codes,index=idx,key='min_foreign_stock_selected_v1')
+        st.session_state['selected_code']=code
+    else:
+        if selected_code not in codes: raise ValueError("Unknown stock")
+        code = selected_code
     name=(fund_map or {}).get(code,{}).get('Tên công ty')
     st.markdown(f'**{code}**'+(f' · {name}' if isinstance(name,str) and name.strip() else ''))
     if not DATA.is_file():
@@ -118,15 +122,23 @@ def render(df,codes,fund_map=None):
             st.metric('Khối ngoại ròng trong bảng TOP (tỷ)',f'{float(ranking["net_value_vnd"])/1e9:+,.2f}')
             st.caption('Giá trị TOP chỉ là một ngày có dữ liệu, không phải tổng dòng tiền 20 phiên.')
         return
-    choices=[v for v in (5,10,20,60) if v<=len(own)] or [len(own)]
-    default=20 if 20 in choices else choices[-1]
-    a,b=st.columns([1,3])
-    with a:
-        period=st.selectbox('Số phiên hiển thị',choices,index=choices.index(default),
-            key=f'min_foreign_stock_period_{code}',format_func=lambda v:f'{v} phiên')
-    with b:
-        st.caption(f'Dữ liệu mới nhất: {own.iloc[-1].date:%d/%m/%Y} · '
-            f'{len(own)} ngày có bản ghi · xem {period} ngày gần nhất có dữ liệu')
+    if requested_period is None:
+        choices=[v for v in (5,10,20,60) if v<=len(own)] or [len(own)]
+        default=20 if 20 in choices else choices[-1]
+        a,b=st.columns([1,3])
+        with a:
+            period=st.selectbox('Số phiên hiển thị',choices,index=choices.index(default),
+                key=f'min_foreign_stock_period_{code}',format_func=lambda v:f'{v} phiên')
+        with b:
+            st.caption(f'Dữ liệu mới nhất: {own.iloc[-1].date:%d/%m/%Y} · '
+                f'{len(own)} ngày có bản ghi · xem {period} ngày gần nhất có dữ liệu')
+    else:
+        from stock_menu_v315 import period_length
+        period = period_length(requested_period, len(own))
+        st.caption(f'Ngày mới nhất: {own.iloc[-1]["date"]:%d/%m/%Y} · {period}/{requested_period} ngày có bản ghi được yêu cầu.')
+        if period < requested_period: st.warning('Thiếu độ phủ; tổng chỉ tính trên số ngày thực có, không phải đủ kỳ yêu cầu.')
+        from stock_menu_v315 import flow_state
+        st.caption(flow_state(own['net_val'].tolist()) + ' · theo 1/10/20 bản ghi mới nhất, độc lập với kỳ biểu đồ.')
     q=own.tail(period)
     price=_eod_for_code(df,code)
     merged=_merge_price(q,price)
@@ -163,3 +175,5 @@ def render(df,codes,fund_map=None):
         st.caption('Một số ngày thiếu giá trị mua/bán gộp; chỉ hiển thị dữ liệu thực có, không suy ra từ giá trị ròng.')
     st.caption('Đơn vị: tỷ đồng (giá trị giao dịch) và cổ phiếu (khối lượng). '
                'Số phiên là số ngày thực sự có dữ liệu, có thể không liên tiếp.')
+    if requested_period is not None:
+        return list(zip(q['date'], q['net_val']))

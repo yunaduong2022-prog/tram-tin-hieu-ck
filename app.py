@@ -470,9 +470,7 @@ def _min_price_text_color(state):
 PC.bind_daily(df, latest_date)
 # V1.9.3: explain inferred colors without calling them exchange-confirmed.
 from price_limit_fallback import candidates as _limit_candidates
-if _limit_candidates(PC.PATH.parent, latest_date):
-    with st.container(key="min276-price-legend"):
-        st.caption("Màu tím/xanh lơ: trần/sàn chính thức hoặc ước tính từ EOD nếu thiếu giới hạn cùng ngày. Dấu *: ước tính, chưa xác minh giá tham chiếu chính thức.")
+_MIN315_PRICE_LEGEND = bool(_limit_candidates(PC.PATH.parent, latest_date))
 
 # MIN_GLOBAL_EOD_GUARD_V1
 import market_eod_guard as MEG
@@ -4629,7 +4627,7 @@ def _dnse_chart_cached(code, tf, api_key, api_secret):
 
 
 def page_stock():
-    st.title("📊 Cổ phiếu")
+    st.title("📊 Phân tích cổ phiếu")
     from stock_workspace_v302 import preserve_state, valuation
     preserve_state(st.session_state)
 
@@ -4662,6 +4660,7 @@ def page_stock():
     # One-page company workspace. Retire the former per-company radio, not market-wide tools.
     st.session_state.pop("min302_workspace", None)
     with st.expander("Ghi chú dữ liệu", expanded=False):
+        if _MIN315_PRICE_LEGEND: st.caption("Màu tím/xanh lơ: trần/sàn chính thức hoặc ước tính từ EOD nếu thiếu giới hạn cùng ngày. Dấu *: ước tính, chưa xác minh giá tham chiếu chính thức.")
         for _note in header(compact=True): st.caption(_note)
         if not _is_index: st.caption(_valuation_note)
         if data_mode == MODE_EOD: st.caption(f"Kho EOD: {len(all_eod)} mã · 1H: VCI nguyên gốc · 1D/1W/1M: EOD đã xác nhận.")
@@ -5145,6 +5144,37 @@ def page_stock_tab(sub):
     ST.render(sub, df, sorted(res_df["Mã"].unique()), fm, WL.GROUPS)
 
 
+def page_stock_group_v315(sub):
+    from stock_menu_v315 import display_sub
+    st.title(f"📊 {display_sub(sub)}")
+    header()
+    fm = {}
+    fm = FG.load_fund_map()   # đã chặn số mặc định / ngoài miền (fund_guard.py)
+    cap = {}
+    if os.path.exists("data/stock_metadata.csv"):
+        try:
+            _m = pd.read_csv("data/stock_metadata.csv", dtype={"Mã": str})
+            if {"Mã", "Vốn hóa TT"}.issubset(_m.columns): cap = dict(zip(_m["Mã"].str.upper(), _m["Vốn hóa TT"]))
+        except Exception: pass
+    XH.apply_to_maps(fm, cap)
+    apply_manual_overrides(fm, cap)
+    for _c, _v in cap.items():
+        if pd.notna(_v): fm.setdefault(_c, {})["Vốn hóa TT"] = _v
+    codes = sorted(res_df["Mã"].unique())
+    if sub == "Thống kê giao dịch":
+        from stock_menu_v315 import render_stats
+        try:
+            watched = set(MW.load()["Mã"])
+        except (OSError, ValueError, KeyError, TypeError):
+            watched = set()
+            st.caption("Chưa đọc được Watchlist; bộ lọc Watchlist có thể trống.")
+        return render_stats(df, codes, fm, watched, NAV.goto)
+    if sub == "Dòng tiền":
+        from stock_menu_v315 import render_flow
+        return render_flow(df, codes, fm, NAV.goto)
+    ST.render(sub, df, codes, fm, WL.GROUPS)
+
+
 # ------------------------------------------------------------------ ĐA KHUNG NGÀY · TUẦN · THÁNG
 def mtf_level_card(tf, r):
     title = f"Khung {ML.TF_LABEL[tf]}"
@@ -5257,6 +5287,8 @@ def _rt_go(target: str, code: str):
 def _route_inner():
     from stock_workspace_v302 import preserve_state as _preserve_stock_state
     _preserve_stock_state(st.session_state)
+    from stock_menu_v315 import preserve_controls
+    preserve_controls(st.session_state)
     with st.container(key="min272-brand-row"):
         brand_col, theme_col = st.columns([8, 1.5], gap="small")
         with brand_col:
@@ -5281,6 +5313,12 @@ def _route_inner():
     if _mvn_requested_section in MVN.SECTIONS:
         st.session_state["_nav_pending"] = ("Vĩ mô", None)
     main, sub = NAV.render_nav()
+    if main == "Cổ phiếu":
+        st.markdown('<style>.stApp :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.6rem!important;}</style>', unsafe_allow_html=True)
+    if _MIN315_PRICE_LEGEND and not (main == "Cổ phiếu" and sub == "Biểu đồ"):
+        with st.container(key="min276-price-legend"):
+            with st.expander("Ghi chú giá trần/sàn", expanded=False):
+                st.caption("Màu tím/xanh lơ: trần/sàn chính thức hoặc ước tính từ EOD nếu thiếu giới hạn cùng ngày. Dấu *: ước tính, chưa xác minh giá tham chiếu chính thức.")
     # EOD-only source caption; no 15m overlay in any page.
     # No modification to confirmed EOD scanners or backtests.
     with st.container(key="min272-eod-caption"):
@@ -5354,6 +5392,8 @@ def _route_inner():
         return page_livestream()
     if main == "Cổ phiếu" and sub == "Biểu đồ":
         return page_stock()
+    if main == "Cổ phiếu" and sub in ("Thống kê giao dịch", "Dòng tiền", "Tin tức"):
+        return page_stock_group_v315(sub)
     if main == "Cổ phiếu" and sub in ST.TABS:
         return page_stock_tab(sub)
     NAV.placeholder(f"{NAV.ICON[main]} {main}" + (f" · {sub}" if sub else ""),
