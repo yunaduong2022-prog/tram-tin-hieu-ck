@@ -27,6 +27,6 @@ class FullTests(unittest.TestCase):
         m=pd.Series(100,index=dates); a=F.exploratory_backtest(raw,m,groups,dates[-1]); self.assertFalse(a.empty); signal=a['Ngày tín hiệu'].min(); b=raw.copy();b.loc[b['Ngày']>signal,'Giá đóng cửa']*=2; out=F.exploratory_backtest(b,m,groups,dates[-1]);pd.testing.assert_series_equal(a[a['Ngày tín hiệu']==signal]['Điểm ngành'],out[out['Ngày tín hiệu']==signal]['Điểm ngành']);self.assertTrue(a['Lợi suất 20p (%)'].notna().all())
     def test_warning_sell_pressure(self):
         d=pd.DataFrame([{'Ngành':'A','Điểm ngành':70,'% 5p':-2,'GTGD 5/TB20':2,'Trên MA20 (%)':20,'RS 20':1,'Động lượng RS':1,'Trạng thái':'Dẫn dắt'}]);self.assertEqual(F.warnings_table(d).iloc[0]['Cảnh báo'],'Áp lực bán tăng')
-    def test_old_position_alias(self):self.assertEqual(C.normalize_sub('Vị thế cổ phiếu ngành'),C.TABS[2])
+    def test_old_position_alias(self):self.assertEqual(C.normalize_sub('Vị thế cổ phiếu ngành'),C.TABS[3])
 
 if __name__=='__main__': unittest.main()

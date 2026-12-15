@@ -1,0 +1,30 @@
+name: MIN Sector Intelligence V3.1.6.3
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        pandas: ['pandas>=2,<3', 'pandas>=3,<4']
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'streamlit>=1.51,<2' '${{ matrix.pandas }}' 'numpy>=1.24,<3' 'plotly>=5.20,<7' jinja2
+      - run: python -m py_compile nav.py min_sector_v3160.py min_sector_ui_v3160.py min_sector_leaders_v3163.py min_sector_leaders_ui_v3163.py
+      - run: python -m unittest discover -s tests -p 'test_min_sector*v316*.py' -v
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_research*.py' -v
+      - run: PYTHONPATH=. python tests/min_sector3160_streamlit_smoke.py
+      - run: PYTHONPATH=. python tests/min_sector3162_real_smoke.py
+      - run: PYTHONPATH=. python tests/min_sector3163_leaders_smoke.py

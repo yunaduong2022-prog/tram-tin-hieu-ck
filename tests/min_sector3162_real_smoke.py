@@ -16,15 +16,16 @@ page=st.radio('Page',C.TABS,key='page')
 UI.render(page,raw,market,'VN-Index trong file',W.GROUPS,'real-smoke',day,{}, {},screener,lambda c:None,lambda d:d.assign(**{'Điểm FA':70,'Trạng thái FA':'Test adapter'}),lambda *args:None)
 ''').run(timeout=120)
 assert not app.exception,app.exception
-assert app.dataframe[0].value['Điểm ngành'].notna().any()
+import pandas as pd
+assert pd.to_numeric(app.dataframe[0].value['Điểm ngành'],errors='coerce').notna().any()
 assert len(app.get('plotly_chart'))>=1
 app.selectbox(key='min_sector_focus').set_value('BĐS Khu công nghiệp').run(timeout=120)
-for tab in ('Dòng tiền & Luân chuyển','Sức mạnh cổ phiếu','Triển vọng ngành','Tài chính & Định giá'):
+for tab in ('Luân chuyển dòng tiền','Sức mạnh cổ phiếu','Triển vọng ngành','Tài chính & Định giá'):
     app.radio(key='page').set_value(tab).run(timeout=120)
     assert not app.exception,(tab,app.exception)
-    if tab=='Dòng tiền & Luân chuyển':
+    if tab=='Luân chuyển dòng tiền':
         assert len(app.get('plotly_chart'))>=1
-        assert app.dataframe[0].value['Động lượng RS'].notna().any()
+        assert pd.to_numeric(app.dataframe[0].value['Động lượng RS'],errors='coerce').notna().any()
     if tab=='Tài chính & Định giá':
         assert len(app.get('plotly_chart'))>=2
         for years in (3,5):
