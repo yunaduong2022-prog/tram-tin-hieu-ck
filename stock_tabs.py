@@ -266,7 +266,7 @@ def _news_cached(code: str, name):
     return news_feed.fetch_news(code, name=name)
 
 
-def tab_news(g, code, fund):
+def tab_news(g, code, fund, category="Tất cả"):
     try:  # tự tải lại định kỳ khi đang mở tab này (rời tab thì dừng)
         from streamlit_autorefresh import st_autorefresh
         st_autorefresh(interval=NEWS_REFRESH_SEC * 1000, key="news_autorefresh")
@@ -284,6 +284,10 @@ def tab_news(g, code, fund):
         if errs:
             st.caption("Chi tiết lỗi: " + " · ".join(errs[:6]))
         return
+    from stock_menu_v315 import news_matches
+    all_items = items
+    items = [it for it in items if news_matches(it, category)]
+    if not items: st.info("Không có tin phù hợp với nhóm đã chọn.")
     seen_key = f"news_seen_{code}"
     seen = st.session_state.get(seen_key)          # None = lần xem đầu, không đánh dấu MỚI
     for it in items:
@@ -293,7 +297,7 @@ def tab_news(g, code, fund):
         title = f"[{it['title']}]({it['link']})" if it["link"] else it["title"]
         st.markdown(f"{badge}**{title}**  \n<span style='color:var(--muted);font-size:12px'>{d} · {it['source']}</span>", unsafe_allow_html=True)
         st.divider()
-    st.session_state[seen_key] = {it["link"] + it["title"] for it in items}
+    st.session_state[seen_key] = {it["link"] + it["title"] for it in all_items}
 
 
 def _article_html(it, codes_hit=None, groups_hit=None):
@@ -313,7 +317,7 @@ def _feed_cached():
     return news_feed.fetch_feed_items()
 
 
-def _portfolio_news(codes, groups, view, fund_map=None):
+def _portfolio_news(codes, groups, view, fund_map=None, category="Tất cả"):
     import news_feed as NF
     items, errs, ok, total = _feed_cached()
     now = pd.Timestamp.now(tz="Asia/Ho_Chi_Minh").tz_localize(None)
@@ -325,6 +329,8 @@ def _portfolio_news(codes, groups, view, fund_map=None):
     if not ok:
         st.warning("Không tải được nguồn RSS nào. Kiểm tra mạng và danh sách trong data/rss_feeds.txt.")
         return
+    from stock_menu_v315 import news_matches
+    items = [it for it in items if news_matches(it, category)]
     codes_set = set(codes)
     rx = NF.codes_regex(codes_set)
     names = NF.name_index(fund_map, codes_set)
@@ -353,23 +359,31 @@ def _portfolio_news(codes, groups, view, fund_map=None):
 
 def news_page(codes, groups, df, fund_map):
     c1, c2, c3, c4 = st.columns([2.2, 1.3, 1.3, 1])
-    view = c1.radio("Chế độ xem", ["Danh mục (theo mã)", "Nhóm ngành", "Từng mã (vnstock)"], horizontal=True, key="news_view")
+    view = c1.radio("Chế độ xem", ["Danh mục (theo mã)", "Nhóm ngành", "Từng mã (vnstock)", "Lịch sự kiện"], horizontal=True, key="news_view")
     interval = c2.selectbox("Tự động cập nhật", ["Tắt", "5 phút", "15 phút", "30 phút"], index=1, key="news_auto")
     c3.selectbox("Hiển thị tin trong", [1, 3, 7, 30], index=1, format_func=lambda d: f"{d} ngày gần nhất", key="news_days")
     if c4.button("Cập nhật ngay", use_container_width=True):
         _feed_cached.clear()
         _news_cached.clear()
+    from stock_menu_v315 import NEWS_OPTIONS, _choose_code
+    if view == "Lịch sự kiện":
+        code = _choose_code(st, codes, 'min315_news_code')
+        if code is None: st.info("Chưa có danh sách mã."); return
+        from stock_events_v3055 import render as render_events
+        render_events(code)
+        return
+    category = st.selectbox("Nhóm tin (gợi ý theo tiêu đề)", NEWS_OPTIONS, key="min315_news_category")
+    st.caption("Phân loại từ khóa, một tin có thể thuộc nhiều nhóm; không đánh giá tác động giá.")
     if view == "Từng mã (vnstock)":
-        saved = st.session_state.get("selected_code")
-        code = st.selectbox("Mã cổ phiếu", codes, index=codes.index(saved) if saved in codes else 0, key="tab_code")
-        st.session_state["selected_code"] = code
-        tab_news(None, code, _fund(code, fund_map))
+        code = _choose_code(st, codes, 'min315_news_code')
+        if code is None: st.info("Chưa có danh sách mã."); return
+        tab_news(None, code, _fund(code, fund_map), category=category)
         return
     run_every = None if interval == "Tắt" else f"{interval.split()[0]}m"
 
     @st.fragment(run_every=run_every)
     def _live():
-        _portfolio_news(codes, groups or {}, view, fund_map)
+        _portfolio_news(codes, groups or {}, view, fund_map, category=category)
     _live()
     st.caption("Tin lấy từ các RSS trong data/rss_feeds.txt, khớp theo mã (ghi đúng chữ in hoa) và từ khóa ngành "
                "(news_feed.SECTOR_KEYWORDS). Danh mục = các mã đang nạp trong app; nhóm ngành lấy từ watchlist.py.")

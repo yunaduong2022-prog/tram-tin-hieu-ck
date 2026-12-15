@@ -9,7 +9,7 @@ class StockNavigation(unittest.TestCase):
     def test_stock_menu(self):
         tree=ast.parse(src('nav.py'))
         menu=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='MENU' for t in n.targets))
-        self.assertEqual(menu['Cổ phiếu'],['Biểu đồ','Biến động giá','Phạm vi giá','Thanh khoản','Tự doanh','Khối ngoại','Tin tức'])
+        self.assertEqual(menu['Cổ phiếu'],['Biểu đồ','Thống kê giao dịch','Dòng tiền','Tin tức'])
         self.assertIn('Dòng tiền khối ngoại',menu['Thị trường'])
         self.assertIn('Định giá ngành',menu['Ngành'])
     def test_chart_research_routes_retained(self):

@@ -102,7 +102,7 @@ def _f_money(n):
     return f'{n/1e9:+,.2f}'
 
 
-def render(df, codes, fund_map=None):
+def render(df, codes, fund_map=None, *, selected_code=None, requested_period=None):
     """Dedicated tab alongside Cổ phiếu / Thông tin chung / Biểu đồ."""
     st.markdown('### Giao dịch tự doanh theo cổ phiếu')
     st.caption('Nguồn CafeF / VNStock VCI · Dữ liệu đã lưu sau phiên trên Windows và đồng bộ qua R2. '
@@ -110,11 +110,15 @@ def render(df, codes, fund_map=None):
     if not codes:
         st.info('Chưa có danh sách mã trong dữ liệu EOD.')
         return
-    selected = st.session_state.get('selected_code')
-    idx = codes.index(selected) if selected in codes else 0
-    code = st.selectbox('Mã cổ phiếu', codes, index=idx,
-                        key='min_proprietary_selected_code_v1')
-    st.session_state['selected_code'] = code
+    if selected_code is None:
+        selected = st.session_state.get('selected_code')
+        idx = codes.index(selected) if selected in codes else 0
+        code = st.selectbox('Mã cổ phiếu', codes, index=idx,
+                            key='min_proprietary_selected_code_v1')
+        st.session_state['selected_code'] = code
+    else:
+        if selected_code not in codes: raise ValueError("Unknown stock")
+        code = selected_code
     name = (fund_map or {}).get(code, {}).get('Tên công ty')
     st.markdown(f'**{code}**' + (f' · {name}' if isinstance(name, str) and name.strip() else ''))
 
@@ -131,20 +135,28 @@ def render(df, codes, fund_map=None):
         st.caption('Dữ liệu file R2 có mặt, nhưng chưa có mã được chọn hoặc dữ liệu không đạt kiểm định.')
         return
 
-    count = len(flows)
-    choices = [v for v in (5,10,20,60) if v <= count]
-    if not choices:
-        choices = [count]
-    default = 20 if 20 in choices else choices[-1]
-    c1, c2 = st.columns([1,3])
-    with c1:
-        period = st.selectbox('Số phiên hiển thị', choices, index=choices.index(default),
-                              key=f'min_prop_tab_period_{code}',
-                              format_func=lambda x: f'{x} phiên')
-    with c2:
-        st.caption(f'Dữ liệu mới nhất: {flows.iloc[-1]["date"]:%d/%m/%Y} · '
-                   f'{count} ngày có bản ghi · Đang xem {period} ngày gần nhất có dữ liệu')
+    if requested_period is None:
+        count = len(flows)
+        choices = [v for v in (5,10,20,60) if v <= count]
+        if not choices:
+            choices = [count]
+        default = 20 if 20 in choices else choices[-1]
+        c1, c2 = st.columns([1,3])
+        with c1:
+            period = st.selectbox('Số phiên hiển thị', choices, index=choices.index(default),
+                                  key=f'min_prop_tab_period_{code}',
+                                  format_func=lambda x: f'{x} phiên')
+        with c2:
+            st.caption(f'Dữ liệu mới nhất: {flows.iloc[-1]["date"]:%d/%m/%Y} · '
+                       f'{count} ngày có bản ghi · Đang xem {period} ngày gần nhất có dữ liệu')
 
+    else:
+        from stock_menu_v315 import period_length
+        period = period_length(requested_period, len(flows))
+        st.caption(f'Ngày mới nhất: {flows.iloc[-1]["date"]:%d/%m/%Y} · {period}/{requested_period} ngày có bản ghi được yêu cầu.')
+        if period < requested_period: st.warning('Thiếu độ phủ; tổng chỉ tính trên số ngày thực có, không phải đủ kỳ yêu cầu.')
+        from stock_menu_v315 import flow_state
+        st.caption(flow_state(flows['net_val'].tolist()) + ' · theo 1/10/20 bản ghi mới nhất, độc lập với kỳ biểu đồ.')
     q = flows.tail(period)
     st.caption('Source: ' + source_label(q) + ' | Latest: ' + source_label(q.tail(1)))
     price = _eod_for_code(df, code)
@@ -184,3 +196,5 @@ def render(df, codes, fund_map=None):
 
     st.caption('Giá trị tính bằng tỷ đồng; khối lượng là cổ phiếu. Chỉ hiển thị ngày đã có dữ liệu từ nguồn. '
                'Dữ liệu mua/bán thiếu sẽ để trống, không suy ra từ khối lượng giao dịch toàn thị trường.')
+    if requested_period is not None:
+        return list(zip(q['date'], q['net_val']))
