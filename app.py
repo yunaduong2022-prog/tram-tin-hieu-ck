@@ -2456,7 +2456,7 @@ def _wb_table() -> pd.DataFrame:
 def _meta_files_sig() -> str:
     """Dấu thời gian sửa file các nguồn P/B, ROE, Vốn hóa: đổi file nhập tay là cache tự làm mới (trước đây cache chỉ đổi khi có giá mới)."""
     sig = []
-    for f in ("data/nhap_tay.csv", "data/xep_hang_nganh.csv", "data/fundamentals.csv", "data/stock_metadata.csv", "data/thong_tin_chung.csv", "data/shares_outstanding.csv", "data/company_directory.csv"):
+    for f in ("data/nhap_tay.csv", "data/xep_hang_nganh.csv", "data/fundamentals.csv", "data/stock_metadata.csv", "data/thong_tin_chung.csv", "data/shares_outstanding.csv", "data/company_directory.csv", "data/bds_fa_valuation_basis.csv", "data/bds_fa_inputs.csv", "data/ck_fa_inputs.csv", "data/eod_meta.json"):
         try:
             sig.append(str(int(os.path.getmtime(f))))
         except OSError:
@@ -2468,26 +2468,41 @@ def _wb_meta_maps(key: str) -> tuple[dict, dict]:
     return _wb_meta_maps_cached(f"{key}|{_meta_files_sig()}")
 
 
+def _stock_master_caps(key: str):
+    return _stock_master_caps_cached(f"{key}|{_meta_files_sig()}")
+
+
+@st.cache_data(show_spinner=False, max_entries=2)
+def _stock_master_caps_cached(key: str):
+    from stock_master_v3154 import resolve_caps, canonical_shares
+    _px = dict(zip(latest_df["Mã"].astype(str).str.upper(), pd.to_numeric(latest_df["Giá đóng cửa"], errors="coerce")))
+    day = str(latest_date)[:10]
+    def records(path):
+        try:
+            return pd.read_csv(path, dtype=str, encoding='utf-8-sig').to_dict('records')
+        except (OSError, ValueError, UnicodeError):
+            return []
+    _xh = XH.load()
+    canonical = {}
+    if data_mode == MODE_EOD:
+        try:
+            import bds_fa_eod, ck_fa
+            canonical = canonical_shares(_px, day, bds_fa_eod.load(), ck_fa.load())
+        except (OSError, ValueError, TypeError, KeyError, OverflowError, ImportError):
+            pass
+    return resolve_caps(_px, day, metadata=records('data/stock_metadata.csv'), info=records(ST.INFO_PATH),
+                        shares=records(ST.SHARES_PATH), ranking=_xh.to_dict('records') if _xh is not None else [],
+                        manual=records('data/nhap_tay.csv'), canonical=canonical)
+
+
 @st.cache_data(show_spinner=False, max_entries=2)
 def _wb_meta_maps_cached(key: str) -> tuple[dict, dict]:
-    """Vốn hóa (SLCP bảng xếp hạng ngành x giá, thiếu thì stock_metadata.csv), tên/P/B/ROE (fundamentals.csv + bảng xếp hạng) và số nhập tay - dùng chung cho thẻ Bộ lọc, Chờ mua và các ô lọc."""
-    _px = dict(zip(latest_df["Mã"].astype(str).str.upper(), pd.to_numeric(latest_df["Giá đóng cửa"], errors="coerce")))
-    cap_map = market_cap_map(_px)
-    # Số CP lưu hành trong bảng xếp hạng ngành (WiData) mới và đúng hơn số nhập tay cũ trong shares_outstanding.csv
-    # (vd. AAS 229,999,521 CP chứ không phải 1,372,786,256) -> vốn hóa = giá hiện tại x SLCP của bảng xếp hạng. Ô "Vốn hóa TT" nhập tay vẫn ưu tiên hơn (xử lý ở dưới).
-    try:
-        _xh = XH.load()
-        if _xh is not None and not _xh.empty and "Số CP lưu hành" in _xh.columns:
-            _sh = _xh.drop_duplicates("Mã").set_index(_xh.drop_duplicates("Mã")["Mã"].astype(str).str.upper())["Số CP lưu hành"]
-            for _c, _n in pd.to_numeric(_sh, errors="coerce").items():
-                _p = _px.get(_c)
-                if pd.notna(_n) and _n > 0 and _p is not None and pd.notna(_p) and _p > 0:
-                    cap_map[_c] = round(float(_p) * float(_n) / 1e6)
-    except Exception:  # noqa: BLE001  (bảng xếp hạng lỗi thì giữ số cũ, không làm hỏng trang)
-        pass
-    fund_map = FG.load_fund_map()   # đã chặn số mặc định / ngoài miền (fund_guard.py)
-    XH.apply_to_maps(fund_map, cap_map)   # P/E, P/B, ROE, EPS, giá trị sổ sách, xếp hạng, vốn hóa theo bảng xếp hạng ngành (data/xep_hang_nganh.csv), chỉ điền ô còn thiếu
-    apply_manual_overrides(fund_map, cap_map)   # ô "Vốn hóa TT" trong nhap_tay.csv (nếu có điền) vẫn ưu tiên hơn số tự tính
+    """Shared master cap map for research, sector dashboard, screener and stock cards."""
+    from stock_master_v3154 import cap_values
+    cap_map = cap_values(_stock_master_caps_cached(key))
+    fund_map = FG.load_fund_map()
+    XH.apply_to_maps(fund_map, {})  # cap already resolved; preserve FA inputs
+    apply_manual_overrides(fund_map, {})
     # MIN_COMPANY_DIRECTORY_FALLBACK_V2
     try:
         _directory = pd.read_csv(
@@ -2521,16 +2536,35 @@ def _wb_meta_maps_cached(key: str) -> tuple[dict, dict]:
     return cap_map, fund_map
 
 
+@st.cache_data(show_spinner=False, max_entries=2)
+def _stock_master_identity_cached(day, codes, source_sig):
+    from stock_catalog_v3153 import enriched_rows
+    return {r['Mã']: r for r in enriched_rows(codes, day)}
+
+
+def _stock_master_identity():
+    from pathlib import Path
+    root = Path('data')
+    paths = [root/'price_limits_daily.csv', root/'xep_hang_nganh.csv', root/'security_listing_events.csv', Path('watchlist.py')]
+    for folder in ('stock_catalog_v3153','security_master_daily','security_catalog_daily','security_catalog_fastconnect_daily'):
+        paths.extend(sorted((root/folder).glob('*.json')))
+    sig = tuple((str(p),os.path.getmtime(p)) for p in paths if p.is_file())
+    codes = tuple(sorted(set(latest_df['Mã'].astype(str).str.upper()) | set(res_df['Mã'].astype(str).str.upper())))
+    return _stock_master_identity_cached(str(latest_date)[:10], codes, sig)
+
+
 def _wb_meta(code: str) -> dict:
     cap_map, fund_map = _wb_meta_maps(WY_KEY)
     groups = MEMBER.get(code, [])
     sectors = [g for g in groups if g != WL.VN30]
+    identity = _stock_master_identity().get(code.upper(), {})
     fd = fund_map.get(code.upper(), {})
     def fmt(v, f_):
         try: return f_.format(float(v)) if pd.notna(v) else "Chưa có"
         except (TypeError, ValueError): return "Chưa có"
     return {"Tên": (str(fd["Tên công ty"]).strip() if isinstance(fd.get("Tên công ty"), str) else ""),
-            "Ngành": ", ".join(sectors) if sectors else "Khác / chưa phân loại",
+            "Ngành": identity.get("Ngành", ", ".join(sectors) if sectors else "Chưa phân loại"),
+            "Sàn": identity.get("Sàn", "Chưa phân loại"),
             "Vốn hóa": fmt(cap_map.get(code.upper()), "{:,.0f} tỷ"),
             "P/B": fmt(fd.get("P/B"), "{:.2f}"), "ROE": fmt(fd.get("ROE"), "{:.1f}%"),
             "P/E": fmt(fd.get("P/E"), "{:.1f}"), "EPS": fmt(fd.get("EPS"), "{:,.0f}"),
@@ -4657,6 +4691,10 @@ def page_stock():
     _px = float(_px_rows.iloc[0]) * 1000 if data_mode == MODE_EOD and len(_px_rows) == 1 else None
     _day = str(latest_date)[:10] if _px is not None else None
     _stock_meta, _valuation_note = valuation(code, _wb_meta(code), _px, _day) if not _is_index else ({}, '')
+    if not _is_index:
+        _stock_meta['Vốn hóa'] = _wb_meta(code)['Vốn hóa']
+        _cap_record = _stock_master_caps(WY_KEY).get(code, {})
+        _valuation_note += ' · Vốn hóa hiển thị dùng Stock Master chung; nguồn: ' + str(_cap_record.get('source') or 'chưa có') + ', ngày nguồn: ' + str(_cap_record.get('source_day') or 'chưa xác minh') + '. Cơ sở FA chuyên ngành không thay đổi.'
     # One-page company workspace. Retire the former per-company radio, not market-wide tools.
     st.session_state.pop("min302_workspace", None)
     with st.expander("Ghi chú dữ liệu", expanded=False):
@@ -5152,18 +5190,10 @@ def page_stock_group_v315(sub):
         st.title(f"📊 {display_sub(sub)}")
     if sub not in ("Thống kê giao dịch", "Dòng tiền"):
         header()
-    fm = {}
-    fm = FG.load_fund_map()   # đã chặn số mặc định / ngoài miền (fund_guard.py)
-    cap = {}
-    if os.path.exists("data/stock_metadata.csv"):
-        try:
-            _m = pd.read_csv("data/stock_metadata.csv", dtype={"Mã": str})
-            if {"Mã", "Vốn hóa TT"}.issubset(_m.columns): cap = dict(zip(_m["Mã"].str.upper(), _m["Vốn hóa TT"]))
-        except Exception: pass
-    XH.apply_to_maps(fm, cap)
-    apply_manual_overrides(fm, cap)
+    cap, fm = _wb_meta_maps(WY_KEY)
+    fm = {c: dict(v) for c, v in fm.items()}
     for _c, _v in cap.items():
-        if pd.notna(_v): fm.setdefault(_c, {})["Vốn hóa TT"] = _v
+        fm.setdefault(_c, {})["Vốn hóa TT"] = _v
     codes = sorted(res_df["Mã"].unique())
     if sub == "Thống kê giao dịch":
         from stock_menu_v315 import render_stats
@@ -5176,7 +5206,7 @@ def page_stock_group_v315(sub):
         all_codes = _all_eod_symbols_cached(EOD_CSV, os.path.getmtime(EOD_CSV)) if data_mode == MODE_EOD else raw['Mã'].unique()
         loaded_last = raw.groupby('Mã')['Ngày'].max().to_dict()
         audit = universe_audit(all_codes, loaded_last, codes, latest_date)
-        return render_stats(df, codes, fm, watched, NAV.goto, audit=audit)
+        return render_stats(df, codes, fm, watched, NAV.goto, audit=audit, cap_records=_stock_master_caps(WY_KEY))
     if sub == "Dòng tiền":
         from stock_menu_v315 import render_flow
         return render_flow(df, codes, fm, NAV.goto)

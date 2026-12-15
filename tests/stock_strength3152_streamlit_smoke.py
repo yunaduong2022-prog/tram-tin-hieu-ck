@@ -26,7 +26,7 @@ from stock_menu_v315 import render_stats
 codes=['AAA','BBB','CCC','ZZZ']
 old._sector_exchange=lambda codes,asof=None:pd.DataFrame({'Mã':codes,'Ngành':['A','A','B','B'],'Sàn':['HOSE']*4,'Nhóm ngành':[('A',),('A',),('B',),('B',)],'Ngày nguồn sàn':[None]*4,'Nguồn sàn':[None]*4})
 def capture(cols,rows,**kwargs):
-    st.caption('ROWS '+repr([r[:6] for r in rows]))
+    st.caption('ROWS '+repr([r[:7] for r in rows]))
 old._dark_table=capture
 old.TABS={k:lambda *args:None for k in ('Biến động giá','Phạm vi giá','Thanh khoản')}
 rows=[]
@@ -44,11 +44,11 @@ def rows():
 initial=rows()
 assert app.selectbox(key='min315_scope').value=='Toàn bộ mã'
 assert [r[1] for r in initial]==['BBB','CCC','AAA','ZZZ'],initial
-assert initial[-1][0] is None and initial[-1][4] is None
-scores={r[1]:r[4] for r in initial}
+assert initial[-1][0] is None and initial[-1][5] is None
+scores={r[1]:r[5] for r in initial}
 app.selectbox(key='min315_scope').set_value('Watchlist').run(timeout=30)
 r=rows();assert [x[1] for x in r]==['CCC','AAA'] and r[0][0]==1
-assert all(x[4]==scores[x[1]] for x in r)
+assert all(x[5]==scores[x[1]] for x in r)
 app.selectbox(key='min315_scope').set_value('Toàn bộ mã').run(timeout=30)
 app.radio(key='min315_stats_view').set_value('Thanh khoản').run(timeout=30)
 assert app.selectbox(key='min3152_sort_x20').value=='x20'

@@ -48,7 +48,7 @@ class TestV315(unittest.TestCase):
         self.assertTrue(news_matches({},'Tất cả'))
     def test_existing_routes_and_renderers(self):
         app=source('app.py');self.assertIn('return page_stock()',app)
-        self.assertIn('return render_stats(df, codes, fm, watched, NAV.goto, audit=audit)',app)
+        self.assertIn('return render_stats(df, codes, fm, watched, NAV.goto, audit=audit, cap_records=_stock_master_caps(WY_KEY))',app)
         self.assertIn('return render_flow(df, codes, fm, NAV.goto)',app)
         self.assertIn('ST.render(sub, df, codes, fm, WL.GROUPS)',app)
         self.assertIn('flow=_flow',app)
