@@ -37,6 +37,32 @@ def _rotation(rs,delta):
     if rs==0 or delta==0: return 'Trung tính'
     return ('Dẫn dắt' if delta>0 else 'Suy yếu') if rs>0 else ('Cải thiện' if delta>0 else 'Tụt hậu')
 
+def sector_benchmark(raw, mkt, path, asof):
+    """Prefer exact VNINDEX closes from index file, fill only exact raw VNINDEX dates.
+    Never mix a proxy with the official benchmark. Report overlaps that disagree.
+    """
+    def extract(frame):
+        x=frame.loc[frame['Mã'].astype(str).str.strip().str.upper().isin(['VNINDEX','VN-INDEX']), ['Ngày','Giá đóng cửa']].copy()
+        x['Ngày']=pd.to_datetime(x['Ngày'],dayfirst=True,errors='coerce').dt.normalize()
+        x['Giá đóng cửa']=pd.to_numeric(x['Giá đóng cửa'],errors='coerce')
+        x=x.dropna().loc[lambda t:t['Giá đóng cửa'].gt(0)&np.isfinite(t['Giá đóng cửa'])]
+        # Conflicting duplicate dates are invalid, not arbitrary last-row wins.
+        return x.groupby('Ngày')['Giá đóng cửa'].agg(lambda v:v.iloc[0] if v.nunique()==1 else np.nan).dropna()
+    a=extract(raw)
+    try: b=extract(pd.read_csv(path,usecols=['Mã','Ngày','Giá đóng cửa']))
+    except (OSError,ValueError,KeyError): b=pd.Series(dtype=float,index=pd.DatetimeIndex([]))
+    end=pd.Timestamp(asof).normalize(); a=a[a.index<=end]; b=b[b.index<=end]
+    # For synthetic or historical fixtures outside file range, preserve explicit benchmark only
+    # in caller-level tests; production must never substitute an unknown proxy.
+    overlap=a.index.intersection(b.index)
+    conflicts=overlap[~np.isclose(a.loc[overlap],b.loc[overlap],rtol=0,atol=.02)]
+    result=b.combine_first(a).sort_index()
+    source='VN-Index: index_prices.csv + EOD đúng ngày' if not b.empty else 'VN-Index: EOD đúng ngày'
+    if len(conflicts): source+=f' · {len(conflicts)} phiên lệch nguồn (ưu tiên file chỉ số)'
+    if result.empty: source='Chưa có VN-Index chính thức'
+    return result,source
+
+
 def analytics(raw, mkt, groups, asof=None):
     """Exact common session endpoints; never forward fill stale stocks or index.
     Prices in thousands VND per source; turnover is relative only. Coverage is per group.
@@ -92,13 +118,13 @@ def analytics(raw, mkt, groups, asof=None):
         row={'Ngành':name,'Có giá':len(s),'Rổ':total,'Độ phủ (%)':100*len(s)/total}
         for n in PERIODS: row[f'% {n}p']=s[f'% {n}p'].mean()
         # Exact same cohort for current and prior RS; missing cohort => no rotation.
-        rs=s[['RS 20','RS trước']].dropna(); row['RS 20']=rs['RS 20'].mean(); row['Động lượng RS']=float((rs['RS 20']-rs['RS trước']).mean()) if len(rs)>=3 and len(rs)/total>=.6 else np.nan
+        rs=s[['RS 20','RS trước']].dropna(); now=s['RS 20'].dropna(); row['RS 20']=now.mean() if len(now)>=3 and len(now)/total>=.6 else np.nan; row['RS luân chuyển']=rs['RS 20'].mean() if len(rs)>=3 and len(rs)/total>=.6 else np.nan; row['Động lượng RS']=float((rs['RS 20']-rs['RS trước']).mean()) if len(rs)>=3 and len(rs)/total>=.6 else np.nan
         for n in (20,50): row[f'Trên MA{n} (%)']=s[f'Trên MA{n}'].mean()*100
         t=s[['GTGD gần','GTGD trước']].dropna(); denom=t['GTGD trước'].sum(); row['GTGD 5/TB20']=t['GTGD gần'].sum()/denom if denom>0 else np.nan
         counts=[len(rs),s['Trên MA20'].count(),s['Trên MA50'].count(),len(t)]
-        complete=s[['RS 20','RS trước','Trên MA20','Trên MA50','GTGD gần','GTGD trước','% 5p']].dropna()
+        complete=s[['RS 20','Trên MA20','Trên MA50','GTGD gần','GTGD trước','% 5p']].dropna()
         row['Độ phủ điểm (%)']=100*len(complete)/total
-        row['Trạng thái']=_rotation(row['RS 20'],row['Động lượng RS']) if min(counts[0],len(rs))>=3 and min(counts[0],len(rs))/total>=.6 else 'Thiếu dữ liệu'
+        row['Trạng thái']=_rotation(rs['RS 20'].mean(),row['Động lượng RS']) if min(counts[0],len(rs))>=3 and min(counts[0],len(rs))/total>=.6 else 'Thiếu dữ liệu'
         rows.append(row)
     out=pd.DataFrame(rows)
     if out.empty: return out,stock,latest
