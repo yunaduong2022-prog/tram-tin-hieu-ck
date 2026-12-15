@@ -1,0 +1,17 @@
+# MIN Trading V3.1.6 — Stock Money Flow Intelligence
+
+- Cổ phiếu / Dòng tiền: Xếp hạng (mặc định Khối ngoại, 20 phiên) và Chi tiết cổ phiếu. Có thể chọn cả hai nguồn nhưng chỉ xếp theo một nguồn, không cộng. Mua/bán ròng chỉ xếp hạng đúng dấu; mã thiếu kỳ nằm cuối không hạng. Điểm sức mạnh, ngành, sàn, vốn hóa, GTGD TB20 dùng đúng nguồn Thống kê giao dịch V3.1.5.5. Bộ lọc dùng chung; bookmark riêng cho dòng tiền theo EOD mới nhất. Giá trị snapshot có dấu *.
+- Kỳ 1/5/10/20 **phiên có lịch EOD**: dùng tập ngày thực có trong rổ EOD và VN-Index, không điền ngày làm việc, không suy diễn thiếu bản ghi = 0. Chỉ tính tổng, số phiên mua/bán, tỷ lệ nếu có tất cả ngày. Lịch sử có thể chọn một ngày kết thúc khác trong 60 phiên gần nhất. Bối cảnh vốn hóa/điểm/thanh khoản vẫn EOD mới nhất; không backtest hồi cứu.
+- Tỷ lệ ròng/GTGD dùng tổng giá đóng cửa × KL khớp lệnh cùng kỳ làm mẫu số ước tính, không phải GTGD thực tế. Phạm vi tử/mẫu có thể khác nhau. Nhận diện tăng tốc/giảm áp lực so sánh hai cửa sổ 5 phiên không chồng lấn, chỉ khi đủ 10 phiên. Hai nguồn chỉ so sánh dấu khi cùng cửa sổ đầy đủ.
+- Chi tiết: ngày cuối riêng, cảnh báo lịch sử; thẻ 1/5/10/20, biểu đồ ròng, lũy kế và giá cùng ngày (không dựng lũy kế nếu thiếu phiên), bảng giao dịch. Không thay đổi trang phân tích, FA/TA/backtest hoặc công thức xếp hạng.
+
+## P0: chẩn đoán pipeline
+
+Source nền có `foreign_stock_collector.py` và `proprietary_flow_collector.py`: mặc định tối đa 18 mã mỗi lượt, 6 mã ưu tiên, có giới hạn thời gian; đây là yếu tố có thể gây độ trễ từng mã. Không chứng minh ACB thiếu do collector, provider, publisher, R2 hay cache. File private R2 thực và lịch Windows không có trong môi trường kiểm thử. Không có quyền truy cập vendor, không gọi VNStock từ Cloud hay CI. Không thay đổi lịch collector, chính sách phân phối hay manifest.
+
+1. Trên máy Windows có dữ liệu và quyền nguồn, tại repo đã cập nhật: `py -3.12 audit_stock_flow_v3160.py --code ACB`. Báo ngày EOD, độ phủ, mã cần bổ sung và SHA256. Rổ audit Windows là mã 3 ký tự có phiên EOD mới nhất, có thể rộng hơn rổ nghiên cứu web. So sánh đúng mã và ngày.
+2. Mở mục nguồn dữ liệu ở trang Dòng tiền: đối chiếu ngày cuối ACB và SHA256 từng file, trạng thái R2, thời điểm manifest, trạng thái checksum. Nếu Windows cũng cũ: kiểm tra scheduler / collector / provider; nếu Windows mới hơn và hash khác: kiểm tra bước publish được cấp phép và mirror; nếu hash khớp nhưng web vẫn cũ: xem ngày bản ghi và đối chiếu EOD, không lấy ngày publish làm ngày giao dịch.
+3. Nếu cần thu lại ACB bằng collector VCI hiện có và đã có quyền, không chạy đồng thời với collector định kỳ: `py -3.12 audit_stock_flow_v3160.py --code ACB --refresh-source proprietary --allow-authorized-collector` (hoặc `foreign`). Không chỉ định mã thì chọn tối đa 6 mã thiếu kỳ/cũ nhất, `--max-symbols` từ 1 đến 18. Chỉ gọi trên Windows với cờ xác nhận; không tự xuất bản R2; dùng quy trình publish riêng đã được cấp phép sau kiểm tra. Không thu hoặc thay thế bằng TOP. Nếu VCI không có dữ liệu mới, giữ lịch sử, kiểm tra nguồn CafeF/SSI hiện có trên máy. Không dùng tùy chọn refresh trên Cloud.
+4. Tải CSV độ phủ ở web để đối chiếu toàn rổ. Thiếu file, file sai schema, thiếu lịch hoặc ngày không trùng: không xếp hạng. Checksum khớp manifest không đồng nghĩa dữ liệu đủ mới.
+
+Kiểm thử bằng fixture rõ ràng; chưa xác minh dữ liệu ACB trên Windows/R2 thực. Không merge nếu V3.1.6 hoặc các workflow bắt buộc chưa SUCCESS. Sau merge kiểm tra mới nhất và lịch sử, bộ lọc 5000/20, dữ liệu thiếu, lưu bookmark, chi tiết hai nguồn và mã link.
