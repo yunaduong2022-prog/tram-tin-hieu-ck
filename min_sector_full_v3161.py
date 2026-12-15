@@ -35,6 +35,7 @@ def warnings_table(d):
     x=d.copy(); messages=[]
     for _,r in x.iterrows():
         if pd.isna(r.get('Điểm ngành')): msg='Thiếu dữ liệu'
+        elif pd.isna(r.get('Động lượng RS')): msg='Chưa đủ lịch sử luân chuyển'
         elif r['% 5p']<0 and r['GTGD 5/TB20']>1.2 and r['Trên MA20 (%)']<50: msg='Áp lực bán tăng'
         elif r['RS 20']>0 and r['Động lượng RS']<0: msg='Suy yếu tương đối'
         elif r['RS 20']<0 and r['Động lượng RS']>0 and r['GTGD 5/TB20']>1.1 and r['% 5p']>0: msg='Cải thiện, giao dịch tăng'
@@ -50,8 +51,8 @@ def history_valuation(path,members,day,years=5):
     try: d=pd.read_csv(path)
     except (OSError,ValueError): return pd.DataFrame()
     if not {'ticker','year_report','quarter_report','pe_vietcap','pb_vietcap'}.issubset(d): return pd.DataFrame()
-    day=pd.Timestamp(day); y=pd.to_numeric(d.year_report,errors='coerce'); q=pd.to_numeric(d.quarter_report,errors='coerce'); d=d[y.notna()&q.isin([1,2,3,4])].copy()
-    d['period']=pd.PeriodIndex(year=d.year_report.astype(int),quarter=d.quarter_report.astype(int),freq='Q'); end=day.to_period('Q')-1
+    day=pd.Timestamp(day); y=pd.to_numeric(d.year_report,errors='coerce'); q=pd.to_numeric(d.quarter_report,errors='coerce'); d=d[y.between(1900,2200)&y.mod(1).eq(0)&q.isin([1,2,3,4])].copy()
+    d['period']=pd.PeriodIndex(d.year_report.astype(int).astype(str)+'Q'+d.quarter_report.astype(int).astype(str),freq='Q'); end=day.to_period('Q')-1
     d=d[d.ticker.isin(members)&d.period.between(end-years*4+1,end)].drop_duplicates(['ticker','period'],keep=False)
     rows=[]
     for ticker,g in d.groupby('ticker'):
@@ -106,4 +107,73 @@ def exploratory_backtest(raw,mkt,groups,day,lookback=130):
             for n in (5,10,20):
                 a=p.loc[signal,members]; b=p.loc[dates[i+n],members]; cohort=a.notna(); ret=(b/a-1)[cohort]; count=int(ret.count()); base=int(cohort.sum()); row[f'Độ phủ {n}p (%)']=100*count/base if base else np.nan; row[f'Lợi suất {n}p (%)']=100*ret.mean() if base and count>=3 and count/base>=.8 else np.nan
             rows.append(row)
+    return pd.DataFrame(rows)
+
+
+
+def financial_history(root,members,day):
+    """Quarter and TTM totals on comparable cohorts; known publication dates only."""
+    cols=['Quý','Doanh thu (tỷ)','LNST mẹ (tỷ)','DT YoY (%)','LNST YoY (%)','Số mã so sánh','Rổ','DT TTM (tỷ)','LNST mẹ TTM (tỷ)','Số mã TTM']
+    from stock_financial_history_v3063 import source_rows
+    end=pd.Timestamp(day).to_period('Q')-1
+    members=sorted(set(members)); records=[]
+    for ticker in members:
+        for x in source_rows(ticker,Path(root),'quarterly.csv',pd.Timestamp(day).date()):
+            records.append(dict(ticker=ticker,period=pd.Period(x['period'].replace('-',''),freq='Q'),rev=x['revenue_vnd'],profit=x['parent_profit_vnd']))
+    if not records: return pd.DataFrame(columns=cols)
+    d=pd.DataFrame(records); d[['rev','profit']]=d[['rev','profit']].apply(pd.to_numeric,errors='coerce'); d=d.replace([np.inf,-np.inf],np.nan)
+    def at(q): return d[d.period==q].set_index('ticker')[['rev','profit']]
+    def enough(n): return n>=3 and n/len(members)>=.6
+    out=[]
+    for q in pd.period_range(end-7,end,freq='Q'):
+        now=at(q); prior=at(q-4); paired=now.join(prior,lsuffix='_now',rsuffix='_old',how='inner').dropna(); n=len(paired)
+        row={'Quý':str(q),'Số mã so sánh':n,'Rổ':len(members)}
+        for label,field,yoy in [('Doanh thu (tỷ)','rev','DT YoY (%)'),('LNST mẹ (tỷ)','profit','LNST YoY (%)')]:
+            a=paired[field+'_now'].sum(); b=paired[field+'_old'].sum(); row[label]=a/1e9 if enough(n) else np.nan; row[yoy]=100*(a/b-1) if enough(n) and b>0 else np.nan
+        four=pd.concat([at(q-i) for i in range(4)],axis=1,keys=range(4)).dropna(); k=len(four);row['Số mã TTM']=k
+        for label,field in [('DT TTM (tỷ)','rev'),('LNST mẹ TTM (tỷ)','profit')]: row[label]=sum(four[i][field].sum() for i in range(4))/1e9 if enough(k) else np.nan
+        out.append(row)
+    return pd.DataFrame(out,columns=cols)
+
+
+def macro_context(path,sector,day):
+    """Existing local macro evidence, explicit observation period and source; not forecast."""
+    try: d=pd.read_csv(path)
+    except (OSError,ValueError):return pd.DataFrame()
+    required={'id','label','period','asof','value','unit','source','source_url'}
+    if not required.issubset(d):return pd.DataFrame()
+    ids=['GDP_Q','CPI_OCT_YOY','CREDIT_YTD','INTERBANK_ON']
+    if any(k in sector.casefold() for k in ['xây dựng','thép','vật liệu','hạ tầng','đá']): ids+=['PUBLIC_INV_10M','IIP_10M']
+    if any(k in sector.casefold() for k in ['cảng','dệt','may','thủy sản','khu công nghiệp','vận tải']): ids+=['TRADE_BALANCE_10M','USDVND_CENTRAL']
+    d['asof']=pd.to_datetime(d["asof"],errors='coerce');d=d[d.id.isin(ids)&d["asof"].le(pd.Timestamp(day))&d.source.notna()&d.source_url.notna()].sort_values('asof').drop_duplicates('id',keep='last')
+    return d[['label','period','value','unit','source','source_url']].rename(columns={'label':'Chỉ tiêu','period':'Kỳ','value':'Giá trị','unit':'Đơn vị','source':'Nguồn','source_url':'Liên kết'})
+
+
+def flow_period(root,dates,groups):
+    dates=list(dates)
+    if not dates:return pd.DataFrame()
+    frames=[]
+    for dt in dates:
+        f=flow_snapshot(root,dt,groups); f['Phiên']=pd.Timestamp(dt); frames.append(f)
+    d=pd.concat(frames,ignore_index=True); rows=[]
+    for (sector,source),g in d.groupby(['Ngành','Nguồn']):
+        observed=g['Ròng quan sát (tỷ)'].notna(); n=int(observed.sum())
+        rows.append({'Ngành':sector,'Nguồn':source,'Ròng quan sát (tỷ)':g['Ròng quan sát (tỷ)'].sum(min_count=1),'Phiên có dòng':n,'Số phiên':len(dates),'Mã-phiên có dòng':int(g['Số mã có dòng'].sum()),'Mã-phiên trong rổ':int(g['Rổ'].sum()),'Chất lượng':'Đã đối chiếu nguồn; độ phủ như cột bên' if g['Chất lượng'].eq('Đã đối chiếu tổng nguồn').all() else 'Chưa đối chiếu đủ nguồn/kỳ'})
+    return pd.DataFrame(rows)
+
+
+def valuation_series(path,members,day,years):
+    try:d=pd.read_csv(path)
+    except (OSError,ValueError):return pd.DataFrame()
+    cols={'ticker','year_report','quarter_report','period_date','pe_vietcap','pb_vietcap'}
+    if not cols.issubset(d):return pd.DataFrame()
+    end=pd.Timestamp(day).to_period('Q')-1; y=pd.to_numeric(d.year_report,errors='coerce');q=pd.to_numeric(d.quarter_report,errors='coerce'); stamp=pd.to_datetime(d.period_date,errors='coerce')
+    d=d[y.between(1900,2200)&y.mod(1).eq(0)&q.isin([1,2,3,4])&(stamp.le(pd.Timestamp(day))|d.period_date.isna())&d.ticker.isin(members)].copy()
+    d['period']=pd.PeriodIndex(d.year_report.astype(int).astype(str)+'Q'+d.quarter_report.astype(int).astype(str),freq='Q');d=d[d.period.between(end-years*4+1,end)].drop_duplicates(['ticker','period'],keep=False)
+    rows=[]
+    for period in pd.period_range(end-years*4+1,end,freq='Q'):
+        g=d[d.period==period];row={'Quý':str(period)}
+        for col,label in [('pe_vietcap','P/E'),('pb_vietcap','P/B')]:
+            v=pd.to_numeric(g[col],errors='coerce');v=v[np.isfinite(v)&v.gt(0)];n=len(v);row[label]=v.median() if n>=3 and n/len(set(members))>=.6 else np.nan;row['Số mã '+label]=n
+        rows.append(row)
     return pd.DataFrame(rows)
