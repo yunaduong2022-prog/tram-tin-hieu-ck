@@ -17,13 +17,22 @@ with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,executable_path=os.environ.get('CHROMIUM_BIN') or None,args=['--no-sandbox'])
     ctx=browser.new_context()
     def serve(route):
-        if 'min3155_code=' in route.request.url:route.fulfill(status=200,content_type='text/html',body='<h1>Chart page</h1>')
-        else:route.fulfill(status=200,content_type='text/html',body='<iframe sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcdoc="'+html.escape(body,quote=True)+'"></iframe>')
+        # Playwright encodes string bodies as UTF-8, but without an explicit
+        # charset Chromium may decode a text/html navigation as Windows-1252.
+        if 'min3155_code=' in route.request.url:
+            document='<h1>Chart page</h1>'
+        else:
+            iframe_doc='<!doctype html><html><head><meta charset="utf-8"></head><body>'+body+'</body></html>'
+            document='<iframe sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcdoc="'+html.escape(iframe_doc,quote=True)+'"></iframe>'
+        document='<!doctype html><html><head><meta charset="utf-8"></head><body>'+document+'</body></html>'
+        route.fulfill(status=200,content_type='text/html; charset=utf-8',body=document.encode('utf-8'))
     ctx.route('http://127.0.0.1:8765/**',serve)
     page=ctx.new_page();page.goto('http://127.0.0.1:8765/co-phieu?min3155_filter=saved')
+    assert page.evaluate('document.characterSet').upper()=='UTF-8'
     table=page.frame_locator('iframe')
     table.locator('tbody tr').first.wait_for();assert table.locator('tbody tr').count()==3
     assert table.get_by_role('link',name='IDC',exact=True).get_attribute('href')=='?min3155_code=IDC'
+    assert table.locator('html').evaluate('el => el.ownerDocument.characterSet').upper()=='UTF-8'
     # inner_text is a rendering-dependent value; read the visible header's
     # own text nodes, excluding the separately rendered sort icon.
     header=table.locator('thead th').last
