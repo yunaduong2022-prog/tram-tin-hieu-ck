@@ -3,6 +3,7 @@ import ast
 import html
 import json
 import os
+import unicodedata
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -23,7 +24,16 @@ with sync_playwright() as p:
     table=page.frame_locator('iframe')
     table.locator('tbody tr').first.wait_for();assert table.locator('tbody tr').count()==3
     assert table.get_by_role('link',name='IDC',exact=True).get_attribute('href')=='?min3155_code=IDC'
-    assert table.locator('th').last.inner_text().startswith('GTGD TB20* (tỷ)')
+    # inner_text is a rendering-dependent value; read the visible header's
+    # own text nodes, excluding the separately rendered sort icon.
+    header=table.locator('thead th').last
+    assert header.is_visible(), 'GTGD header is not visible'
+    assert header.get_attribute('title')==cols[-1][0], (header.get_attribute('title'),cols[-1][0])
+    label=header.evaluate("el => Array.from(el.childNodes).filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join('')")
+    actual=' '.join(unicodedata.normalize('NFC',label).split())
+    expected='GTGD TB20* (tỷ)'
+    assert actual==expected, {'label':label,'expected':expected,'inner_text':header.inner_text(),'html':header.evaluate('el => el.outerHTML')}
+    assert header.locator('span.ar').count()==1, 'Missing sort icon'
     assert '20.000*' in table.locator('tbody').inner_text()
     table.locator('th').nth(2).click();assert table.locator('tbody tr').first.locator('td').nth(1).inner_text()=='IDC'
     table.locator('th').nth(2).click();assert table.locator('tbody tr').first.locator('td').nth(1).inner_text()=='VPL'
