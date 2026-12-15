@@ -5350,6 +5350,8 @@ def _route_inner():
     _mvn_requested_section = st.query_params.get("mvn_section")
     if _mvn_requested_section in MVN.SECTIONS:
         st.session_state["_nav_pending"] = ("Vĩ mô", None)
+    from stock_presets_v3155 import route_query as _route_stock_bookmark
+    _route_stock_bookmark(st.session_state, st.query_params, set(res_df['Mã'].astype(str)))
     main, sub = NAV.render_nav()
     if main == "Cổ phiếu":
         st.markdown('<style>.stApp :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.6rem!important;}</style>', unsafe_allow_html=True)

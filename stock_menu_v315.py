@@ -76,7 +76,7 @@ def compare_flow(a, b, requested):
 
 
 def preserve_controls(state):
-    for key in ('min315_stats_view','min315_flow_view','min315_flow_period','min315_scope','min315_exchange','min315_industry','min315_news_category','min3153_liq','min3154_cap_mode','min3154_cap_min','min3154_cap_max','min3152_sort_strength','min3152_sort_toHi','min3152_sort_x20'):
+    for key in ('min315_stats_view','min315_flow_view','min315_flow_period','min315_scope','min315_exchange','min315_industry','min315_news_category','min3153_liq','min3154_cap_mode','min3154_cap_min','min3154_cap_max','min3152_sort_strength','min3152_sort_toHi','min3152_sort_x20','min3155_preset','min3155_exclude_snapshot'):
         if key in state: state[key]=state[key]
 
 
@@ -109,6 +109,8 @@ def render_stats(df, codes, fund_map, watch_codes, navigate, audit=None, cap_rec
     metrics, benchmark_ok = build_metrics(df, codes)
     meta = old._sector_exchange(codes, df['Ngày'].max() if not df.empty else None)
     from stock_master_v3154 import CAP_LABEL, PRESETS, SORTS, master_rows, cap_values, filter_caps, cap_range_valid, sort_metrics
+    from stock_presets_v3155 import PARAM, PRESETS as FILTER_PRESETS, preset, encode, restore_once, filter_snapshot, audit_csv
+    restore_once(st.session_state, st.query_params.get(PARAM))
     cap_records = cap_records or {}
     caps = cap_values(cap_records)
     rows = master_rows(meta.to_dict('records'), cap_records, fund_map)
@@ -118,6 +120,19 @@ def render_stats(df, codes, fund_map, watch_codes, navigate, audit=None, cap_rec
     exchanges = sorted({r['Sàn'] for r in rows if r['Sàn'] != UNKNOWN})
     industry_options = ['Tất cả'] + industries + ([UNKNOWN] if any(UNKNOWN in r['Nhóm ngành'] for r in rows) else [])
     exchange_options = ['Tất cả'] + exchanges + ([UNKNOWN] if any(r['Sàn']==UNKNOWN for r in rows) else [])
+    p1,p2,p3,p4 = st.columns([2.2,1,1.3,2], vertical_alignment='bottom')
+    choice = p1.selectbox('Cấu hình lọc nhanh', ['Tùy chỉnh', *FILTER_PRESETS], key='min3155_preset')
+    def apply_preset():
+        name=st.session_state.get('min3155_preset')
+        if name in FILTER_PRESETS:st.session_state.update(preset(name))
+    def save_filter():
+        token=encode(st.session_state)
+        st.session_state['_min3155_restored']=token
+        st.query_params[PARAM]=token
+        st.toast('Đã lưu vào URL. Nhấn Ctrl+D để đánh dấu trang.')
+    p2.button('Áp dụng', key='min3155_apply', on_click=apply_preset, disabled=choice=='Tùy chỉnh', help='Áp dụng lại toàn bộ điều kiện của cấu hình đã chọn.')
+    p3.button('Lưu bộ lọc', key='min3155_save', on_click=save_filter, help='Lưu điều kiện hiện tại vào URL; dùng Ctrl+D để đánh dấu trang và mở lại ở phiên khác.')
+    exclude_snapshot=p4.checkbox('Loại vốn hóa snapshot',key='min3155_exclude_snapshot',help='Loại mã có vốn hóa tham chiếu snapshot; số tính từ SLCP tham chiếu vẫn chỉ là ước tính.')
     for key, options in (('min315_industry',industry_options),('min315_exchange',exchange_options)):
         if st.session_state.get(key) not in options: st.session_state[key] = 'Tất cả'
     a,b,c,d,e = st.columns([1.4,1,1.2,1.2,1.2])
@@ -133,6 +148,7 @@ def render_stats(df, codes, fund_map, watch_codes, navigate, audit=None, cap_rec
         hi=y.number_input('Vốn hóa đến (tỷ; 0 = không giới hạn)', min_value=0.0, step=100.0, key='min3154_cap_max')
         if not cap_range_valid(lo,hi):st.warning('Khoảng vốn hóa không hợp lệ.')
     filtered = filter_rows(rows, industry, exchange, watch_codes if scope == 'Watchlist' else None)
+    filtered = filter_snapshot(filtered, exclude_snapshot)
     cap_ok = set(filter_caps([r['Mã'] for r in filtered],caps,lo,hi))
     filtered = [r for r in filtered if r['Mã'] in cap_ok]
     liquid = set(liquid_codes([r['Mã'] for r in filtered],metrics,minimum))
@@ -162,7 +178,9 @@ def render_stats(df, codes, fund_map, watch_codes, navigate, audit=None, cap_rec
             st.caption(f'Đối soát {sum(map(len,audit.values()))} mã trong nguồn lịch sử (không gồm chỉ số). Không suy diễn mã ngừng giao dịch hay hủy niêm yết.')
             st.dataframe(pd.DataFrame([{'Trạng thái':labels[k],'Số mã':len(v),'Danh sách':', '.join(v)} for k,v in audit.items()]),hide_index=True,use_container_width=True)
         st.caption('Ngành: nhóm MIN từ watchlist.GROUPS và data/xep_hang_nganh.csv; nhóm ICB: bổ sung từ danh mục SSI/Vnstock, không đồng nhất với nhóm MIN. Sàn theo ngày ghi nhận: dữ liệu SSI gần nhất, danh mục quan sát tối đa 30 ngày, hoặc giá giới hạn SSI lịch sử tối đa 60 ngày (chỉ tham khảo, không xác nhận sàn hiện tại). Không suy đoán khi thiếu.')
-        st.dataframe(meta[['Mã','Tên doanh nghiệp','Ngành','Sàn','Ngày nguồn sàn','Nguồn sàn',CAP_LABEL,'Loại vốn hóa','Nguồn vốn hóa','Ngày nguồn vốn hóa','Ngày giá vốn hóa','SLCP tham chiếu']], hide_index=True, use_container_width=True)
+        st.caption('Bảng nguồn dưới đây theo toàn rổ, không bị giới hạn bởi bộ lọc. Lưu bộ lọc ghi vào URL, không lưu trên máy chủ; đánh dấu URL (Ctrl+D) để mở lại. Cấu hình nhanh chỉ áp dụng khi bấm Áp dụng.')
+        st.download_button('Tải danh mục & kiểm tra thiếu dữ liệu (CSV)', audit_csv(rows), file_name='min_stock_master_audit.csv', mime='text/csv', key='min3155_audit_download')
+        st.dataframe(pd.DataFrame(rows, columns=meta.columns)[['Mã','Tên doanh nghiệp','Ngành','Sàn','Ngày nguồn sàn','Nguồn sàn',CAP_LABEL,'Loại vốn hóa','Nguồn vốn hóa','Ngày nguồn vốn hóa','Ngày giá vốn hóa','SLCP tham chiếu']], hide_index=True, use_container_width=True)
         st.caption('Vốn hóa chung: giá đóng cửa (nghìn đồng) × SLCP tham chiếu / 1 triệu = tỷ đồng, hoặc số vốn hóa snapshot/nhập tay khi không tính được (nhập tay ưu tiên). Dấu * là snapshot, không xác nhận cùng phiên. Ngày nguồn trống = chưa xác minh; SLCP có thể thay đổi sau kỳ. Khi bật lọc vốn hóa, mã thiếu số liệu không đạt; điểm sức mạnh không đổi. Không dùng số này để backtest lịch sử.')
         st.caption('Trọng số: '+'; '.join(LABELS[k]+': '+', '.join(f'{a} {w}%' for a,w in v.items()) for k,v in PROFILES.items()))
         st.caption('RS20 là tỷ số hiệu suất so VN-Index; r5/21/63/126 là hiệu suất 5/21/63/126 phiên; x20 = KL/MA20; value20 = giá đóng cửa (nghìn đồng) × KL khớp lệnh / 1 triệu, TB20 tỷ đồng ước tính. Không phải GTGD thực tế. Khi lọc thanh khoản, mã thiếu dữ liệu không đạt lọc. Điểm mạnh không phải điểm mua; tránh mua đuổi.')
