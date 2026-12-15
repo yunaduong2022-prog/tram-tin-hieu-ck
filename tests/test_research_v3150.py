@@ -12,7 +12,7 @@ class TestV315(unittest.TestCase):
         menu=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='MENU' for t in n.targets))
         self.assertEqual([display_sub(s) for s in menu['Cổ phiếu']],['Phân tích cổ phiếu','Thống kê giao dịch','Dòng tiền','Tin tức & sự kiện'])
         self.assertIn('Dòng tiền khối ngoại',menu['Thị trường'])
-        self.assertIn('Định giá ngành',menu['Ngành'])
+        self.assertIn('Tài chính & Định giá',menu['Ngành'])
     def test_aliases(self):
         for name in ('Biến động giá','Phạm vi giá','Thanh khoản'):
             state={};self.assertEqual(normalize_sub(name,state),'Thống kê giao dịch');self.assertEqual(state['min315_stats_view'],name)
