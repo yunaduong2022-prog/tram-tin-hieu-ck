@@ -5208,8 +5208,14 @@ def page_stock_group_v315(sub):
         audit = universe_audit(all_codes, loaded_last, codes, latest_date)
         return render_stats(df, codes, fm, watched, NAV.goto, audit=audit, cap_records=_stock_master_caps(WY_KEY))
     if sub == "Dòng tiền":
-        from stock_menu_v315 import render_flow
-        return render_flow(df, codes, fm, NAV.goto)
+        from stock_flow_ui_v3160 import render_flow
+        try:
+            watched = set(MW.load()["Mã"])
+        except (OSError, ValueError, KeyError, TypeError):
+            watched = set()
+            st.caption("Chưa đọc được Watchlist; bộ lọc Watchlist có thể trống.")
+        return render_flow(df, codes, fm, NAV.goto, watch_codes=watched,
+                           cap_records=_stock_master_caps(WY_KEY), r2_status=_R2_SYNC_STATUS)
     ST.render(sub, df, codes, fm, WL.GROUPS)
 
 
@@ -5327,6 +5333,8 @@ def _route_inner():
     _preserve_stock_state(st.session_state)
     from stock_menu_v315 import preserve_controls
     preserve_controls(st.session_state)
+    from stock_flow_bookmark_v3160 import preserve as _preserve_flow_controls
+    _preserve_flow_controls(st.session_state)
     with st.container(key="min272-brand-row"):
         brand_col, theme_col = st.columns([8, 1.5], gap="small")
         with brand_col:
@@ -5351,6 +5359,8 @@ def _route_inner():
     if _mvn_requested_section in MVN.SECTIONS:
         st.session_state["_nav_pending"] = ("Vĩ mô", None)
     from stock_presets_v3155 import route_query as _route_stock_bookmark
+    from stock_flow_bookmark_v3160 import restore as _route_flow_bookmark
+    _route_flow_bookmark(st.session_state, st.query_params)
     _route_stock_bookmark(st.session_state, st.query_params, set(res_df['Mã'].astype(str)))
     main, sub = NAV.render_nav()
     if main == "Cổ phiếu":

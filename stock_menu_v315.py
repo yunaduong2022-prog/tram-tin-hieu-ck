@@ -128,6 +128,8 @@ def render_stats(df, codes, fund_map, watch_codes, navigate, audit=None, cap_rec
     def save_filter():
         token=encode(st.session_state)
         st.session_state['_min3155_restored']=token
+        from stock_flow_bookmark_v3160 import PARAM as FLOW_PARAM
+        if FLOW_PARAM in st.query_params:del st.query_params[FLOW_PARAM]
         st.query_params[PARAM]=token
         st.toast('Đã lưu vào URL. Nhấn Ctrl+D để đánh dấu trang.')
     p2.button('Áp dụng', key='min3155_apply', on_click=apply_preset, disabled=choice=='Tùy chỉnh', help='Áp dụng lại toàn bộ điều kiện của cấu hình đã chọn.')
@@ -165,7 +167,7 @@ def render_stats(df, codes, fund_map, watch_codes, navigate, audit=None, cap_rec
     n_exchange = sum(r['Sàn'] != UNKNOWN for r in rows)
     day = df['Ngày'].max() if not df.empty else None
     day_text = f'{day:%d/%m/%Y}' if day is not None and pd.notna(day) else '—'
-    st.caption(f'EOD {day_text} · {len(selected)}/{len(rows)} mã phù hợp · {n_scored} mã đủ tiêu chí xếp hạng · Ngành {n_sector}/{len(rows)} · Sàn {n_exchange}/{len(rows)} · Vốn hóa {sum(c in caps for c in codes)}/{len(rows)}')
+    st.caption(f'EOD {day_text} · {len(selected)}/{len(rows)} mã phù hợp · {n_scored} mã đủ tiêu chí xếp hạng toàn rổ · Ngành {n_sector}/{len(rows)} · Sàn {n_exchange}/{len(rows)} · Vốn hóa {sum(c in caps for c in codes)}/{len(rows)}')
     if not selected or df.empty:
         st.info('Không có mã phù hợp hoặc chưa có dữ liệu EOD.')
     else:

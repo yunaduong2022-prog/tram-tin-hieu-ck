@@ -49,7 +49,8 @@ class TestV315(unittest.TestCase):
     def test_existing_routes_and_renderers(self):
         app=source('app.py');self.assertIn('return page_stock()',app)
         self.assertIn('return render_stats(df, codes, fm, watched, NAV.goto, audit=audit, cap_records=_stock_master_caps(WY_KEY))',app)
-        self.assertIn('return render_flow(df, codes, fm, NAV.goto)',app)
+        self.assertIn('from stock_flow_ui_v3160 import render_flow',app)
+        self.assertIn('return render_flow(df, codes, fm, NAV.goto, watch_codes=watched,',app)
         self.assertIn('ST.render(sub, df, codes, fm, WL.GROUPS)',app)
         self.assertIn('flow=_flow',app)
         for name in ('foreign_stock_tab.py','stock_proprietary_tab.py'):
