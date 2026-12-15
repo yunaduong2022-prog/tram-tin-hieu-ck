@@ -1,0 +1,28 @@
+name: MIN Research V3.1.5.1
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    name: Stock metadata sync and compact flow validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile app.py stock_tabs.py stock_menu_v315.py stock_metadata_v3151.py stock_flow_ui_v3151.py foreign_stock_tab.py stock_proprietary_tab.py
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_research_v315[01].py' -v
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_research_v314[23].py' -v
+      - run: python -m pip install 'streamlit>=1.51,<2' 'pandas>=2,<3' 'plotly>=5.20,<7'
+      - name: Real metadata and Streamlit render/rerun
+        run: PYTHONPATH=. python tests/stock_menu3151_streamlit_smoke.py
+      - name: Previous grouped controls regression
+        run: PYTHONPATH=. python tests/stock_menu315_streamlit_smoke.py

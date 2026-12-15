@@ -7,8 +7,8 @@ import streamlit as st
 import stock_tabs as old
 from stock_menu_v315 import render_stats
 codes=['AAA','BBB']
-old._sector_exchange=lambda codes:pd.DataFrame({'Mã':codes,'Ngành':['A','B'],'Sàn':['HOSE','HNX']})
-old.market_table=lambda mode,df,codes:st.caption('TABLE '+mode+' '+','.join(codes))
+old._sector_exchange=lambda codes,asof=None:pd.DataFrame({'Mã':codes,'Ngành':['A','B'],'Sàn':['HOSE','HNX'],'Nhóm ngành':[('A',),('B',)],'Ngày nguồn sàn':[None,None],'Nguồn sàn':[None,None]})
+old.market_table=lambda mode,df,codes,**kwargs:st.caption('TABLE '+mode+' '+','.join(codes))
 old.TABS={k:(lambda g,c,f:st.caption('DETAIL '+c)) for k in ('Biến động giá','Phạm vi giá','Thanh khoản')}
 df=pd.DataFrame({'Mã':codes,'Ngày':pd.to_datetime(['2026-12-11']*2)})
 render_stats(df,codes,{}, {'BBB'}, lambda *args:st.caption('OPEN '+str(args)))

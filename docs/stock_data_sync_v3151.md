@@ -1,0 +1,7 @@
+# V3.1.5.1 · Data Sync & UI Optimization
+
+- Trading stats use the same `watchlist.GROUPS` sector membership as the sector page. Multi-industry tickers retain all memberships; exclude VN30, old portfolio and corporate-family groups from industry options. Missing is not inferred from company name or FA.
+- Exchange classification uses existing `security_master.evidence` as of EOD. Dated observations, including price-limit hints, do not prove current listing status; no undated guesses. Missing/conflicting evidence remains unclassified. Coverage and evidence dates are visible.
+- Filter and table use the same metadata snapshot across all three trading stats. Watchlist is intersected, never used to build the industry list. All filters retain their state when valid.
+- Grouped flow controls in one row, default both sources and 20 observations on a fresh session. Existing valid preferences and selected symbol retained. Separate source dates and totals; no merging or filling missing values with zero. 1/10/20 net values require sufficient valid observations. Daily table and EOD comparison remain expandable. Hide irrelevant price-limit and technical-history notices only in grouped flow; other views retain data warnings.
+- No changes to FA, TA, Backtest, data collection, source validation, core engines or four-menu structure. Updated older tests only for metadata argument and fixture schema; new tests use repository EOD universe and actual group mapping.

@@ -92,8 +92,8 @@ def _choose_code(st, codes, key):
     return code
 
 
-def _open(st, code, navigate):
-    if st.button('Mở phân tích cổ phiếu', key='min315_open_'+code):
+def _open(st, code, navigate, compact=False):
+    if st.button('Xem phân tích' if compact else 'Mở phân tích cổ phiếu', key='min315_open_'+code):
         st.session_state['selected_code'] = code
         navigate('Cổ phiếu','Biểu đồ')
 
@@ -103,22 +103,33 @@ def render_stats(df, codes, fund_map, watch_codes, navigate):
     import streamlit as st
     import stock_tabs as old
     st.caption('Ba góc nhìn chung dữ liệu EOD. Chọn bộ lọc, sau đó chọn chế độ xem.')
-    meta = old._sector_exchange(codes)
-    for name in ('Ngành','Sàn'):
-        meta[name] = meta[name].fillna('Chưa phân loại').astype(str).replace('', 'Chưa phân loại')
+    from stock_metadata_v3151 import UNKNOWN, filter_rows
+    meta = old._sector_exchange(codes, df['Ngày'].max() if not df.empty else None)
+    rows = meta.to_dict('records')
+    industries = sorted({g for r in rows for g in r['Nhóm ngành'] if g != UNKNOWN})
+    exchanges = sorted({r['Sàn'] for r in rows if r['Sàn'] != UNKNOWN})
+    industry_options = ['Tất cả'] + industries + ([UNKNOWN] if any(UNKNOWN in r['Nhóm ngành'] for r in rows) else [])
+    exchange_options = ['Tất cả'] + exchanges + ([UNKNOWN] if any(r['Sàn']==UNKNOWN for r in rows) else [])
+    for key, options in (('min315_industry',industry_options),('min315_exchange',exchange_options)):
+        if st.session_state.get(key) not in options: st.session_state[key] = 'Tất cả'
     a,b,c = st.columns(3)
-    industry = a.selectbox('Ngành', ['Tất cả']+sorted(set(meta['Ngành'])-{'Tất cả'}), key='min315_industry')
-    exchange = b.selectbox('Sàn', ['Tất cả']+sorted(set(meta['Sàn'])-{'Tất cả'}), key='min315_exchange')
+    industry = a.selectbox('Ngành', industry_options, key='min315_industry')
+    exchange = b.selectbox('Sàn', exchange_options, key='min315_exchange')
     scope = c.selectbox('Phạm vi', ['Toàn bộ mã','Watchlist'], key='min315_scope')
-    if industry != 'Tất cả': meta = meta[meta['Ngành'].eq(industry)]
-    if exchange != 'Tất cả': meta = meta[meta['Sàn'].eq(exchange)]
-    if scope == 'Watchlist': meta = meta[meta['Mã'].isin(watch_codes)]
+    filtered = filter_rows(rows, industry, exchange, watch_codes if scope == 'Watchlist' else None)
+    meta = pd.DataFrame(filtered, columns=meta.columns)
     selected = meta['Mã'].tolist()
+    n_sector = sum(UNKNOWN not in r['Nhóm ngành'] for r in rows)
+    n_exchange = sum(r['Sàn'] != UNKNOWN for r in rows)
+    st.caption(f'Độ phủ toàn bộ rổ: ngành {n_sector}/{len(rows)} mã · sàn {n_exchange}/{len(rows)} mã. Mã có nhiều ngành được lọc theo từng nhóm.')
+    with st.expander('Nguồn phân ngành & sàn', expanded=False):
+        st.caption('Ngành: watchlist.GROUPS, cùng trang Ngành; loại nhóm VN30 và nhóm tập đoàn. Sàn: security_master.evidence theo ngày EOD; có thể là quan sát trước ngày EOD, không khẳng định trạng thái niêm yết hiện tại.')
+        st.dataframe(meta[['Mã','Ngành','Sàn','Ngày nguồn sàn','Nguồn sàn']], hide_index=True, use_container_width=True)
     mode = st.radio('Chế độ xem', STATS, horizontal=True, key='min315_stats_view')
     if not selected or df.empty:
         st.info('Không có mã phù hợp hoặc chưa có dữ liệu EOD.'); return
     st.caption(f'{len(selected)} mã phù hợp · ngày dữ liệu gần nhất {df["Ngày"].max():%d/%m/%Y}')
-    old.market_table(mode, df, selected)
+    old.market_table(mode, df, selected, metadata=meta)
     if mode == 'Phạm vi giá':
         counts = df.groupby('Mã')['Ngày'].nunique()
         short = [f'{code} ({int(counts.get(code,0))}/250)' for code in selected if counts.get(code,0)<250]
@@ -139,12 +150,15 @@ def render_stats(df, codes, fund_map, watch_codes, navigate):
 
 def render_flow(df, codes, fund_map, navigate):
     import streamlit as st
-    code = _choose_code(st, codes, 'min315_flow_code')
-    if code is None: st.info('Chưa có danh sách mã.'); return
-    a,b=st.columns([2,1])
-    view=a.radio('Nguồn dòng tiền',FLOW,horizontal=True,key='min315_flow_view')
-    requested=b.selectbox('Số phiên có dữ liệu', PERIODS,index=2,key='min315_flow_period',format_func=lambda n:f'{n} phiên')
-    _open(st,code,navigate)
+    if not len(codes): st.info('Chưa có danh sách mã.'); return
+    if st.session_state.get('min315_flow_view') not in FLOW: st.session_state['min315_flow_view'] = 'Cả hai'
+    a,b,c,d = st.columns([1.4,2.3,1.1,1.1], vertical_alignment='bottom')
+    with a:
+        code = _choose_code(st, codes, 'min315_flow_code')
+    view=b.radio('Nguồn dòng tiền',FLOW,horizontal=True,key='min315_flow_view')
+    requested=c.selectbox('Số phiên có dữ liệu', PERIODS,index=2,key='min315_flow_period',format_func=lambda n:f'{n} phiên')
+    with d:
+        _open(st,code,navigate,compact=True)
     st.caption('Mỗi nguồn có ngày cập nhật và độ phủ riêng. Số phiên là số ngày có bản ghi, có thể không liên tiếp. Không cộng hai nguồn hay điền 0 cho ngày thiếu.')
     foreign = proprietary = None
     if view in ('Khối ngoại','Cả hai'):

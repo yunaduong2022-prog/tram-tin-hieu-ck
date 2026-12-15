@@ -5146,8 +5146,15 @@ def page_stock_tab(sub):
 
 def page_stock_group_v315(sub):
     from stock_menu_v315 import display_sub
-    st.title(f"📊 {display_sub(sub)}")
-    header()
+    if sub == "Dòng tiền":
+        st.subheader("Dòng tiền cổ phiếu")
+    else:
+        st.title(f"📊 {display_sub(sub)}")
+    if sub == "Thống kê giao dịch":
+        with st.expander("Ghi chú dữ liệu", expanded=False):
+            header()
+    elif sub != "Dòng tiền":
+        header()
     fm = {}
     fm = FG.load_fund_map()   # đã chặn số mặc định / ngoài miền (fund_guard.py)
     cap = {}
@@ -5315,14 +5322,15 @@ def _route_inner():
     main, sub = NAV.render_nav()
     if main == "Cổ phiếu":
         st.markdown('<style>.stApp :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.6rem!important;}</style>', unsafe_allow_html=True)
-    if _MIN315_PRICE_LEGEND and not (main == "Cổ phiếu" and sub == "Biểu đồ"):
+    if _MIN315_PRICE_LEGEND and not (main == "Cổ phiếu" and sub in ("Biểu đồ", "Dòng tiền")):
         with st.container(key="min276-price-legend"):
             with st.expander("Ghi chú giá trần/sàn", expanded=False):
                 st.caption("Màu tím/xanh lơ: trần/sàn chính thức hoặc ước tính từ EOD nếu thiếu giới hạn cùng ngày. Dấu *: ước tính, chưa xác minh giá tham chiếu chính thức.")
     # EOD-only source caption; no 15m overlay in any page.
     # No modification to confirmed EOD scanners or backtests.
-    with st.container(key="min272-eod-caption"):
-        st.caption("✅ Giá EOD đã xác nhận · Biểu đồ 1D / 1W / 1M")
+    if not (main == "Cổ phiếu" and sub == "Dòng tiền"):
+        with st.container(key="min272-eod-caption"):
+            st.caption("✅ Giá EOD đã xác nhận · Biểu đồ 1D / 1W / 1M")
     if main == "Vĩ mô":
         return MVN.render(UOM.render, sector_prices=raw)
     if main == "Cổ phiếu" and sub == "Đa khung D-W-M":

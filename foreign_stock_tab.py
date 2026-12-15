@@ -137,11 +137,14 @@ def render(df,codes,fund_map=None, *, selected_code=None, requested_period=None)
         period = period_length(requested_period, len(own))
         st.caption(f'Ngày mới nhất: {own.iloc[-1]["date"]:%d/%m/%Y} · {period}/{requested_period} ngày có bản ghi được yêu cầu.')
         if period < requested_period: st.warning('Thiếu độ phủ; tổng chỉ tính trên số ngày thực có, không phải đủ kỳ yêu cầu.')
-        from stock_menu_v315 import flow_state
-        st.caption(flow_state(own['net_val'].tolist()) + ' · theo 1/10/20 bản ghi mới nhất, độc lập với kỳ biểu đồ.')
+
     q=own.tail(period)
     price=_eod_for_code(df,code)
     merged=_merge_price(q,price)
+    if requested_period is not None:
+        from stock_flow_ui_v3151 import render_grouped
+        render_grouped(st, q, own, merged, code, 'foreign', _table, _bar_chart, _compare_chart)
+        return list(zip(q['date'], q['net_val']))
     a,b,c,d=st.columns(4)
     a.metric(f'Giá trị ròng {period} phiên (tỷ)',f'{q.net_val.sum()/1e9:+,.2f}')
     b.metric('Phiên mua ròng',int(q.net_val.gt(0).sum()))
