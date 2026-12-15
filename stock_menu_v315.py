@@ -115,7 +115,7 @@ def render_stats(df, codes, fund_map, watch_codes, navigate):
     a,b,c = st.columns(3)
     industry = a.selectbox('Ngành', industry_options, key='min315_industry')
     exchange = b.selectbox('Sàn', exchange_options, key='min315_exchange')
-    scope = c.selectbox('Phạm vi', ['Toàn bộ mã','Watchlist'], key='min315_scope')
+    scope = c.selectbox('Phạm vi', ['Toàn bộ mã','Watchlist'], index=0, key='min315_scope')
     filtered = filter_rows(rows, industry, exchange, watch_codes if scope == 'Watchlist' else None)
     meta = pd.DataFrame(filtered, columns=meta.columns)
     selected = meta['Mã'].tolist()
@@ -129,7 +129,13 @@ def render_stats(df, codes, fund_map, watch_codes, navigate):
     if not selected or df.empty:
         st.info('Không có mã phù hợp hoặc chưa có dữ liệu EOD.'); return
     st.caption(f'{len(selected)} mã phù hợp · ngày dữ liệu gần nhất {df["Ngày"].max():%d/%m/%Y}')
-    old.market_table(mode, df, selected, metadata=meta)
+    from stock_strength_v3152 import MODE_METRIC
+    labels = {'strength':'Sức mạnh cao nhất', 'toHi':'Gần đỉnh 52 tuần nhất', 'x20':'KL/MA20 cao nhất'}
+    default = MODE_METRIC[mode]
+    choices = [default] + [m for m in labels if m != default]
+    metric = st.selectbox('Sắp xếp & xếp hạng', choices, format_func=labels.get,
+                          key='min3152_sort_'+default)
+    old.market_table(mode, df, selected, metadata=meta, universe=codes, rank_metric=metric)
     if mode == 'Phạm vi giá':
         counts = df.groupby('Mã')['Ngày'].nunique()
         short = [f'{code} ({int(counts.get(code,0))}/250)' for code in selected if counts.get(code,0)<250]

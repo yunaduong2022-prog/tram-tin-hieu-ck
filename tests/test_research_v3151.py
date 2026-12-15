@@ -61,7 +61,7 @@ class TestDataSync(unittest.TestCase):
         self.assertIn('sub in ("Biểu đồ", "Dòng tiền")',app)
         self.assertIn('elif sub != "Dòng tiền":',app)
         menu=(ROOT/'stock_menu_v315.py').read_text(encoding='utf-8-sig')
-        self.assertIn('old.market_table(mode, df, selected, metadata=meta)',menu)
+        self.assertIn('old.market_table(mode, df, selected, metadata=meta, universe=codes, rank_metric=metric)',menu)
         self.assertIn("st.session_state['min315_flow_view'] = 'Cả hai'",menu)
         for name in ('foreign_stock_tab.py','stock_proprietary_tab.py'):
             self.assertIn('render_grouped(st, q,',(ROOT/name).read_text(encoding='utf-8-sig'))

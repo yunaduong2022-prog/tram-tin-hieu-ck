@@ -120,17 +120,17 @@ tbody tr:nth-child(odd){background:#161B26}tbody tr:nth-child(even){background:#
 tbody tr:hover{background:#1F2635}td.code{color:#7C6CF0;font-weight:700}td.pos{color:#3FD6AE}td.neg{color:#FF7B72}td.na{color:#566070}
 </style><div class="wrap"><table><thead><tr id="h"></tr></thead><tbody id="b"></tbody></table></div>
 <script>
-const COLS=__COLS__,ROWS=__ROWS__,PX=__PX_COLORS__;let sk=null,asc=true;
+const COLS=__COLS__,ROWS=__ROWS__,PX=__PX_COLORS__;const ci=Math.max(0,COLS.findIndex(c=>c[0]==="Mã CK"));let sk=null,asc=true;
 const fmt=(v,t)=>v===null||v===undefined||v===""?null:t==="txt"?String(v):t==="num1"?Number(v).toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1}):t==="num2"?Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):t==="num0"?Math.round(Number(v)).toLocaleString("en-US"):t==="mult"?Number(v).toFixed(2)+"x":t==="chg"?(Number(v)>0?"+":"")+Number(v).toFixed(2)+"%":Number(v).toLocaleString("en-US",{maximumFractionDigits:2})+"%";
 function draw(){const h=document.getElementById("h");h.innerHTML="";
  COLS.forEach((c,i)=>{const th=document.createElement("th");th.className=sk===i?"on":"";th.innerHTML=c[0]+'<span class="ar">'+(sk===i?(asc?"↑":"↓"):"⇅")+"</span>";
   th.onclick=()=>{asc=sk===i?!asc:true;sk=i;draw()};h.appendChild(th)});
  let r=ROWS.slice();if(sk!==null){const t=COLS[sk][1];r.sort((a,b)=>{let x=a[sk],y=b[sk];
-  if(x===null||x==="")return 1;if(y===null||y==="")return -1;
+  if(x===null||x==="")return (y===null||y==="")?0:1;if(y===null||y==="")return -1;
   const c=t==="txt"?String(x).localeCompare(String(y)):x-y;return asc?c:-c})}
  const b=document.getElementById("b");b.innerHTML="";
  r.forEach(row=>{const tr=document.createElement("tr");row.forEach((v,i)=>{const td=document.createElement("td");const f=fmt(v,COLS[i][1]);
-  if(i===0)td.className="code";if(COLS[i][1]==="chg"&&v!==null&&v!==""){td.className=Number(v)>0?"pos":Number(v)<0?"neg":""}if(f===null){td.className="na";td.textContent="—"}else {td.textContent=f;if(PX[row[0]]&&["Giá","1 phiên"].includes(COLS[i][0]))td.style.setProperty("color",PX[row[0]],"important")}tr.appendChild(td)});b.appendChild(tr)})}
+  if(i===ci)td.className="code";if(COLS[i][1]==="chg"&&v!==null&&v!==""){td.className=Number(v)>0?"pos":Number(v)<0?"neg":""}if(f===null){td.className="na";td.textContent="—"}else {td.textContent=f;if(PX[row[ci]]&&["Giá","1 phiên"].includes(COLS[i][0]))td.style.setProperty("color",PX[row[ci]],"important")}tr.appendChild(td)});b.appendChild(tr)})}
 draw();
 </script>"""
 
@@ -440,7 +440,7 @@ def _sector_exchange(codes, asof=None) -> pd.DataFrame:
     return pd.DataFrame(metadata_rows(codes, asof), columns=['Mã','Ngành','Sàn','Nhóm ngành','Ngày nguồn sàn','Nguồn sàn'])
 
 
-def market_table(sub, df, codes, *, metadata=None):
+def market_table(sub, df, codes, *, metadata=None, universe=None, rank_metric=None):
     st_ = _market_stats(df, f"{len(df)}-{df['Ngày'].max():%Y%m%d}")
     from price_colors import display
     px_colors = {}
@@ -448,6 +448,23 @@ def market_table(sub, df, codes, *, metadata=None):
     cols = [("Mã CK", "txt"), ("Ngành", "txt"), ("Sàn", "txt")] + [(h, k) for h, _, k in spec]
     rows = []
     meta = _sector_exchange(codes, df["Ngày"].max()) if metadata is None else metadata
+    ranked = universe is not None
+    metrics, ranks = {}, {}
+    if ranked:
+        from stock_strength_v3152 import MODE_METRIC, build_metrics, rank_codes
+        metrics, benchmark_ok = build_metrics(df, universe)
+        metric = rank_metric or MODE_METRIC[sub]
+        order, ranks = rank_codes(meta['Mã'].tolist(), metrics, metric)
+        meta = meta.set_index('Mã').loc[order].reset_index()
+        cols = [("Hạng", "num0")] + cols[:3] + [("Sức mạnh /100", "num1"), ("RS20 / VNI", "num2")] + cols[3:]
+        n_scored = sum('strength' in m for m in metrics.values())
+        st.caption(f'Điểm sức mạnh: {n_scored}/{len(universe)} mã đủ dữ liệu trong rổ EOD nghiên cứu; hạng tính trong phạm vi đang lọc.')
+        if not benchmark_ok:
+            st.warning('Thiếu VN-Index cùng kỳ; chưa chấm điểm sức mạnh. Có thể chọn cách xếp hạng khác.')
+        elif not n_scored:
+            st.warning('Chưa có mã đủ dữ liệu để chấm điểm sức mạnh; có thể chọn cách xếp hạng khác.')
+        with st.expander('Cách tính sức mạnh & xếp hạng', expanded=False):
+            st.caption('Percentile toàn rổ đủ dữ liệu: RS20 30%, hiệu suất 21 phiên 25%, 5 phiên 20%, 63 phiên 15%, KL/MA20 10% (MA20 gồm phiên mới nhất). Điểm làm tròn 1 chữ số. Cần 64 phiên trùng ngày VN-Index; ngày thiếu trong EOD được bổ sung từ data/index_prices.csv nếu có, không dùng chỉ số thay thế. Hạng đồng điểm giống nhau; mã thiếu dữ liệu đứng cuối. Gần đỉnh cần đủ 250 phiên; thanh khoản cần đủ 20 phiên. Hạng theo tiêu chí đang chọn, không đổi khi bấm sắp xếp cột. Sức mạnh không đồng nghĩa điểm mua, tránh mua đuổi.')
     for _, r in meta.iterrows():
         code = r["Mã"]
         s_ = st_.loc[code] if code in st_.index else None
@@ -458,7 +475,18 @@ def market_table(sub, df, codes, *, metadata=None):
             if px.verified:
                 for i, (_,key,_) in enumerate(spec):
                     if key == "r1": vals[i] = px.pct
-        rows.append([code, None if pd.isna(r["Ngành"]) else r["Ngành"], None if pd.isna(r["Sàn"]) else r["Sàn"]] + vals)
+        identity = [code, None if pd.isna(r["Ngành"]) else r["Ngành"], None if pd.isna(r["Sàn"]) else r["Sàn"]]
+        if ranked:
+            m = metrics.get(code, {})
+            # Ranking keys use full windows; retain old descriptive partial-window values elsewhere.
+            for i, (_, key, _) in enumerate(spec):
+                if key in ('toHi', 'x20'):
+                    vals[i] = m.get(key)
+                elif vals[i] is not None and not np.isfinite(vals[i]):
+                    vals[i] = None
+            rows.append([ranks.get(code)] + identity + [m.get('strength'), m.get('rs20')] + vals)
+        else:
+            rows.append(identity + vals)
     _dark_table(cols, rows, price_colors=px_colors)
     st.caption(f"{len(rows)} mã · tính từ dữ liệu giá/khối lượng đang nạp. Bấm tiêu đề cột để sắp xếp. "
                "Ngành: cùng rổ trang Ngành; Sàn: bằng chứng phân loại có ngày, không suy đoán khi thiếu.")

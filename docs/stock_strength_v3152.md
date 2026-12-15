@@ -1,0 +1,6 @@
+# V3.1.5.2 — Thống kê giao dịch: xếp hạng sức mạnh
+
+- Điểm 0–100: percentile trên các mã đủ cả 5 chỉ tiêu của rổ nghiên cứu EOD đang nạp, trước khi lọc ngành/sàn/Watchlist. RS20/VN-Index 30%, R21 25%, R5 20%, R63 15%, KL phiên/MA20 10%. RS20 = tỷ lệ tăng trưởng giá / tỷ lệ tăng trưởng chỉ số cùng ngày. MA20 bao gồm phiên mới nhất. Percentile trung bình khi trùng giá trị, rổ một mã = 50; điểm làm tròn 1 chữ số.
+- Yêu cầu 64 phiên cổ phiếu trùng lịch VN-Index đến phiên mới nhất và đủ 20 khối lượng hợp lệ; dùng data/index_prices.csv bổ sung ngày chỉ số thiếu trong EOD, ưu tiên EOD ở ngày trùng; không sử dụng proxy, không điền dữ liệu thiếu. Mã thiếu đứng cuối và không có hạng khi thiếu chỉ tiêu xếp hạng. Điểm 0 là giá trị thật, không phải thiếu dữ liệu.
+- Mặc định Biến động giá theo điểm sức mạnh giảm dần, Phạm vi giá theo khoảng cách đến đỉnh 250 phiên tăng dần, Thanh khoản theo KL/MA20 giảm dần. Có thể chọn tiêu chí khác. Hạng trong tập lọc (đồng hạng kiểu 1,1,3); điểm không đổi theo bộ lọc. Click header chỉ đổi thứ tự hiển thị. Các chỉ tiêu mô tả phạm vi ngắn vẫn có chú thích như V3.1.5.1.
+- Phạm vi mặc định toàn bộ mã nghiên cứu hiện có, không phải toàn bộ mã niêm yết. Không thay đổi FA/TA, chỉ báo, Backtest, nguồn ngành hoặc nguồn giá. Điểm là thứ hạng tương đối, không phải tín hiệu mua bán; mã yếu tuyệt đối vẫn có thể đứng đầu nếu thị trường yếu.
