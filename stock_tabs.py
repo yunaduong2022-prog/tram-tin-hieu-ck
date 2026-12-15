@@ -121,13 +121,13 @@ tbody tr:hover{background:#1F2635}td.code{color:#7C6CF0;font-weight:700}td.pos{c
 </style><div class="wrap"><table><thead><tr id="h"></tr></thead><tbody id="b"></tbody></table></div>
 <script>
 const COLS=__COLS__,ROWS=__ROWS__,PX=__PX_COLORS__;const ci=Math.max(0,COLS.findIndex(c=>c[0]==="Mã CK"));let sk=null,asc=true;
-const fmt=(v,t)=>v===null||v===undefined||v===""?null:t==="txt"?String(v):t==="num1"?Number(v).toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1}):t==="num2"?Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):t==="num0"?Math.round(Number(v)).toLocaleString("en-US"):t==="mult"?Number(v).toFixed(2)+"x":t==="chg"?(Number(v)>0?"+":"")+Number(v).toFixed(2)+"%":Number(v).toLocaleString("en-US",{maximumFractionDigits:2})+"%";
+const fmt=(v,t)=>v===null||v===undefined||v===""?null:t==="txt"?String(v):t==="num1"?Number(v).toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1}):t==="num2"?Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):t==="cap"?Number(v[0]).toLocaleString("vi-VN",{maximumFractionDigits:1})+(v[1]?"*":""):t==="num0"?Math.round(Number(v)).toLocaleString("en-US"):t==="mult"?Number(v).toFixed(2)+"x":t==="chg"?(Number(v)>0?"+":"")+Number(v).toFixed(2)+"%":Number(v).toLocaleString("en-US",{maximumFractionDigits:2})+"%";
 function draw(){const h=document.getElementById("h");h.innerHTML="";
  COLS.forEach((c,i)=>{const th=document.createElement("th");th.className=sk===i?"on":"";th.innerHTML=c[0]+'<span class="ar">'+(sk===i?(asc?"↑":"↓"):"⇅")+"</span>";
   th.onclick=()=>{asc=sk===i?!asc:true;sk=i;draw()};h.appendChild(th)});
  let r=ROWS.slice();if(sk!==null){const t=COLS[sk][1];r.sort((a,b)=>{let x=a[sk],y=b[sk];
   if(x===null||x==="")return (y===null||y==="")?0:1;if(y===null||y==="")return -1;
-  const c=t==="txt"?String(x).localeCompare(String(y)):x-y;return asc?c:-c})}
+  const c=t==="txt"?String(x).localeCompare(String(y)):t==="cap"?x[0]-y[0]:x-y;return asc?c:-c})}
  const b=document.getElementById("b");b.innerHTML="";
  r.forEach(row=>{const tr=document.createElement("tr");row.forEach((v,i)=>{const td=document.createElement("td");const f=fmt(v,COLS[i][1]);
   if(i===ci||COLS[i][0]==="Điểm /100")td.className="code";if(COLS[i][1]==="chg"&&v!==null&&v!==""){td.className=Number(v)>0?"pos":Number(v)<0?"neg":""}if(f===null){td.className="na";td.textContent="—"}else {td.textContent=f;if(PX[row[ci]]&&["Giá","1 phiên"].includes(COLS[i][0]))td.style.setProperty("color",PX[row[ci]],"important")}tr.appendChild(td)});b.appendChild(tr)})}
@@ -457,7 +457,7 @@ def market_table(sub, df, codes, *, metadata=None, universe=None, rank_metric=No
         metric = rank_metric or MODE_METRIC[sub]
         order, ranks = rank_codes(meta['Mã'].tolist(), metrics, metric)
         meta = meta.set_index('Mã').loc[order].reset_index()
-        cols = [("Hạng", "num0")] + cols[:3] + [("Điểm /100", "num1"), ("RS20 / VNI", "num2")] + cols[3:]
+        cols = [("Hạng", "num0")] + cols[:3] + [("Vốn hóa (tỷ)", "cap")] + [("Điểm /100", "num1"), ("RS20 / VNI", "num2")] + cols[3:]
         if sub != 'Thanh khoản': cols.append(("GTGD TB20 (tỷ, ước tính)", "num1"))
         if metric in PROFILES and not benchmark_ok:
             st.warning('Thiếu VN-Index cùng kỳ; chưa chấm điểm sức mạnh.')
@@ -484,12 +484,15 @@ def market_table(sub, df, codes, *, metadata=None, universe=None, rank_metric=No
                     vals[i] = m.get(key)
                 elif vals[i] is not None and not np.isfinite(vals[i]):
                     vals[i] = None
-            rows.append([ranks.get(code)] + identity + [m.get(metric if metric in PROFILES else 'strength'), m.get('rs20')] + vals + ([m.get("value20")] if sub != "Thanh khoản" else []))
+            from stock_master_v3154 import positive
+            cap = positive(r.get('Vốn hóa (tỷ)'))
+            cap_cell = [cap, r.get('Loại vốn hóa') == 'snapshot'] if cap is not None else None
+            rows.append([ranks.get(code)] + identity + [cap_cell, m.get(metric if metric in PROFILES else 'strength'), m.get('rs20')] + vals + ([m.get("value20")] if sub != "Thanh khoản" else []))
         else:
             rows.append(identity + vals)
     _dark_table(cols, rows, price_colors=px_colors)
     st.caption(f"{len(rows)} mã · tính từ dữ liệu giá/khối lượng đang nạp. Bấm tiêu đề cột để sắp xếp. "
-               "Ngành: nhóm MIN và ICB bổ sung nếu có; Sàn*: ghi nhận lịch sử, không xác nhận hiện tại.")
+               "Ngành: nhóm MIN và ICB bổ sung nếu có; Sàn*: ghi nhận lịch sử; vốn hóa*: snapshot tham chiếu, không xác nhận cùng phiên.")
 
 
 INFO_PATH = "data/thong_tin_chung.csv"      # nhập tay: Vốn điều lệ, SLCP lưu hành, %freefloat, %room NN, GDTD ròng, Website
