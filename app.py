@@ -5150,10 +5150,7 @@ def page_stock_group_v315(sub):
         st.subheader("Dòng tiền cổ phiếu")
     else:
         st.title(f"📊 {display_sub(sub)}")
-    if sub == "Thống kê giao dịch":
-        with st.expander("Ghi chú dữ liệu", expanded=False):
-            header()
-    elif sub != "Dòng tiền":
+    if sub not in ("Thống kê giao dịch", "Dòng tiền"):
         header()
     fm = {}
     fm = FG.load_fund_map()   # đã chặn số mặc định / ngoài miền (fund_guard.py)
@@ -5175,7 +5172,11 @@ def page_stock_group_v315(sub):
         except (OSError, ValueError, KeyError, TypeError):
             watched = set()
             st.caption("Chưa đọc được Watchlist; bộ lọc Watchlist có thể trống.")
-        return render_stats(df, codes, fm, watched, NAV.goto)
+        from stock_stats_v3153 import universe_audit
+        all_codes = _all_eod_symbols_cached(EOD_CSV, os.path.getmtime(EOD_CSV)) if data_mode == MODE_EOD else raw['Mã'].unique()
+        loaded_last = raw.groupby('Mã')['Ngày'].max().to_dict()
+        audit = universe_audit(all_codes, loaded_last, codes, latest_date)
+        return render_stats(df, codes, fm, watched, NAV.goto, audit=audit)
     if sub == "Dòng tiền":
         from stock_menu_v315 import render_flow
         return render_flow(df, codes, fm, NAV.goto)
@@ -5322,13 +5323,13 @@ def _route_inner():
     main, sub = NAV.render_nav()
     if main == "Cổ phiếu":
         st.markdown('<style>.stApp :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.6rem!important;}</style>', unsafe_allow_html=True)
-    if _MIN315_PRICE_LEGEND and not (main == "Cổ phiếu" and sub in ("Biểu đồ", "Dòng tiền")):
+    if _MIN315_PRICE_LEGEND and not (main == "Cổ phiếu" and sub in ("Biểu đồ", "Dòng tiền", "Thống kê giao dịch")):
         with st.container(key="min276-price-legend"):
             with st.expander("Ghi chú giá trần/sàn", expanded=False):
                 st.caption("Màu tím/xanh lơ: trần/sàn chính thức hoặc ước tính từ EOD nếu thiếu giới hạn cùng ngày. Dấu *: ước tính, chưa xác minh giá tham chiếu chính thức.")
     # EOD-only source caption; no 15m overlay in any page.
     # No modification to confirmed EOD scanners or backtests.
-    if not (main == "Cổ phiếu" and sub == "Dòng tiền"):
+    if not (main == "Cổ phiếu" and sub in ("Dòng tiền", "Thống kê giao dịch")):
         with st.container(key="min272-eod-caption"):
             st.caption("✅ Giá EOD đã xác nhận · Biểu đồ 1D / 1W / 1M")
     if main == "Vĩ mô":

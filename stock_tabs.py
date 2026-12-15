@@ -112,10 +112,10 @@ _TABLE_HTML = """<style>
 *{box-sizing:border-box}body{margin:0;background:#12161F;font-family:Inter,'Segoe UI',Arial,sans-serif;color:#E6EDF3}
 .wrap{max-height:__H__px;overflow:auto;border:1px solid #2A313C;border-radius:8px}
 table{border-collapse:collapse;width:100%;min-width:1100px;font-size:15px}
-th{position:sticky;top:0;background:#1B2130;color:#E6EDF3;font-weight:600;text-align:center;padding:12px 10px;line-height:1.3;
+th{position:sticky;top:0;background:#1B2130;color:#E6EDF3;font-weight:600;text-align:center;padding:8px 6px;line-height:1.3;
  border:1px solid #2A313C;cursor:pointer;user-select:none;white-space:normal}
 th .ar{color:#8B949E;margin-left:6px;font-size:13px}th.on .ar{color:#7C6CF0}
-td{padding:16px 10px;text-align:center;border:1px solid #2A313C;white-space:nowrap}
+td{padding:9px 8px;text-align:center;border:1px solid #2A313C;white-space:nowrap}
 tbody tr:nth-child(odd){background:#161B26}tbody tr:nth-child(even){background:#12161F}
 tbody tr:hover{background:#1F2635}td.code{color:#7C6CF0;font-weight:700}td.pos{color:#3FD6AE}td.neg{color:#FF7B72}td.na{color:#566070}
 </style><div class="wrap"><table><thead><tr id="h"></tr></thead><tbody id="b"></tbody></table></div>
@@ -130,7 +130,7 @@ function draw(){const h=document.getElementById("h");h.innerHTML="";
   const c=t==="txt"?String(x).localeCompare(String(y)):x-y;return asc?c:-c})}
  const b=document.getElementById("b");b.innerHTML="";
  r.forEach(row=>{const tr=document.createElement("tr");row.forEach((v,i)=>{const td=document.createElement("td");const f=fmt(v,COLS[i][1]);
-  if(i===ci)td.className="code";if(COLS[i][1]==="chg"&&v!==null&&v!==""){td.className=Number(v)>0?"pos":Number(v)<0?"neg":""}if(f===null){td.className="na";td.textContent="—"}else {td.textContent=f;if(PX[row[ci]]&&["Giá","1 phiên"].includes(COLS[i][0]))td.style.setProperty("color",PX[row[ci]],"important")}tr.appendChild(td)});b.appendChild(tr)})}
+  if(i===ci||COLS[i][0]==="Điểm /100")td.className="code";if(COLS[i][1]==="chg"&&v!==null&&v!==""){td.className=Number(v)>0?"pos":Number(v)<0?"neg":""}if(f===null){td.className="na";td.textContent="—"}else {td.textContent=f;if(PX[row[ci]]&&["Giá","1 phiên"].includes(COLS[i][0]))td.style.setProperty("color",PX[row[ci]],"important")}tr.appendChild(td)});b.appendChild(tr)})}
 draw();
 </script>"""
 
@@ -417,7 +417,7 @@ def _market_stats(_df, key: str) -> pd.DataFrame:
             "pos52": pos(250), "pos20": pos(20), "pos60": pos(60),
             "vol": v.iloc[-1], "ma10": ma(10), "ma20": ma(20), "ma60": ma(60),
             "x10": v.iloc[-1] / ma(10) if ma(10) else np.nan, "x20": v.iloc[-1] / ma(20) if ma(20) else np.nan,
-            "gtgd20": (c * v).tail(20).mean(),
+            "gtgd20": (c * v).tail(20).mean() / 1e6 if len(g)>=20 and (c*v).tail(20).notna().all() else np.nan,
         })
     return pd.DataFrame(rows).set_index("Mã")
 
@@ -425,22 +425,22 @@ def _market_stats(_df, key: str) -> pd.DataFrame:
 MARKET_SPECS = {  # (tiêu đề, khóa trong _market_stats, kiểu)
     "Biến động giá": [("Giá", "Giá", "num2"), ("1 phiên", "r1", "chg"), ("1 tuần", "r5", "chg"), ("1 tháng", "r21", "chg"),
                       ("3 tháng", "r63", "chg"), ("6 tháng", "r126", "chg"), ("1 năm", "r250", "chg"),
-                      ("Độ lệch chuẩn 20 phiên (%/ngày)", "sd20", "num2"), ("Biên độ TB 20 phiên (%)", "rng20", "num2")],
+                      ("ĐLC 20p (%)", "sd20", "num2"), ("Biên độ TB20 (%)", "rng20", "num2")],
     "Phạm vi giá": [("Giá", "Giá", "num2"), ("Đáy 52 tuần", "lo52", "num2"), ("Đỉnh 52 tuần", "hi52", "num2"),
                     ("Cách đỉnh (%)", "toHi", "num2"), ("Cách đáy (%)", "toLo", "num2"), ("Vị trí giá 52 tuần (%)", "pos52", "num2"),
                     ("Vị trí giá 20 phiên (%)", "pos20", "num2"), ("Vị trí giá 60 phiên (%)", "pos60", "num2")],
     "Thanh khoản": [("KL phiên mới nhất", "vol", "num0"), ("KL TB 10 phiên", "ma10", "num0"), ("KL TB 20 phiên", "ma20", "num0"),
                     ("KL TB 60 phiên", "ma60", "num0"), ("KL vs MA10", "x10", "mult"), ("KL vs MA20", "x20", "mult"),
-                    ("GTGD TB 20 phiên (giá × KL)", "gtgd20", "num0")],
+                    ("GTGD TB20 (tỷ, ước tính)", "gtgd20", "num1")],
 }
 
 
 def _sector_exchange(codes, asof=None) -> pd.DataFrame:
-    from stock_metadata_v3151 import metadata_rows
-    return pd.DataFrame(metadata_rows(codes, asof), columns=['Mã','Ngành','Sàn','Nhóm ngành','Ngày nguồn sàn','Nguồn sàn'])
+    from stock_catalog_v3153 import enriched_rows
+    return pd.DataFrame(enriched_rows(codes, asof), columns=['Mã','Ngành','Sàn','Nhóm ngành','Ngày nguồn sàn','Nguồn sàn'])
 
 
-def market_table(sub, df, codes, *, metadata=None, universe=None, rank_metric=None):
+def market_table(sub, df, codes, *, metadata=None, universe=None, rank_metric=None, precomputed=None):
     st_ = _market_stats(df, f"{len(df)}-{df['Ngày'].max():%Y%m%d}")
     from price_colors import display
     px_colors = {}
@@ -451,20 +451,16 @@ def market_table(sub, df, codes, *, metadata=None, universe=None, rank_metric=No
     ranked = universe is not None
     metrics, ranks = {}, {}
     if ranked:
-        from stock_strength_v3152 import MODE_METRIC, build_metrics, rank_codes
-        metrics, benchmark_ok = build_metrics(df, universe)
+        from stock_strength_v3152 import MODE_METRIC, rank_codes
+        from stock_stats_v3153 import build_metrics, PROFILES
+        metrics, benchmark_ok = precomputed if precomputed is not None else build_metrics(df, universe)
         metric = rank_metric or MODE_METRIC[sub]
         order, ranks = rank_codes(meta['Mã'].tolist(), metrics, metric)
         meta = meta.set_index('Mã').loc[order].reset_index()
-        cols = [("Hạng", "num0")] + cols[:3] + [("Sức mạnh /100", "num1"), ("RS20 / VNI", "num2")] + cols[3:]
-        n_scored = sum('strength' in m for m in metrics.values())
-        st.caption(f'Điểm sức mạnh: {n_scored}/{len(universe)} mã đủ dữ liệu trong rổ EOD nghiên cứu; hạng tính trong phạm vi đang lọc.')
-        if not benchmark_ok:
-            st.warning('Thiếu VN-Index cùng kỳ; chưa chấm điểm sức mạnh. Có thể chọn cách xếp hạng khác.')
-        elif not n_scored:
-            st.warning('Chưa có mã đủ dữ liệu để chấm điểm sức mạnh; có thể chọn cách xếp hạng khác.')
-        with st.expander('Cách tính sức mạnh & xếp hạng', expanded=False):
-            st.caption('Percentile toàn rổ đủ dữ liệu: RS20 30%, hiệu suất 21 phiên 25%, 5 phiên 20%, 63 phiên 15%, KL/MA20 10% (MA20 gồm phiên mới nhất). Điểm làm tròn 1 chữ số. Cần 64 phiên trùng ngày VN-Index; ngày thiếu trong EOD được bổ sung từ data/index_prices.csv nếu có, không dùng chỉ số thay thế. Hạng đồng điểm giống nhau; mã thiếu dữ liệu đứng cuối. Gần đỉnh cần đủ 250 phiên; thanh khoản cần đủ 20 phiên. Hạng theo tiêu chí đang chọn, không đổi khi bấm sắp xếp cột. Sức mạnh không đồng nghĩa điểm mua, tránh mua đuổi.')
+        cols = [("Hạng", "num0")] + cols[:3] + [("Điểm /100", "num1"), ("RS20 / VNI", "num2")] + cols[3:]
+        if sub != 'Thanh khoản': cols.append(("GTGD TB20 (tỷ, ước tính)", "num1"))
+        if metric in PROFILES and not benchmark_ok:
+            st.warning('Thiếu VN-Index cùng kỳ; chưa chấm điểm sức mạnh.')
     for _, r in meta.iterrows():
         code = r["Mã"]
         s_ = st_.loc[code] if code in st_.index else None
@@ -477,19 +473,23 @@ def market_table(sub, df, codes, *, metadata=None, universe=None, rank_metric=No
                     if key == "r1": vals[i] = px.pct
         identity = [code, None if pd.isna(r["Ngành"]) else r["Ngành"], None if pd.isna(r["Sàn"]) else r["Sàn"]]
         if ranked:
+            if 'HISTORICAL' in str(r.get('Nguồn sàn','')):
+                identity[2] = str(identity[2]) + '*'
             m = metrics.get(code, {})
             # Ranking keys use full windows; retain old descriptive partial-window values elsewhere.
             for i, (_, key, _) in enumerate(spec):
-                if key in ('toHi', 'x20'):
+                if key == 'gtgd20':
+                    vals[i] = m.get('value20')
+                elif key in ('toHi', 'x20'):
                     vals[i] = m.get(key)
                 elif vals[i] is not None and not np.isfinite(vals[i]):
                     vals[i] = None
-            rows.append([ranks.get(code)] + identity + [m.get('strength'), m.get('rs20')] + vals)
+            rows.append([ranks.get(code)] + identity + [m.get(metric if metric in PROFILES else 'strength'), m.get('rs20')] + vals + ([m.get("value20")] if sub != "Thanh khoản" else []))
         else:
             rows.append(identity + vals)
     _dark_table(cols, rows, price_colors=px_colors)
     st.caption(f"{len(rows)} mã · tính từ dữ liệu giá/khối lượng đang nạp. Bấm tiêu đề cột để sắp xếp. "
-               "Ngành: cùng rổ trang Ngành; Sàn: bằng chứng phân loại có ngày, không suy đoán khi thiếu.")
+               "Ngành: nhóm MIN và ICB bổ sung nếu có; Sàn*: ghi nhận lịch sử, không xác nhận hiện tại.")
 
 
 INFO_PATH = "data/thong_tin_chung.csv"      # nhập tay: Vốn điều lệ, SLCP lưu hành, %freefloat, %room NN, GDTD ròng, Website

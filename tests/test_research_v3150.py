@@ -48,14 +48,14 @@ class TestV315(unittest.TestCase):
         self.assertTrue(news_matches({},'Tất cả'))
     def test_existing_routes_and_renderers(self):
         app=source('app.py');self.assertIn('return page_stock()',app)
-        self.assertIn('return render_stats(df, codes, fm, watched, NAV.goto)',app)
+        self.assertIn('return render_stats(df, codes, fm, watched, NAV.goto, audit=audit)',app)
         self.assertIn('return render_flow(df, codes, fm, NAV.goto)',app)
         self.assertIn('ST.render(sub, df, codes, fm, WL.GROUPS)',app)
         self.assertIn('flow=_flow',app)
         for name in ('foreign_stock_tab.py','stock_proprietary_tab.py'):
             s=source(name);self.assertIn('selected_code=None, requested_period=None',s);self.assertIn('if requested_period is None:',s);self.assertIn('period_length(requested_period',s);self.assertIn('_compare_chart(',s)
         s=source('stock_tabs.py');self.assertIn('render_events(code)',s);self.assertIn('category=category',s)
-        self.assertIn('old.market_table(mode, df, selected, metadata=meta, universe=codes, rank_metric=metric)',source('stock_menu_v315.py'))
+        self.assertIn('old.market_table(mode, df, selected, metadata=meta, universe=codes, rank_metric=metric, precomputed=(metrics,benchmark_ok))',source('stock_menu_v315.py'))
     def test_no_duplicate_price_legend_before_brand(self):
         app=source('app.py'); self.assertIn('_MIN315_PRICE_LEGEND = bool(',app)
         self.assertIn('if _MIN315_PRICE_LEGEND: st.caption(',app)
