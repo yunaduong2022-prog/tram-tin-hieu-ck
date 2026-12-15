@@ -98,12 +98,15 @@ def _open(st, code, navigate, compact=False):
         navigate('Cổ phiếu','Biểu đồ')
 
 
-def render_stats(df, codes, fund_map, watch_codes, navigate):
+def render_stats(df, codes, fund_map, watch_codes, navigate, audit=None):
     import pandas as pd
     import streamlit as st
     import stock_tabs as old
-    st.caption('Ba góc nhìn chung dữ liệu EOD. Chọn bộ lọc, sau đó chọn chế độ xem.')
     from stock_metadata_v3151 import UNKNOWN, filter_rows
+    from stock_strength_v3152 import MODE_METRIC
+    from stock_stats_v3153 import LABELS, build_metrics, liquid_codes
+    # One compute on the entire research universe, before any filters.
+    metrics, benchmark_ok = build_metrics(df, codes)
     meta = old._sector_exchange(codes, df['Ngày'].max() if not df.empty else None)
     rows = meta.to_dict('records')
     industries = sorted({g for r in rows for g in r['Nhóm ngành'] if g != UNKNOWN})
@@ -112,45 +115,51 @@ def render_stats(df, codes, fund_map, watch_codes, navigate):
     exchange_options = ['Tất cả'] + exchanges + ([UNKNOWN] if any(r['Sàn']==UNKNOWN for r in rows) else [])
     for key, options in (('min315_industry',industry_options),('min315_exchange',exchange_options)):
         if st.session_state.get(key) not in options: st.session_state[key] = 'Tất cả'
-    a,b,c = st.columns(3)
+    a,b,c,d = st.columns([1.4,1,1.2,1.2])
     industry = a.selectbox('Ngành', industry_options, key='min315_industry')
-    exchange = b.selectbox('Sàn', exchange_options, key='min315_exchange')
+    exchange = b.selectbox('Sàn (ghi nhận)', exchange_options, key='min315_exchange')
     scope = c.selectbox('Phạm vi', ['Toàn bộ mã','Watchlist'], index=0, key='min315_scope')
+    minimum = d.selectbox('GTGD TB20 ước tính', [0,1,5,10,20,50], format_func=lambda x:f'≥ {x} tỷ' if x else 'Tất cả', key='min3153_liq')
     filtered = filter_rows(rows, industry, exchange, watch_codes if scope == 'Watchlist' else None)
-    meta = pd.DataFrame(filtered, columns=meta.columns)
+    liquid = set(liquid_codes([r['Mã'] for r in filtered],metrics,minimum))
+    meta = pd.DataFrame([r for r in filtered if r['Mã'] in liquid], columns=meta.columns)
     selected = meta['Mã'].tolist()
+    left,right = st.columns([1.3,1])
+    mode = left.radio('Chế độ xem', STATS, horizontal=True, key='min315_stats_view')
+    default = MODE_METRIC[mode]
+    choices = [default] + [m for m in LABELS if m != default]
+    metric = right.selectbox('Sắp xếp & xếp hạng', choices, format_func=LABELS.get, key='min3152_sort_'+default)
+    n_scored = sum(metric in m for m in metrics.values())
     n_sector = sum(UNKNOWN not in r['Nhóm ngành'] for r in rows)
     n_exchange = sum(r['Sàn'] != UNKNOWN for r in rows)
-    st.caption(f'Độ phủ toàn bộ rổ: ngành {n_sector}/{len(rows)} mã · sàn {n_exchange}/{len(rows)} mã. Mã có nhiều ngành được lọc theo từng nhóm.')
-    with st.expander('Nguồn phân ngành & sàn', expanded=False):
-        st.caption('Ngành: watchlist.GROUPS, cùng trang Ngành; loại nhóm VN30 và nhóm tập đoàn. Sàn: security_master.evidence theo ngày EOD; có thể là quan sát trước ngày EOD, không khẳng định trạng thái niêm yết hiện tại.')
-        st.dataframe(meta[['Mã','Ngành','Sàn','Ngày nguồn sàn','Nguồn sàn']], hide_index=True, use_container_width=True)
-    mode = st.radio('Chế độ xem', STATS, horizontal=True, key='min315_stats_view')
+    day = df['Ngày'].max() if not df.empty else None
+    day_text = f'{day:%d/%m/%Y}' if day is not None and pd.notna(day) else '—'
+    st.caption(f'EOD {day_text} · {len(selected)}/{len(rows)} mã phù hợp · {n_scored} mã đủ tiêu chí xếp hạng · Ngành {n_sector}/{len(rows)} · Sàn {n_exchange}/{len(rows)}')
     if not selected or df.empty:
-        st.info('Không có mã phù hợp hoặc chưa có dữ liệu EOD.'); return
-    st.caption(f'{len(selected)} mã phù hợp · ngày dữ liệu gần nhất {df["Ngày"].max():%d/%m/%Y}')
-    from stock_strength_v3152 import MODE_METRIC
-    labels = {'strength':'Sức mạnh cao nhất', 'toHi':'Gần đỉnh 52 tuần nhất', 'x20':'KL/MA20 cao nhất'}
-    default = MODE_METRIC[mode]
-    choices = [default] + [m for m in labels if m != default]
-    metric = st.selectbox('Sắp xếp & xếp hạng', choices, format_func=labels.get,
-                          key='min3152_sort_'+default)
-    old.market_table(mode, df, selected, metadata=meta, universe=codes, rank_metric=metric)
-    if mode == 'Phạm vi giá':
-        counts = df.groupby('Mã')['Ngày'].nunique()
-        short = [f'{code} ({int(counts.get(code,0))}/250)' for code in selected if counts.get(code,0)<250]
-        if short:
-            with st.expander(f'Đỉnh/đáy 52 tuần: {len(short)} mã chưa đủ 250 phiên', expanded=True):
-                st.caption('Các mã sau chỉ có phạm vi trên lịch sử hiện có, không phải đủ 52 tuần: '+', '.join(short))
-    if mode == 'Thanh khoản': st.caption('GTGD TB = giá đóng cửa × khối lượng khớp lệnh, bình quân trên dữ liệu hiện có; là ước tính, không phải GTGD thực tế.')
-    st.subheader('Chi tiết theo mã')
-    code = _choose_code(st, selected, 'min315_stats_code')
-    if code is None: return
-    _open(st,code,navigate)
-    hist = old._hist(df,code)
-    if hist.empty: st.info('Chưa có lịch sử giá cho mã này.'); return
-    if mode == 'Phạm vi giá' and hist['Ngày'].nunique()<250: st.warning('Phạm vi 52 tuần chỉ tính trên lịch sử đang có; chưa đủ 250 phiên.')
-    old.TABS[mode](hist,code,old._fund(code,fund_map))
+        st.info('Không có mã phù hợp hoặc chưa có dữ liệu EOD.')
+    else:
+        old.market_table(mode, df, selected, metadata=meta, universe=codes, rank_metric=metric, precomputed=(metrics,benchmark_ok))
+    with st.expander('Nguồn dữ liệu, độ phủ & phương pháp xếp hạng', expanded=False):
+        from stock_stats_v3153 import PROFILES
+        st.caption('Toàn bộ mã = rổ nghiên cứu có giá phiên mới nhất, không phải toàn bộ cổ phiếu niêm yết. Hạng tính trong bộ lọc; điểm percentile tính riêng từng chế độ trên toàn rổ đủ dữ liệu.')
+        if audit is not None:
+            labels={'research':'Trong rổ nghiên cứu','stale':'Không có giá phiên mới nhất','excluded':'Có giá mới nhưng ngoài rổ nghiên cứu','unloaded':'Không có trong dữ liệu đang nạp'}
+            st.caption(f'Đối soát {sum(map(len,audit.values()))} mã trong nguồn lịch sử (không gồm chỉ số). Không suy diễn mã ngừng giao dịch hay hủy niêm yết.')
+            st.dataframe(pd.DataFrame([{'Trạng thái':labels[k],'Số mã':len(v),'Danh sách':', '.join(v)} for k,v in audit.items()]),hide_index=True,use_container_width=True)
+        st.caption('Ngành: nhóm MIN từ watchlist.GROUPS và data/xep_hang_nganh.csv; nhóm ICB: bổ sung từ danh mục SSI/Vnstock, không đồng nhất với nhóm MIN. Sàn theo ngày ghi nhận: dữ liệu SSI gần nhất, danh mục quan sát tối đa 30 ngày, hoặc giá giới hạn SSI lịch sử tối đa 60 ngày (chỉ tham khảo, không xác nhận sàn hiện tại). Không suy đoán khi thiếu.')
+        st.dataframe(meta[['Mã','Ngành','Sàn','Ngày nguồn sàn','Nguồn sàn']], hide_index=True, use_container_width=True)
+        st.caption('Trọng số: '+'; '.join(LABELS[k]+': '+', '.join(f'{a} {w}%' for a,w in v.items()) for k,v in PROFILES.items()))
+        st.caption('RS20 là tỷ số hiệu suất so VN-Index; r5/21/63/126 là hiệu suất 5/21/63/126 phiên; x20 = KL/MA20; value20 = giá đóng cửa (nghìn đồng) × KL khớp lệnh / 1 triệu, TB20 tỷ đồng ước tính. Không phải GTGD thực tế. Khi lọc thanh khoản, mã thiếu dữ liệu không đạt lọc. Điểm mạnh không phải điểm mua; tránh mua đuổi.')
+        st.caption('Màu tím/xanh lơ: trần/sàn theo nguồn giá hiện có; sàn có dấu * trong cột Sàn là ghi nhận lịch sử, không dùng để xác nhận giá trần/sàn. Gần đỉnh cần đủ 250 phiên.')
+    if not selected or df.empty:return
+    with st.expander('Chi tiết theo mã', expanded=False):
+        code = _choose_code(st, selected, 'min315_stats_code')
+        if code is None: return
+        _open(st,code,navigate)
+        hist = old._hist(df,code)
+        if hist.empty: st.info('Chưa có lịch sử giá cho mã này.'); return
+        if mode == 'Phạm vi giá' and hist['Ngày'].nunique()<250: st.warning('Phạm vi trên lịch sử đang có; chưa đủ 250 phiên.')
+        old.TABS[mode](hist,code,old._fund(code,fund_map))
     st.caption('Dữ liệu phục vụ nghiên cứu, không phải khuyến nghị đầu tư.')
 
 
