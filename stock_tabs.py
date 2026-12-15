@@ -120,22 +120,23 @@ tbody tr:nth-child(odd){background:#161B26}tbody tr:nth-child(even){background:#
 tbody tr:hover{background:#1F2635}td.code{color:#7C6CF0;font-weight:700}td.pos{color:#3FD6AE}td.neg{color:#FF7B72}td.na{color:#566070}
 </style><div class="wrap"><table><thead><tr id="h"></tr></thead><tbody id="b"></tbody></table></div>
 <script>
-const COLS=__COLS__,ROWS=__ROWS__,PX=__PX_COLORS__;const ci=Math.max(0,COLS.findIndex(c=>c[0]==="Mã CK"));let sk=null,asc=true;
+const COLS=__COLS__,ROWS=__ROWS__,PX=__PX_COLORS__,RESEARCH=__RESEARCH_LINKS__;
+const SHORT={'GTGD TB20 (tỷ, ước tính)':'GTGD TB20* (tỷ)','RS20 / VNI':'RS20/VNI','Điểm /100':'Điểm/100','Biên độ TB20 (%)':'BĐ TB20 (%)','Vị trí giá 52 tuần (%)':'Vị trí 52T (%)','Vị trí giá 20 phiên (%)':'Vị trí 20p (%)','Vị trí giá 60 phiên (%)':'Vị trí 60p (%)','KL phiên mới nhất':'KL phiên','KL TB 10 phiên':'KL TB10','KL TB 20 phiên':'KL TB20','KL TB 60 phiên':'KL TB60'};const ci=Math.max(0,COLS.findIndex(c=>c[0]==="Mã CK"));let sk=null,asc=true;
 const fmt=(v,t)=>v===null||v===undefined||v===""?null:t==="txt"?String(v):t==="num1"?Number(v).toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1}):t==="num2"?Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):t==="cap"?Number(v[0]).toLocaleString("vi-VN",{maximumFractionDigits:1})+(v[1]?"*":""):t==="num0"?Math.round(Number(v)).toLocaleString("en-US"):t==="mult"?Number(v).toFixed(2)+"x":t==="chg"?(Number(v)>0?"+":"")+Number(v).toFixed(2)+"%":Number(v).toLocaleString("en-US",{maximumFractionDigits:2})+"%";
 function draw(){const h=document.getElementById("h");h.innerHTML="";
- COLS.forEach((c,i)=>{const th=document.createElement("th");th.className=sk===i?"on":"";th.innerHTML=c[0]+'<span class="ar">'+(sk===i?(asc?"↑":"↓"):"⇅")+"</span>";
+ COLS.forEach((c,i)=>{const th=document.createElement("th");th.className=sk===i?"on":"";th.textContent=RESEARCH?(SHORT[c[0]]||c[0]):c[0];th.title=c[0];const arrow=document.createElement('span');arrow.className='ar';arrow.textContent=sk===i?(asc?'↑':'↓'):'⇅';th.appendChild(arrow);
   th.onclick=()=>{asc=sk===i?!asc:true;sk=i;draw()};h.appendChild(th)});
  let r=ROWS.slice();if(sk!==null){const t=COLS[sk][1];r.sort((a,b)=>{let x=a[sk],y=b[sk];
   if(x===null||x==="")return (y===null||y==="")?0:1;if(y===null||y==="")return -1;
   const c=t==="txt"?String(x).localeCompare(String(y)):t==="cap"?x[0]-y[0]:x-y;return asc?c:-c})}
  const b=document.getElementById("b");b.innerHTML="";
  r.forEach(row=>{const tr=document.createElement("tr");row.forEach((v,i)=>{const td=document.createElement("td");const f=fmt(v,COLS[i][1]);
-  if(i===ci||COLS[i][0]==="Điểm /100")td.className="code";if(COLS[i][1]==="chg"&&v!==null&&v!==""){td.className=Number(v)>0?"pos":Number(v)<0?"neg":""}if(f===null){td.className="na";td.textContent="—"}else {td.textContent=f;if(PX[row[ci]]&&["Giá","1 phiên"].includes(COLS[i][0]))td.style.setProperty("color",PX[row[ci]],"important")}tr.appendChild(td)});b.appendChild(tr)})}
+  if(i===ci||COLS[i][0]==="Điểm /100")td.className="code";if(COLS[i][1]==="chg"&&v!==null&&v!==""){td.className=Number(v)>0?"pos":Number(v)<0?"neg":""}if(f===null){td.className="na";td.textContent="—"}else {if(RESEARCH&&i===ci&&/^[A-Z0-9]{3}$/.test(f)){const a=document.createElement('a');a.textContent=f;a.href='?min3155_code='+encodeURIComponent(f);a.target='_blank';a.rel='noopener noreferrer';a.title='Mở phân tích '+f+' ở tab mới';td.appendChild(a)}else{td.textContent=f}if(PX[row[ci]]&&["Giá","1 phiên"].includes(COLS[i][0]))td.style.setProperty("color",PX[row[ci]],"important")}tr.appendChild(td)});b.appendChild(tr)})}
 draw();
 </script>"""
 
 
-def _dark_table(cols, rows, height=600, price_colors=None):
+def _dark_table(cols, rows, height=600, price_colors=None, research_links=False):
     """Bảng ngang nền tối, bấm tiêu đề để sắp xếp. cols = [(tiêu đề, 'txt'|'num1'|'num2'|'pct')]."""
     import json
     import streamlit.components.v1 as components
@@ -156,9 +157,13 @@ def _dark_table(cols, rows, height=600, price_colors=None):
                  "LINE":p["line"], "ACCENT":p["accent"], "GREEN":p["green"],
                  "RED":p["red"], "MUTED":p["muted"]}.items():
         extra = extra.replace("__" + k + "__", v)
-    html = (_TABLE_HTML.replace("__COLS__", json.dumps(cols, ensure_ascii=False))
-            .replace("__ROWS__", json.dumps(rows, ensure_ascii=False)).replace("__PX_COLORS__",json.dumps(price_colors or {})).replace("__H__", str(height)))
-    components.html(extra + html, height=height + 20, scrolling=False)
+    def js(value):
+        return json.dumps(value, ensure_ascii=False).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
+    html = (_TABLE_HTML.replace('__COLS__', js(cols))
+            .replace('__ROWS__', js(rows)).replace('__PX_COLORS__',js(price_colors or {})).replace('__H__', str(height))
+            .replace('__RESEARCH_LINKS__', 'true' if research_links else 'false'))
+    compact = '<style>th{padding:7px 4px;line-height:1.15}td{padding:7px 6px}td.code a{color:inherit;text-decoration:none}td.code a:hover,td.code a:focus-visible{text-decoration:underline}th .ar{margin-left:3px;font-size:11px}</style>' if research_links else ''
+    components.html(extra + html + compact, height=height + 20, scrolling=False)
 
 
 def _bctc_frame(codes, fund_map):
@@ -467,7 +472,7 @@ def market_table(sub, df, codes, *, metadata=None, universe=None, rank_metric=No
         vals = [None if s_ is None or pd.isna(s_[key]) else float(s_[key]) for _, key, _ in spec]
         if s_ is not None:
             px = display(code, s_["Giá"], s_["r1"])
-            px_colors[code] = px.color
+            px_colors[code] = TH.palette()['green' if px.state=='up' else 'red'] if ranked and px.state in ('up','down') else px.color
             if px.verified:
                 for i, (_,key,_) in enumerate(spec):
                     if key == "r1": vals[i] = px.pct
@@ -490,8 +495,8 @@ def market_table(sub, df, codes, *, metadata=None, universe=None, rank_metric=No
             rows.append([ranks.get(code)] + identity + [cap_cell, m.get(metric if metric in PROFILES else 'strength'), m.get('rs20')] + vals + ([m.get("value20")] if sub != "Thanh khoản" else []))
         else:
             rows.append(identity + vals)
-    _dark_table(cols, rows, price_colors=px_colors)
-    st.caption(f"{len(rows)} mã · tính từ dữ liệu giá/khối lượng đang nạp. Bấm tiêu đề cột để sắp xếp. "
+    _dark_table(cols, rows, price_colors=px_colors, research_links=ranked)
+    st.caption(f"{len(rows)} mã · tính từ dữ liệu giá/khối lượng đang nạp. Bấm tiêu đề cột để sắp xếp; bấm mã để mở phân tích ở tab mới. "
                "Ngành: nhóm MIN và ICB bổ sung nếu có; Sàn*: ghi nhận lịch sử; vốn hóa*: snapshot tham chiếu, không xác nhận cùng phiên.")
 
 
