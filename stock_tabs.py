@@ -435,29 +435,20 @@ MARKET_SPECS = {  # (tiêu đề, khóa trong _market_stats, kiểu)
 }
 
 
-def _sector_exchange(codes) -> pd.DataFrame:
-    base = pd.DataFrame({"Mã": list(codes)})
-    if os.path.exists(BCTC_PATH):
-        try:
-            x = pd.read_csv(BCTC_PATH, encoding="utf-8-sig")
-            x["Mã"] = x["Mã"].astype(str).str.upper().str.strip()
-            base = base.merge(x[[c for c in ("Mã", "Ngành", "Sàn") if c in x.columns]].drop_duplicates("Mã", keep="last"), on="Mã", how="left")
-        except Exception:
-            pass
-    for c in ("Ngành", "Sàn"):
-        if c not in base.columns:
-            base[c] = None
-    return base
+def _sector_exchange(codes, asof=None) -> pd.DataFrame:
+    from stock_metadata_v3151 import metadata_rows
+    return pd.DataFrame(metadata_rows(codes, asof), columns=['Mã','Ngành','Sàn','Nhóm ngành','Ngày nguồn sàn','Nguồn sàn'])
 
 
-def market_table(sub, df, codes):
+def market_table(sub, df, codes, *, metadata=None):
     st_ = _market_stats(df, f"{len(df)}-{df['Ngày'].max():%Y%m%d}")
     from price_colors import display
     px_colors = {}
     spec = MARKET_SPECS[sub]
     cols = [("Mã CK", "txt"), ("Ngành", "txt"), ("Sàn", "txt")] + [(h, k) for h, _, k in spec]
     rows = []
-    for _, r in _sector_exchange(codes).iterrows():
+    meta = _sector_exchange(codes, df["Ngày"].max()) if metadata is None else metadata
+    for _, r in meta.iterrows():
         code = r["Mã"]
         s_ = st_.loc[code] if code in st_.index else None
         vals = [None if s_ is None or pd.isna(s_[key]) else float(s_[key]) for _, key, _ in spec]
@@ -470,7 +461,7 @@ def market_table(sub, df, codes):
         rows.append([code, None if pd.isna(r["Ngành"]) else r["Ngành"], None if pd.isna(r["Sàn"]) else r["Sàn"]] + vals)
     _dark_table(cols, rows, price_colors=px_colors)
     st.caption(f"{len(rows)} mã · tính từ dữ liệu giá/khối lượng đang nạp. Bấm tiêu đề cột để sắp xếp. "
-               "Ngành, Sàn lấy từ data/bctc.csv (nếu đã điền).")
+               "Ngành: cùng rổ trang Ngành; Sàn: bằng chứng phân loại có ngày, không suy đoán khi thiếu.")
 
 
 INFO_PATH = "data/thong_tin_chung.csv"      # nhập tay: Vốn điều lệ, SLCP lưu hành, %freefloat, %room NN, GDTD ròng, Website
