@@ -107,6 +107,18 @@ def sector_note(row, members):
     return '. '.join(parts)+'.'
 
 
+def gain_concentration(returns):
+    """Share of positive returns from the largest gainer (equal-weight basket).
+    A descriptive flag, not net contribution when other members decline.
+    """
+    values=pd.to_numeric(returns,errors='coerce')
+    values=values[np.isfinite(values)]
+    if len(values)<2 or values.mean()<=0: return None
+    positive=values[values>0]
+    if positive.empty: return None
+    return positive.idxmax(),float(positive.max()/positive.sum())
+
+
 def cap_audit(members,shares):
     """Compare reference shares without replacing Stock Master or asserting corporate-action validity."""
     if not {'Mã','Số CP lưu hành'}.issubset(shares): return pd.DataFrame()

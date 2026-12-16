@@ -7,7 +7,8 @@ import pandas as pd
 import min_sector_ui_v3160 as UI
 import min_sector_v3160 as C
 days=pd.bdate_range('2026-06-01',periods=125)
-codes=['AAA','AAB','AAC','BBB','BBC','BBD']
+# Synthetic codes must never overlap with real listings or sector additions.
+codes=['TSTAAA','TSTAAB','TSTAAC','TSTBBB','TSTBBC','TSTBBD']
 raw=pd.DataFrame([{'Mã':c,'Ngày':day,'Giá đóng cửa':10*(1+.001*(j+1))**i,'Khối lượng khớp lệnh':1000*(j+1)} for j,c in enumerate(codes) for i,day in enumerate(days)])
 mkt=pd.Series(100,index=days)
 groups={'A':codes[:3],'B':codes[3:]}
@@ -17,11 +18,14 @@ UI.render(page,raw,mkt,'VN-Index thử nghiệm',groups,'fixture3163',days[-1],{
 ''').run(timeout=120)
 assert not app.exception,app.exception
 for n in (1,5,20,60):
-    app.selectbox(key='min_sector_period').set_value(n).run(timeout=120)
+    app.radio(key='min_sector_lead_period').set_value(n).run(timeout=120)
     assert not app.exception,app.exception
-    assert app.dataframe[0].value.iloc[0]['Ngành']=='B'
+    sector_labels=[x.label.removeprefix('✓ ') for x in app.button if x.key and x.key.startswith('min_sector_direct_')]
+    assert sector_labels==['**B**','**A**'],sector_labels
+    assert not any(x.label=='Bảng xếp hạng · số liệu đối chiếu' for x in app.expander)
+    assert all(f'**{h}**' in [x.value for x in app.markdown] for h in ('#','Ngành','% kỳ','RS kỳ','GTGD TB (tỷ)','GTGD tăng (%)','Tỷ trọng rổ (%)'))
     tickers=[x.label for x in app.button if x.key and x.key.startswith('min_sector_stock_direct_')]
-    assert tickers==['**BBD**','**BBC**','**BBB**'],tickers
+    assert tickers==['**TSTBBD**','**TSTBBC**','**TSTBBB**'],tickers
     rendered=[x.value for x in app.markdown]
     assert all(f'**{h}**' in rendered for h in ('Mã','Giá','VH (tỷ)','% kỳ','RS kỳ','GTGD TB (tỷ)','Leader')),rendered
     assert ('**% phiên**' in rendered)==(n!=1),rendered
@@ -40,20 +44,20 @@ sector_a.click().run(timeout=120)
 assert not app.exception,app.exception
 assert app.session_state['_min_sector_focus_saved']=='A'
 assert app.session_state['min_sector_focus']=='A'
-assert next(x.label for x in app.button if x.key and x.key.startswith('min_sector_stock_direct_'))=='**AAC**'
+assert next(x.label for x in app.button if x.key and x.key.startswith('min_sector_stock_direct_'))=='**TSTAAC**'
 assert not any(x.key and x.key.startswith('min_sector_lead_pick_') for x in app.selectbox)
 # Switch to another group and back, checking the active name and stock panel.
 sector_b=next(x for x in app.button if x.key and x.key.startswith('min_sector_direct_') and '**B**' in x.label)
 sector_b.click().run(timeout=120)
 assert not app.exception,app.exception
 assert app.session_state['_min_sector_focus_saved']=='B'
-assert next(x.label for x in app.button if x.key and x.key.startswith('min_sector_stock_direct_'))=='**BBD**'
+assert next(x.label for x in app.button if x.key and x.key.startswith('min_sector_stock_direct_'))=='**TSTBBD**'
 next(x for x in app.button if x.key and x.key.startswith('min_sector_direct_') and '**A**' in x.label).click().run(timeout=120)
 assert not app.exception,app.exception
 assert app.session_state['_min_sector_focus_saved']=='A'
-next(x for x in app.button if x.key and x.key.startswith('min_sector_stock_direct_') and '**AAC**' in x.label).click().run(timeout=120)
+next(x for x in app.button if x.key and x.key.startswith('min_sector_stock_direct_') and '**TSTAAC**' in x.label).click().run(timeout=120)
 assert not app.exception,app.exception
-assert app.session_state['opened']=='AAC'
+assert app.session_state['opened']=='TSTAAC'
 app.radio(key='page').set_value('Sức mạnh cổ phiếu').run(timeout=120)
 assert not app.exception,app.exception
 assert app.selectbox(key='min_sector_focus').value=='A'

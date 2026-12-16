@@ -35,15 +35,52 @@ def _number(value,signed=False,decimals=2,suffix=''):
     return format(float(value),f'{"+" if signed else ""},.{decimals}f')+suffix
 
 
-def _sector_label(index,row,mode,active=False):
-    name=row['Ngành']
-    ret=_number(row['% kỳ'],True,suffix='%')
-    traded=_number(row['GTGD TB (tỷ)'],decimals=1,suffix=' tỷ')
-    growth=_number(row['GTGD tăng (%)'],True,1,'%')
-    metric=traded if mode=='GTGD bình quân' else growth if mode=='GTGD tăng so kỳ trước' else ret
-    extra=ret if mode!='Sóng ngành dẫn dắt' else growth+' GTGD'
-    wave=' · Giá + GTGD' if row['Xác nhận GTGD']=='Có' else ' · Giá' if row['Dẫn sóng'] else ''
-    return f'{"✓ " if active else ""}{index+1}. **{name}** · {metric} · {extra}{wave}'
+def _sector_grid(view, context, selected, state):
+    """One compact table: native name buttons, numeric cells, fixed-height scroll."""
+    fields=list(view.columns)
+    widths={'#':.42,'Ngành':2.5,'% kỳ':.92,'RS kỳ':.86,'GTGD TB (tỷ)':1.22,
+            'GTGD tăng (%)':1.28,'Tỷ trọng rổ (%)':1.2,'Dẫn sóng':1.2,'Độ phủ':.7}
+    weights=[widths[k] for k in fields]
+    token=hashlib.sha1(repr((context,view['Ngành'].tolist())).encode()).hexdigest()[:12]
+    # Scope styles to this single container; no global button/layout changes.
+    min_width=680 if len(fields)==7 else 860
+    st.markdown(f"""<style>
+    .st-key-min_sector_rank_grid [data-testid="stHorizontalBlock"] {{min-width:{min_width}px;gap:0!important;align-items:stretch!important;}}
+    .st-key-min_sector_rank_grid [data-testid="stColumn"] {{padding:4px 6px;border-right:1px solid rgba(130,145,165,.19);}}
+    .st-key-min_sector_rank_grid [data-testid="stMarkdownContainer"] p {{font-size:.83rem;line-height:1.25;margin:0;overflow-wrap:normal;}}
+    .st-key-min_sector_rank_grid [data-testid="stButton"] button {{min-height:28px;padding:2px 0!important;border:none;border-radius:0;background:transparent!important;justify-content:flex-start;text-align:left;}}
+    .st-key-min_sector_rank_grid [data-testid="stButton"] button:hover {{color:#22b88b;background:rgba(34,184,139,.08)!important;}}
+    .st-key-min_sector_rank_grid [class*="st-key-min_sector_rank_active_"] [data-testid="stButton"] button {{color:#22b88b;}}
+    .st-key-min_sector_rank_grid [data-testid="stColumn"]:not(:nth-child(2)) [data-testid="stMarkdownContainer"] p {{text-align:right;font-variant-numeric:tabular-nums;}}
+    .st-key-min_sector_rank_grid [data-testid="stButton"] button p {{text-align:left;}}
+    .st-key-min_sector_rank_grid [class*="st-key-min_sector_rank_row_"] {{border-bottom:1px solid rgba(130,145,165,.23);}}
+    .st-key-min_sector_rank_grid [class*="st-key-min_sector_rank_active_"] {{background:rgba(34,184,139,.14);border-bottom:1px solid rgba(34,184,139,.45);}}
+    .st-key-min_sector_rank_grid .st-key-min_sector_rank_header {{background:rgba(130,145,165,.14);}}
+    .st-key-min_sector_rank_grid [data-testid="stVerticalBlock"] {{gap:0!important;}}
+    .st-key-min_sector_rank_grid {{overflow-x:auto;}}
+    </style>""",unsafe_allow_html=True)
+    with st.container(height=min(480,max(110,35*len(view)+62)),border=True,key='min_sector_rank_grid'):
+        with st.container(key='min_sector_rank_header'):
+            for col,field in zip(st.columns(weights,gap=None),fields):
+                col.markdown(f'**{field}**')
+        for i,row in view.iterrows():
+            name=row['Ngành']; active=name==selected
+            prefix='active' if active else 'row'
+            with st.container(key=f'min_sector_rank_{prefix}_{token}_{i}'):
+                cols=st.columns(weights,gap=None,vertical_alignment='center')
+                for col,field in zip(cols,fields):
+                    if field=='Ngành':
+                        col.button(f'{"✓ " if active else ""}**{name}**',key=f'min_sector_direct_{token}_{i}',
+                                   type='tertiary',use_container_width=True,
+                                   on_click=_select_sector,args=(state,name))
+                    elif field=='#': col.markdown(str(int(row[field])))
+                    elif field in ('Dẫn sóng','Độ phủ'): col.markdown(str(row[field]))
+                    else:
+                        value=row[field]; signed=field in ('% kỳ','RS kỳ','GTGD tăng (%)')
+                        text=_number(value,signed=signed)
+                        if signed and pd.notna(value) and value!=0:
+                            text=f':{"green" if value>0 else "red"}[{text}]'
+                        col.markdown(text)
 
 
 def _stock_grid(members, n, context, selected, codes, company_names, on_open, detail=False):
@@ -97,6 +134,33 @@ def cap_control(label='Vốn hóa tối thiểu (tỷ)',suffix=''):
     return st.number_input(label,min_value=0,step=1000,key='min_sector_cap')
 
 
+def _lead_cap_control():
+    ss=st.session_state
+    choices=[0,1000,3000,5000,10000,50000,100000,'custom']
+    key='min_sector_cap_preset_lead'
+    current=ss.get('_min_sector_cap_saved',ss.get('min_sector_cap',0))
+    if key not in ss: ss[key]=current if current in choices else 'custom'
+    def apply_preset():
+        if ss[key]=='custom': ss['min_sector_lead_custom_cap']=ss.get('_min_sector_cap_saved',0)
+        else: ss['_min_sector_cap_saved']=ss[key]
+    preset=st.selectbox('Vốn hóa nhanh',choices,format_func=lambda v:'Tùy chỉnh' if v=='custom' else 'Tất cả' if v==0 else f'{v:,.0f} tỷ',key=key,on_change=apply_preset)
+    if preset=='custom':
+        if 'min_sector_lead_custom_cap' not in ss: ss['min_sector_lead_custom_cap']=current
+        value=st.number_input('Vốn hóa tối thiểu (tỷ)',min_value=0,step=1000,key='min_sector_lead_custom_cap')
+    else: value=preset
+    ss['min_sector_cap']=value
+    return value
+
+
+def _lead_period():
+    ss=st.session_state
+    key='min_sector_lead_period'
+    if key not in ss: ss[key]=ss.get('_min_sector_period_saved',1)
+    n=st.radio('Kỳ hiệu suất',list(L.PERIOD_LABELS),format_func=lambda x:L.PERIOD_LABELS[x].split(' (')[0],horizontal=True,key=key)
+    ss['min_sector_period']=n
+    return n
+
+
 def render(p,v,mkt,groups,day,cap_map,screener,on_open,company_names,meta,legacy_groups=None,shares=None):
     ss=st.session_state
     st.markdown('#### Dòng dẫn sóng thị trường')
@@ -106,9 +170,9 @@ def render(p,v,mkt,groups,day,cap_map,screener,on_open,company_names,meta,legacy
     if 'min_sector_period' not in ss: ss['min_sector_period']=ss.get('_min_sector_period_saved',1)
     if 'min_sector_cap' not in ss: ss['min_sector_cap']=ss.get('_min_sector_cap_saved',0)
     a,b,c=st.columns([1.2,1.6,1])
-    n=a.selectbox('Kỳ hiệu suất',list(L.PERIOD_LABELS),format_func=L.PERIOD_LABELS.get,key='min_sector_period')
+    with a: n=_lead_period()
     mode=b.selectbox('Xếp hạng ngành',['Sóng ngành dẫn dắt','GTGD bình quân','GTGD tăng so kỳ trước'],key='min_sector_lead_rank')
-    with c: cap=cap_control(suffix='_lead')
+    with c: cap=_lead_cap_control()
     ss['_min_sector_period_saved']=n; ss['_min_sector_cap_saved']=cap
     d,s,br=L.period_leaders(p,v,mkt,groups,n)
     if d.empty: st.info('Chưa đủ phiên để tính kỳ đã chọn.'); return
@@ -139,22 +203,9 @@ def render(p,v,mkt,groups,day,cap_map,screener,on_open,company_names,meta,legacy
         view=view.drop(columns=['Mã đủ kỳ','Rổ'])
         show=st.radio('Bảng ngành',['Gọn','Chi tiết'],horizontal=True,key='min_sector_lead_sector_display')
         if show=='Gọn':
-            columns=['#','Ngành','% kỳ','GTGD tăng (%)','Dẫn sóng']
-            if mode=='GTGD bình quân': columns=['#','Ngành','GTGD TB (tỷ)','Tỷ trọng rổ (%)','% kỳ']
-            view=view[columns]
-        # Native full-width buttons: clicking the label itself selects the group.
-        # Use the canonical name, never a table row index or a second selector.
-        token=hashlib.sha1(repr((context,names)).encode()).hexdigest()[:12]
-        st.caption('Bấm trực tiếp vào tên ngành / hàng bên dưới để xem cổ phiếu bên phải.')
-        with st.container(height=min(480,max(100,50*len(view)+16)),border=False):
-            for i, row in d.iterrows():
-                name=row['Ngành']
-                active=name==selected
-                label=_sector_label(i,row,mode,active)
-                st.button(label,key=f'min_sector_direct_{token}_{i}',type='primary' if active else 'secondary',
-                          use_container_width=True,on_click=_select_sector,args=(ss,name))
-        with st.expander('Bảng xếp hạng · số liệu đối chiếu',expanded=show=='Chi tiết'):
-            st.dataframe(_style(view),hide_index=True,use_container_width=True,height=min(480,40+35*len(view)))
+            view=view[['#','Ngành','% kỳ','RS kỳ','GTGD TB (tỷ)','GTGD tăng (%)','Tỷ trọng rổ (%)']]
+        st.caption('Bấm tên ngành trong bảng để cập nhật cổ phiếu bên phải.')
+        _sector_grid(view,context,selected,ss)
         st.caption('Tỷ trọng = GTGD nhóm / GTGD mã duy nhất quan sát trong rổ đang chọn; không phải tỷ trọng toàn sàn. Các nhóm có thể chồng lấn. Chủ đề đầu tư giữ rổ cũ, gồm cả nhóm ngành.')
         with st.expander('Độ phủ và phương pháp'):
             st.dataframe(d[['Ngành','Trung vị (%)','Mã tăng','Mã đủ kỳ','Mã đủ GTGD','Mã so GTGD','Rổ','Chất lượng']],hide_index=True,use_container_width=True)
@@ -167,6 +218,10 @@ def render(p,v,mkt,groups,day,cap_map,screener,on_open,company_names,meta,legacy
         members,before=L.filtered_members(s,groups[selected],cap_map,cap)
         st.caption(f'{len(members)}/{before} mã sau lọc · {r["Mã đủ kỳ"]}/{r["Rổ"]} mã đủ giá hai mốc · {r["Chất lượng"]}')
         st.markdown(L.sector_note(r,members))
+        unfiltered,_=L.filtered_members(s,groups[selected],cap_map,0)
+        concentration=L.gain_concentration(unfiltered['% kỳ'])
+        if concentration is not None and concentration[1]>=.60:
+            st.caption(f'⚠ Tăng tập trung: {concentration[0]} chiếm {concentration[1]:.1%} tổng mức tăng của các mã tăng giá trong rổ trước lọc. Không thay đổi xếp hạng.')
         if members.empty: st.info('Không có mã phù hợp bộ lọc.');return
         curated=meta.get(selected,{}).get('leaders',set())
         members['Leader']=['Dẫn đầu kỳ' if c==r['Mã dẫn đầu'] else 'Đại diện rổ' if c in curated else '' for c in members.index]
