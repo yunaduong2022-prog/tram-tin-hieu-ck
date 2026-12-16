@@ -2,6 +2,13 @@
   "symbol": "PVT",
   "reports": [
     {
+      "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-pvt-mua-3",
+      "broker": "ACBS",
+      "title": "Cập nhật PVT – MUA",
+      "date": "2026-12-16",
+      "quality": "candidate"
+    },
+    {
       "url": "https://www.mbs.com.vn/pvt-bcpt-tu-nen-ta%cc%89ng-vung-chai-den-chu-ky-tang-truong-moi/",
       "broker": "MBS",
       "title": "PVT – BCPT – Từ nền tảng vững chãi đến chu kỳ tăng trưởng mới",
