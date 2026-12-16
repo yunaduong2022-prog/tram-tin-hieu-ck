@@ -1,0 +1,40 @@
+{
+  "symbol": "VGT",
+  "events": [
+    {
+      "symbol": "VGT",
+      "id": "VSDC-15f5472099803e697d-record",
+      "kind": "record_date",
+      "start": "2026-12-28",
+      "end": "2026-12-28",
+      "record_date": "2026-12-28",
+      "title": "Tạm ứng cổ tức năm 2026 bằng tiền",
+      "detail": "Ngày ĐKCC 28/12/2026 · 5%/cổ phiếu (01 cổ phiếu nhận được 500 đồng)",
+      "status": "confirmed",
+      "published": "2026-12-16",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/204001",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    },
+    {
+      "symbol": "VGT",
+      "id": "VSDC-15f5472099803e697d-payment",
+      "kind": "dividend",
+      "start": "2027-01-27",
+      "end": "2027-01-27",
+      "record_date": "2026-12-28",
+      "title": "Tạm ứng cổ tức năm 2026 bằng tiền",
+      "detail": "Ngày ĐKCC 28/12/2026 · 5%/cổ phiếu (01 cổ phiếu nhận được 500 đồng)",
+      "status": "confirmed",
+      "published": "2026-12-16",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/204001",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    }
+  ],
+  "holds": []
+}

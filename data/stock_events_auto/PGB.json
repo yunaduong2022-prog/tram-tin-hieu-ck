@@ -1,0 +1,23 @@
+{
+  "symbol": "PGB",
+  "events": [
+    {
+      "symbol": "PGB",
+      "id": "VSDC-1336135dd25dc987a4-record",
+      "kind": "record_date",
+      "start": "2026-12-24",
+      "end": "2026-12-24",
+      "record_date": "2026-12-24",
+      "title": "Thực hiện quyền ứng cử, đề cử thành viên Ban kiểm soát PGBank nhiệm kỳ 2025-2030",
+      "detail": "Ngày ĐKCC 24/12/2026 · 1:1 (01 cổ phiếu - 01 quyền biểu quyết)",
+      "status": "confirmed",
+      "published": "2026-12-16",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/203993",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    }
+  ],
+  "holds": []
+}
