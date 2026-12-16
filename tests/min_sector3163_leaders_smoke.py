@@ -20,15 +20,39 @@ for n in (1,5,20,60):
     app.selectbox(key='min_sector_period').set_value(n).run(timeout=120)
     assert not app.exception,app.exception
     assert app.dataframe[0].value.iloc[0]['Ngành']=='B'
-    t=next(x.value for x in app.dataframe if 'Leader' in x.value.columns)
-    assert t.iloc[0]['Mã']=='BBD',t
+    tickers=[x.label for x in app.button if x.key and x.key.startswith('min_sector_stock_direct_')]
+    assert tickers==['**BBD**','**BBC**','**BBB**'],tickers
+    rendered=[x.value for x in app.markdown]
+    assert all(f'**{h}**' in rendered for h in ('Mã','Giá','VH (tỷ)','% kỳ','RS kỳ','GTGD TB (tỷ)','Leader')),rendered
+    assert ('**% phiên**' in rendered)==(n!=1),rendered
+    assert ':orange[**★**]' in rendered,rendered
     assert len(app.get('plotly_chart'))>=1
-    assert abs(float(t.iloc[0]['% kỳ'])-100*(1.006**n-1))<.02
-pick=next(x for x in app.selectbox if x.key.startswith('min_sector_lead_pick_'))
-pick.set_value('A').run(timeout=120)
+    expected=100*(1.006**n-1)
+    assert f':green[{expected:+,.2f}%]' in rendered,rendered
+    assert f':green[{expected:+,.2f}]' in rendered,rendered
+    assert f'{10*1.006**124:,.2f}' in rendered,rendered
+    assert '6,000.00' in rendered,rendered
+    gtgd=sum(10*1.006**i*6000/1e6 for i in range(125-n,125))/n
+    assert f'{gtgd:,.2f}' in rendered,rendered
+# Exercise the real controls (not the obsolete fallback dropdown).
+sector_a=next(x for x in app.button if x.key and x.key.startswith('min_sector_direct_') and '**A**' in x.label)
+sector_a.click().run(timeout=120)
 assert not app.exception,app.exception
-assert next(x.value for x in app.dataframe if 'Leader' in x.value.columns).iloc[0]['Mã']=='AAC'
-app.button(key='min_sector_lead_open').click().run(timeout=120)
+assert app.session_state['_min_sector_focus_saved']=='A'
+assert app.session_state['min_sector_focus']=='A'
+assert next(x.label for x in app.button if x.key and x.key.startswith('min_sector_stock_direct_'))=='**AAC**'
+assert not any(x.key and x.key.startswith('min_sector_lead_pick_') for x in app.selectbox)
+# Switch to another group and back, checking the active name and stock panel.
+sector_b=next(x for x in app.button if x.key and x.key.startswith('min_sector_direct_') and '**B**' in x.label)
+sector_b.click().run(timeout=120)
+assert not app.exception,app.exception
+assert app.session_state['_min_sector_focus_saved']=='B'
+assert next(x.label for x in app.button if x.key and x.key.startswith('min_sector_stock_direct_'))=='**BBD**'
+next(x for x in app.button if x.key and x.key.startswith('min_sector_direct_') and '**A**' in x.label).click().run(timeout=120)
+assert not app.exception,app.exception
+assert app.session_state['_min_sector_focus_saved']=='A'
+next(x for x in app.button if x.key and x.key.startswith('min_sector_stock_direct_') and '**AAC**' in x.label).click().run(timeout=120)
+assert not app.exception,app.exception
 assert app.session_state['opened']=='AAC'
 app.radio(key='page').set_value('Sức mạnh cổ phiếu').run(timeout=120)
 assert not app.exception,app.exception
