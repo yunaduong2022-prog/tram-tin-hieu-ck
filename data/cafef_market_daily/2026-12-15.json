@@ -4,9 +4,9 @@
   "market": "HOSE",
   "foreign": {
     "source": "CafeF GDNuocNgoai",
-    "buy": 1670349180050,
-    "sell": 1548888711330,
-    "net": 121460468720,
+    "buy": 1670349180000,
+    "sell": 1548888710000,
+    "net": 121460470000,
     "trade_value": 16286259390000,
     "trade_volume": 711053152,
     "detail_count": 223,
