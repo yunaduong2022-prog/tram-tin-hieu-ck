@@ -17,9 +17,11 @@ UI.render(page,raw,mkt,'VN-Index thử nghiệm',groups,'fixture3163',days[-1],{
 ''').run(timeout=120)
 assert not app.exception,app.exception
 for n in (1,5,20,60):
-    app.selectbox(key='min_sector_period').set_value(n).run(timeout=120)
+    app.radio(key='min_sector_lead_period').set_value(n).run(timeout=120)
     assert not app.exception,app.exception
-    assert app.dataframe[0].value.iloc[0]['Ngành']=='B'
+    assert '**B**' in next(x.label for x in app.button if x.key and x.key.startswith('min_sector_direct_'))
+    assert not any(x.label=='Bảng xếp hạng · số liệu đối chiếu' for x in app.expander)
+    assert all(f'**{h}**' in [x.value for x in app.markdown] for h in ('#','Ngành','% kỳ','RS kỳ','GTGD TB (tỷ)','GTGD tăng (%)','Tỷ trọng rổ (%)'))
     tickers=[x.label for x in app.button if x.key and x.key.startswith('min_sector_stock_direct_')]
     assert tickers==['**BBD**','**BBC**','**BBB**'],tickers
     rendered=[x.value for x in app.markdown]

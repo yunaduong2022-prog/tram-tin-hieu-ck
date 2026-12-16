@@ -86,7 +86,7 @@ def render(sub,raw,mkt,mkt_src,groups,key,asof,cap_map,fund_map,screener,on_open
         mkt,mkt_src=_benchmark(raw,mkt,path,asof,revision)
     key=(revision,hashlib.sha256(pd.util.hash_pandas_object(mkt,index=True).values.tobytes()).hexdigest())
     d,stock,day=_metrics(raw,mkt,groups,key,asof)
-    st.markdown('### MIN Sector Intelligence · V3.1.6.4')
+    st.markdown('### MIN Sector Intelligence · V3.1.6.5')
     if d.empty: st.info('Chưa có dữ liệu ngành.'); return
     st.caption(f'EOD {day:%d/%m/%Y} · Tham chiếu: {mkt_src} · Rổ nghiên cứu có thể chồng lấn; không phải chỉ số ngành chính thức. RS = chênh lệch hiệu suất (điểm %).')
     if sub==C.TABS[1]:
