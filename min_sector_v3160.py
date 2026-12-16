@@ -73,7 +73,7 @@ def analytics(raw, mkt, groups, asof=None):
     d['Mã']=d['Mã'].astype(str).str.strip().str.upper()
     for c in cols[2:]: d[c]=pd.to_numeric(d[c],errors='coerce')
     if asof is not None: d=d[d['Ngày']<=pd.Timestamp(asof).normalize()]
-    d=d.dropna(subset=['Ngày']).drop_duplicates(['Ngày','Mã'],keep='last')
+    d=d.dropna(subset=['Ngày']).drop_duplicates().drop_duplicates(['Ngày','Mã'],keep=False)
     if d.empty: return pd.DataFrame(),pd.DataFrame(),None
     dates=pd.DatetimeIndex(sorted(d['Ngày'].unique()))[-66:]
     d=d[d['Ngày'].isin(dates)]

@@ -86,7 +86,7 @@ def render(sub,raw,mkt,mkt_src,groups,key,asof,cap_map,fund_map,screener,on_open
         mkt,mkt_src=_benchmark(raw,mkt,path,asof,revision)
     key=(revision,hashlib.sha256(pd.util.hash_pandas_object(mkt,index=True).values.tobytes()).hexdigest())
     d,stock,day=_metrics(raw,mkt,groups,key,asof)
-    st.markdown('### MIN Sector Intelligence · V3.1.6.3')
+    st.markdown('### MIN Sector Intelligence · V3.1.6.4')
     if d.empty: st.info('Chưa có dữ liệu ngành.'); return
     st.caption(f'EOD {day:%d/%m/%Y} · Tham chiếu: {mkt_src} · Rổ nghiên cứu có thể chồng lấn; không phải chỉ số ngành chính thức. RS = chênh lệch hiệu suất (điểm %).')
     if sub==C.TABS[1]:
@@ -95,7 +95,9 @@ def render(sub,raw,mkt,mkt_src,groups,key,asof,cap_map,fund_map,screener,on_open
         old_groups,meta=load_groups(groups)
         p,v=_leader_panels(raw,day,key)
         company_names=directory.set_index('symbol')['company_name'].to_dict() if {'symbol','company_name'}.issubset(directory) else {}
-        return leaders_render(p,v,mkt,groups,day,cap_map,screener,on_open,company_names,meta,old_groups)
+        try: shares=pd.read_csv(DATA/'shares_outstanding.csv')
+        except (OSError,ValueError): shares=pd.DataFrame()
+        return leaders_render(p,v,mkt,groups,day,cap_map,screener,on_open,company_names,meta,old_groups,shares)
     names=d['Ngành'].tolist(); ss=st.session_state
     if ss.get('min_sector_focus') not in names:
         saved=ss.get('_min_sector_focus_saved',ss.get('sector_detail'))
@@ -107,7 +109,8 @@ def render(sub,raw,mkt,mkt_src,groups,key,asof,cap_map,fund_map,screener,on_open
         st.markdown('**Bộ lọc ngành**')
         sector=st.selectbox('Ngành đang xem',names,key='min_sector_focus')
         period=st.selectbox('Kỳ hiệu suất',[1,5,20,60],format_func=lambda n:{1:'Phiên (1p)',5:'Tuần (5p)',20:'Tháng (20p)',60:'Quý (60p)'}[n],key='min_sector_period')
-        cap=st.number_input('Vốn hóa tối thiểu (tỷ đồng)',min_value=0,step=1000,key='min_sector_cap')
+        from min_sector_leaders_ui_v3163 import cap_control
+        cap=cap_control('Vốn hóa tối thiểu (tỷ đồng)',suffix='_other')
         for k in ('min_sector_focus','min_sector_period','min_sector_cap'): ss['_'+k+'_saved']=ss[k]
         st.caption('Vốn hóa chỉ lọc bảng cổ phiếu; không đổi chỉ số ngành.')
         if st.button('Xem Dòng dẫn sóng',key='min_sector_lead_go'): NAV.goto('Ngành',C.TABS[1])
@@ -123,9 +126,16 @@ def render(sub,raw,mkt,mkt_src,groups,key,asof,cap_map,fund_map,screener,on_open
         if sub==C.TABS[0]:
             c=st.columns(4)
             for col,state in zip(c,('Dẫn dắt','Cải thiện','Suy yếu','Tụt hậu')):
-                hits=d[d['Trạng thái']==state]; col.metric(state,len(hits)); col.caption(' · '.join(hits['Ngành'].head(2)) or '—')
+                hits=d[d['Trạng thái']==state]; col.metric('RS: '+state,len(hits)); col.caption(' · '.join(hits['Ngành'].head(2)) or '—')
             missing=int(d['Trạng thái'].eq('Thiếu dữ liệu').sum()); neutral=int(d['Trạng thái'].eq('Trung tính').sum())
             st.caption(f'{d["Điểm ngành"].count()}/{len(d)} nhóm có điểm · {missing} chưa phân loại · {neutral} trung tính')
+            observed=d.dropna(subset=[f'% {period}p']).sort_values(f'% {period}p',ascending=False)
+            scores=d.dropna(subset=['Điểm ngành'])
+            if not observed.empty:
+                best=observed.iloc[0]; strongest=scores.iloc[0] if not scores.empty else None
+                note=f'Hiệu suất quan sát nổi bật: {best["Ngành"]} {best[f"% {period}p"]:+.2f}%.'
+                if strongest is not None: note+=f' Điểm sức mạnh cao nhất: {strongest["Ngành"]} ({strongest["Điểm ngành"]:.1f}/100). Điểm sức mạnh và luân chuyển RS là hai chỉ tiêu riêng.'
+                st.markdown('**Nhận định nhanh:** '+note)
             view=d[['Ngành','% 1p','% 5p','% 20p','% 60p','Điểm ngành','RS 20','Trên MA20 (%)','Trên MA50 (%)','GTGD 5/TB20','Độ phủ điểm (%)','Trạng thái']]
             chart=d.dropna(subset=[f'% {period}p']).sort_values(f'% {period}p',ascending=False).copy()
             if not chart.empty:
@@ -135,8 +145,8 @@ def render(sub,raw,mkt,mkt_src,groups,key,asof,cap_map,fund_map,screener,on_open
             view=view.merge(d[['Ngành','Mã đủ điểm','Rổ','Chất lượng điểm']],on='Ngành')
             view['Đủ điểm/rổ']=view['Mã đủ điểm'].astype(str)+'/'+view['Rổ'].astype(str)
             if compact=='Gọn': view=view[['Ngành',f'% {period}p','RS 20','Điểm ngành','Trạng thái','Đủ điểm/rổ','Chất lượng điểm']]
-            _table(view)
-            st.caption('Hiệu suất Tổng quan là bình quân đều; Dòng dẫn sóng dùng trung vị từ 5 mã theo phương pháp cũ. Điểm sức mạnh neo tuyệt đối: RS 30, xác nhận GTGD 25, MA50 20, MA20 20 (tổng 95). Luân chuyển là trạng thái RS độc lập. Ngưỡng nghiên cứu chưa kiểm định độc lập. — = thiếu dữ liệu.')
+            _table(view.rename(columns={'Trạng thái':'Luân chuyển RS'}))
+            st.caption('Hiệu suất bình quân đều như Dòng dẫn sóng; Tổng quan vẫn hiển thị hiệu suất quan sát cho rổ ít mã/thiếu độ phủ, không đưa vào xếp hạng dẫn sóng. Điểm sức mạnh neo tuyệt đối: RS 30, xác nhận GTGD 25, MA50 20, MA20 20 (tổng 95). Luân chuyển là trạng thái RS độc lập. Ngưỡng nghiên cứu chưa kiểm định độc lập. — = thiếu dữ liệu.')
         elif sub==C.TABS[2]:
             chart=d.dropna(subset=['RS luân chuyển','Động lượng RS']); chart=chart[chart['Trạng thái']!='Thiếu dữ liệu']
             if not chart.empty:
