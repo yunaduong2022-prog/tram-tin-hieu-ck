@@ -52,6 +52,9 @@ def resolve_caps(prices, day, *, metadata=(), info=(), shares=(), ranking=(), ma
         px=prices.get(c); item={'cap':None,'source':None,'source_day':None,'price_day':None,'shares':None,'kind':'missing'}
         if c in mn:
             v,d=mn[c];item.update(cap=v,source='nhap_tay.csv',source_day=d,kind='snapshot')
+        elif c=='PHR' and px is not None and day and day>='2026-11-02' and not any(c in m and m[c][1] and m[c][1]>'2026-12-17' for _,m in sh):
+            # HOSE 2113/TB-SGDHCM 26/10/2026; VSDC verification 17/12/2026. Last known; defer to newer dated share observations.
+            item.update(cap=px*243897799/1e6,source='HOSE 2113/TB-SGDHCM / VSDC (last confirmed 17/12/2026)',source_day='2026-11-02',price_day=day,shares=243897799,kind='estimate')
         elif px is not None and day:
             options=[]
             if c in canonical:options.append(canonical[c])

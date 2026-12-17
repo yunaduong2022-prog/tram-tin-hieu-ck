@@ -4709,9 +4709,11 @@ def page_stock():
     from stock_navigation_v311 import render_views, chart_identity, chart_config, presets, anchor, nav, render_layer_controls
     _events_done = False
     anchor(st,"chart")
-    from stock_research_unified_v317 import enabled as _phr_unified, NAV as _phr_nav, header_metrics as _phr_header, render as _render_phr_unified
+    from stock_research_unified_v317 import enabled as _phr_unified, NAV as _phr_nav, header_metrics as _phr_header, render as _render_phr_unified, render_summary as _render_phr_summary
     if not _is_index:
-        if _phr_unified(code): nav(st,_phr_nav)
+        if _phr_unified(code):
+            nav(st,_phr_nav)
+            _render_phr_summary(st,code)
         else: nav(st,[("chart","Tổng quan"),("technical","Kỹ thuật"),("overview","Doanh nghiệp"),("finance","Tài chính"),("valuation","Định giá"),("flow","Dòng tiền"),("events","Tin & sự kiện")])
 
     def _company_profile_below_chart():
@@ -4729,7 +4731,7 @@ def page_stock():
             _upcoming_events_below_chart()
         try:
             if _phr_unified(code):
-                _render_phr_unified(st, code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow)
+                _render_phr_unified(st, code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, show_summary=False, interactive=True)
             else:
                 _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date, events=lambda: None, foundation=True, navigation=True)
         except (OSError, ValueError, TypeError, KeyError, ImportError) as _err:
