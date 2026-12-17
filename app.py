@@ -5079,12 +5079,12 @@ def page_stock():
                     _metric["value"]=fmt_vn(info["Giá"],2)
                     _metric["label"]="Giá"
             from stock_reading_v314 import MA_HEADER_CSS
-            _header_html=SC.chart_header(code, _chart_name(code), _metrics, _brand_tag(), _ohlc_header(code, tf, a["g"]), _ma_row_html(code, localized=True)) + MA_HEADER_CSS
             if _phr_unified(code) and _phr_top is not None:
+                _header_html=SC.chart_header(code, _chart_name(code), _metrics, _brand_tag(), _ohlc_header(code, tf, a["g"]), _ma_row_html(code, localized=True)) + MA_HEADER_CSS
                 with _phr_top.container():
                     _render_phr_summary(st,code,header=_header_html)
             else:
-                st.html(_header_html)
+                st.html(SC.chart_header(code, _chart_name(code), _metrics, _brand_tag(), _ohlc_header(code, tf, a["g"]), _ma_row_html(code, localized=True)) + MA_HEADER_CSS)
             st.caption(("Giá biểu đồ: nghìn đồng/CP · "+str(E.TF_NAME[tf])+" · EOD "+str(_day or latest_date)[:10] if not _is_index else "Chỉ số · điểm")+" · MA tuần/tháng có thể chưa chốt; —: thiếu dữ liệu.")
             st.html("<style>.mvs-side .mvs-item{padding:3px 2px}.mvs-side .mvs-label{min-height:20px}.mvs-side .mvs-bar{height:3px;margin:3px auto}.mvs-side details{margin:2px 0!important;padding:3px 0!important}</style>")
             _views_slot,_score_slot=st.columns([2.3,1],gap="small")
