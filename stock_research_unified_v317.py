@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 from html import escape
+from stock_research_professional_v3171 import (summary_html, earnings_chart, project_tracker, broker_chart, cash_history, peer_rows, HOSE, VSDC)
 
 ROOT = Path(__file__).resolve().parent / 'research_phr_snapshot'
 SNAPSHOT_DAY = '2026-12-16'
@@ -41,7 +42,14 @@ def audit_rows(meta):
     from stock_onepage_v3060 import fmt
     return [{'Chỉ tiêu':key,'WiData · 16/12/2026':value,'MIN Trading · cơ sở hiện tại':fmt((meta or {}).get(key))} for key,value in zip(METRICS,SNAPSHOT_METRICS)]
 
-def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None):
+def render_summary(st,code):
+    if not enabled(code):return False
+    _,_,summary,_=load_parts()
+    st.html(summary_html(summary))
+    st.caption('Luận điểm: lợi nhuận quý III tăng nhờ thu nhập khác, trong khi biên gộp giảm; cần kiểm chứng lịch thu tiền chuyển đổi đất.')
+    return True
+
+def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show_summary=True,interactive=False):
     if not enabled(code):return False
     import research_data_v301 as R
     from stock_navigation_v311 import anchor
@@ -50,11 +58,14 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None):
     from research_publish_v3055 import saved_notes
     root=R.ROOT if root is None else root
     style,parts,summary,source=load_parts()
-    def show(*keys):st.html(style+'<div class="phr-research">'+''.join(parts[k] for k in keys)+'</div>')
+    from stock_research_professional_v3171 import CSS
+    def show(*keys):st.html(style+CSS+'<div class="phr-research">'+''.join(parts[k] for k in keys)+'</div>')
     def rows_table(rows):
         if rows:st.dataframe([{k:('—' if v is None or v=='' else v) for k,v in x.items()} for x in rows],hide_index=True,use_container_width=True)
-    st.html(summary)
-    st.caption('Luận điểm: lợi nhuận quý III tăng nhờ thu nhập khác, trong khi biên gộp giảm; cần kiểm chứng lịch thu tiền chuyển đổi đất.')
+    if show_summary:render_summary(st,code)
+    parts['business']=project_tracker(parts['business'])
+    parts['broker']=broker_chart(parts['broker'])
+    parts['cash']=cash_history(parts['cash'])
     anchor(st,'overview');show('business')
     # Preserve approved company profile and manual source, without the old valuation block.
     manual={};notes={}
@@ -77,7 +88,10 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None):
             for key in ('Vốn điều lệ (tỷ)','%freefloat','%room NN còn lại'):
                 if R.clean(info.get(key)):st.write(key+': '+fmt(info[key]))
     except (OSError,ValueError,TypeError,KeyError,ImportError) as exc:st.caption('Chưa đọc được hồ sơ nguồn cũ: '+type(exc).__name__)
-    anchor(st,'finance');show('earnings','quality','cash')
+    anchor(st,'finance')
+    mode=st.radio('Kỳ biểu đồ tài chính',('Quý','Năm','TTM'),horizontal=True,key='phr3171_fin_period') if interactive else 'Quý'
+    parts['earnings']=earnings_chart(parts['earnings'],mode)
+    show('earnings','quality','cash')
     from stock_workspace_v302 import quarterly
     try:
         reviewed=quarterly(code,root)
@@ -87,10 +101,10 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None):
                 for r in reviewed:st.markdown(f"[{r['period']} · {r['source']}]({r['url']})")
     except (OSError,ValueError,TypeError,KeyError):st.caption('Chưa đọc được BCTC gốc lưu trữ.')
     anchor(st,'valuation');show('value')
-    st.warning('P/E, P/B, ROE và vốn hóa WiData chưa thống nhất với Stock Master/FA. Không dùng snapshot để ghi đè FA hoặc tính vốn hóa toàn thị trường.')
+    st.warning('P/E, P/B, ROE vẫn cần đối chiếu với FA. Vốn hóa PHR tại 16/12 đã xác minh theo số CP niêm yết mới; không ghi đè EPS hoặc điểm FA.')
     with st.expander('Đối chiếu nguồn định giá & vốn hóa',expanded=False):
         rows_table(audit_rows(meta));st.caption(valuation_note or 'Cơ sở nguồn MIN Trading chưa xác minh.')
-        st.caption('WiData: 243.897.799 CP lưu hành × 27.600 đồng = khoảng 6.732 tỷ đồng. Cần đối chiếu số CP, ngày hiệu lực, giá gốc/điều chỉnh và BCTC. Chưa kết luận nguồn nào đúng.')
+        st.markdown('**Vốn hóa đã đối chiếu:** 243.897.799 CP × 27.600 đồng = 6.731,58 tỷ. Phát hành thêm 108.398.601 CP; giao dịch bổ sung 02/11/2026. [HOSE 2113/TB-SGDHCM]('+HOSE+') · [VSDC]('+VSDC+'). Chỉ áp dụng số CP mới cho giá sau ngày giao dịch bổ sung; chưa chuẩn hóa EPS/ROE.')
         shares=R.row_for(root,'shares_outstanding.csv',code)
         if shares:st.caption('Bản ghi CP lưu hành Stock Master (nguồn gốc): '+ ' · '.join(str(k)+'='+str(v) for k,v in shares.items() if R.clean(v)))
         st.caption('Ngày EOD ứng dụng: '+str(day or '—')+' · snapshot: '+SNAPSHOT_DAY)
@@ -98,7 +112,8 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None):
         _,stamp,peers=R.peers(code,groups,root)
         st.markdown('**So sánh cao su tự nhiên · nguồn lưu trữ**')
         st.caption('Mốc '+(stamp or 'chưa rõ')+' · chỉ so cùng nguồn, không trộn với WiData; GVR là tập đoàn đa ngành. Không gồm sản xuất săm lốp.')
-        rows_table([{k:x.get(k) for k in ('Mã','ROE','P/E','P/B','Điểm FA')} for x in peers if x['Mã'] in PEERS])
+        rows_table(peer_rows(peers,PEERS))
+        if not any(x.get('Mã')=='PHR' for x in peers):st.caption('PHR: thiếu bản ghi cùng ngày/nguồn; không ghép số WiData vào bảng.')
         if not any(x['Mã'] in PEERS for x in peers):st.caption('Chưa có dữ liệu cùng mốc cho nhóm so sánh.')
         hist=R.history(code,root)
         if hist:
