@@ -21,5 +21,9 @@ class Pilot(unittest.TestCase):
     def test_invalid_part(self):
         with self.assertRaises(ValueError):render(Fake(),'PHR','bad')
     def test_integration(self):
-        app=(Path(__file__).resolve().parents[1]/'app.py').read_text(encoding='utf-8-sig');self.assertEqual(app.count('from stock_research_phr_pilot import render as _render_phr_snapshot'),1);self.assertEqual(app.count('_render_phr_snapshot(st, code, "summary")'),1);self.assertEqual(app.count('_render_phr_snapshot(st, code, "detail")'),1);self.assertLess(app.index('_render_phr_snapshot(st, code, "summary")'),app.index('_render_company(code, WL.GROUPS'));self.assertGreater(app.index('_render_phr_snapshot(st, code, "detail")'),app.index('_render_company(code, WL.GROUPS'))
+        app=(Path(__file__).resolve().parents[1]/'app.py').read_text(encoding='utf-8-sig')
+        self.assertEqual(app.count('_render_phr_unified(st, code, WL.GROUPS'),1)
+        self.assertIn('if _phr_unified(code):',app)
+        self.assertIn('_render_company(code, WL.GROUPS',app)
+        self.assertNotIn('_render_phr_snapshot(st, code,',app)
 if __name__=='__main__':unittest.main()

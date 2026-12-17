@@ -4709,15 +4709,15 @@ def page_stock():
     from stock_navigation_v311 import render_views, chart_identity, chart_config, presets, anchor, nav, render_layer_controls
     _events_done = False
     anchor(st,"chart")
-    if not _is_index: nav(st,[("chart","Tổng quan"),("technical","Kỹ thuật"),("overview","Doanh nghiệp"),("finance","Tài chính"),("valuation","Định giá"),("flow","Dòng tiền"),("events","Tin & sự kiện")])
+    from stock_research_unified_v317 import enabled as _phr_unified, NAV as _phr_nav, header_metrics as _phr_header, render as _render_phr_unified
+    if not _is_index:
+        if _phr_unified(code): nav(st,_phr_nav)
+        else: nav(st,[("chart","Tổng quan"),("technical","Kỹ thuật"),("overview","Doanh nghiệp"),("finance","Tài chính"),("valuation","Định giá"),("flow","Dòng tiền"),("events","Tin & sự kiện")])
 
     def _company_profile_below_chart():
         if _is_index:
             return
         from stock_onepage_v3060 import render as _render_company
-        from stock_research_phr_pilot import render as _render_phr_snapshot
-        if code == "PHR":
-            _render_phr_snapshot(st, code, "summary")
         def _flow():
             from foreign_session_card import render as _foreign
             _foreign(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
@@ -4728,11 +4728,12 @@ def page_stock():
         if not _events_done:
             _upcoming_events_below_chart()
         try:
-            _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date, events=lambda: None, foundation=True, navigation=True)
+            if _phr_unified(code):
+                _render_phr_unified(st, code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow)
+            else:
+                _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date, events=lambda: None, foundation=True, navigation=True)
         except (OSError, ValueError, TypeError, KeyError, ImportError) as _err:
             st.warning("Chưa thể hiển thị đầy đủ hồ sơ doanh nghiệp. Biểu đồ và phân tích kỹ thuật vẫn được giữ nguyên.")
-        if code == "PHR":
-            _render_phr_snapshot(st, code, "detail")
 
     tf = c2.selectbox("Khung thời gian", ["1H", "D", "W", "M"], index=1, format_func=TF_LABEL.get, key="min302_tf")
     # MIN_VIP_SCORE_BRIDGE_CHART_LIVE_20261124
@@ -4788,7 +4789,7 @@ def page_stock():
         _pc = _min_price_text_color(_px_state)
         _info = stock_row(code)
         if _info is not None:
-            _metrics = _chart_metrics(code, _info, _stock_meta if not _is_index else None)
+            _metrics = _phr_header(code, _chart_metrics(code, _info, _stock_meta if not _is_index else None))
         else:
             _metrics = [{"label": "Giá", "value": "—"}]
         for _met in _metrics:
@@ -4925,7 +4926,7 @@ def page_stock():
         if len(hourly_g) < 129:
             st.caption("Kijun 129 (1H) cần ít nhất 129 nến; đường chưa đủ lịch sử sẽ không hiển thị.")
         info_hour = stock_row(code)
-        header_metrics = (_chart_metrics(code, info_hour, _stock_meta if not _is_index else None) if info_hour is not None
+        header_metrics = (_phr_header(code, _chart_metrics(code, info_hour, _stock_meta if not _is_index else None)) if info_hour is not None
                           else [{"label": "Giá", "value": "—"}])
         close = float(hourly_g['Giá đóng cửa'].iat[-1])
         prev = float(hourly_g['Giá đóng cửa'].iat[-2])
@@ -5038,7 +5039,7 @@ def page_stock():
     a = A[tf]
 
     d_chg = df[df["Mã"] == code]["Chg_%"].iloc[-1]
-    chart_metrics = _chart_metrics(code, info, _stock_meta if not _is_index else None)
+    chart_metrics = _phr_header(code, _chart_metrics(code, info, _stock_meta if not _is_index else None))
 
     import stock_compact_v3021 as SC
     from stock_foundation_v310 import fmt_vn
