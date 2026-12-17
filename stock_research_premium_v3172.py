@@ -34,10 +34,10 @@ body:has(#phr-snapshot-top) nav.min311-nav a:hover,body:has(#phr-snapshot-top) n
 .phr-research .tile:hover,.phr-research .tile:focus-visible{border-color:var(--phr-accent);outline:1px solid var(--phr-accent)}
 .phr-research .cash-mini{display:flex;gap:12px;flex-wrap:wrap}.phr-research .cash-mini>div{flex:1;min-width:100px}
 @media(max-width:620px){.phr-research section:not(.min322-head),#phr-snapshot-top{padding:8px}.phr-research .tile,.phr-research .sub{padding:8px}.phr-research .big{font-size:17px}.phr-research .min322-head{padding:8px!important}}
-'''+''.join(f'{scope}:has(#min311-{k}:target) nav.min311-nav a[href="#min311-{k}"]{{background:var(--phr-card);color:var(--phr-accent)!important;box-shadow:inset 0 -2px var(--phr-accent)}}' for k in ('chart','technical','overview','finance','valuation','flow','broker','events','thesis'))+(LIGHT_ONLY_CSS if not dark else '')+'</style>'
+'''+''.join(f'{scope}:has(#min311-{k}:target) nav.min311-nav a[href="#min311-{k}"]{{background:var(--phr-card);color:var(--phr-accent)!important;box-shadow:inset 0 -2px var(--phr-accent)}}' for k in ('chart','technical','overview','finance','valuation','flow','broker','events','thesis'))+(LIGHT_ONLY_CSS + '\nbody:has(#phr-snapshot-top) .phr-research :is(.mini,.eyebrow,.desc,.foot,.period,.source){color:#65717D!important;opacity:1!important}\nbody:has(#phr-snapshot-top) .phr-research .num{color:#00875A!important}\nbody:has(#phr-snapshot-top) .phr-research table{font-variant-numeric:tabular-nums}\nbody:has(#phr-snapshot-top) .phr-research a:not(.tile){color:#006C49!important}\nbody:has(#phr-snapshot-top) .phr-research .min3174-positive{color:#00804B!important;border-left:3px solid #00804B;padding-left:7px}\nbody:has(#phr-snapshot-top) .phr-research .min3174-risk{color:#D71920!important;border-left:3px solid #D71920;padding-left:7px}\nbody:has(#phr-snapshot-top) .phr-research .min3174-riskbox{border-color:#DCE4E1}\n' if not dark else '')+'</style>'
 
 def premium_summary(summary,header='',dark=True):
-    s=summary_html(summary).replace('V3.1.7.1','V3.1.7.2')
+    s=summary_html(summary).replace('V3.1.7.1','V3.1.7.2' if dark else 'V3.1.7.4')
     marker='<div class="phr-research" id="phr-snapshot-top">'
     if s.count(marker)!=1:raise ValueError('Unexpected summary marker')
     # Chart header uses live app values (never frozen research price). Styles are trusted app HTML.

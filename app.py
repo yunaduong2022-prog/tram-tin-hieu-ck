@@ -4290,11 +4290,14 @@ def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag=
 
     def _hdr(sub, html_):                         # dòng giá trị ở góc trên trái của khung chỉ báo (hdr_right: góc dưới bên phải)
         if sub in subs:
+            if not TH.is_dark():
+                for _from,_to in (("#CBD2DC","#101820"),("#F59E0B","#805700"),("#3B82F6","#2859AD"),("#8B5CF6","#6335B0")):
+                    html_ = html_.replace(_from,_to)
             dom = fig.get_subplot(2 + subs.index(sub), 1).yaxis.domain
             if sub_hdr_right and not hdr_right:       # trang Cổ phiếu: góc trên phải, cách mép khung, nền mờ để không dính/đè lên đường giá
                 fig.add_annotation(xref="paper", yref="paper", x=0.985, y=dom[1], xanchor="right", yanchor="top", yshift=-8, showarrow=False,
                                    align="right", text=html_, font=dict(size=11, color=TH.palette()["muted"]),
-                                   bgcolor="rgba(14,27,23,0.78)", borderpad=4)
+                                   bgcolor="rgba(14,27,23,0.78)" if TH.is_dark() else "#FFFFFF", borderpad=4)
             elif (hdr_right if sub_hdr_right is None else sub_hdr_right):
                 fig.add_annotation(xref="paper", yref="paper", x=0.996, y=dom[0], xanchor="right", yanchor="bottom", yshift=4, showarrow=False,
                                    align="right", text=html_, font=dict(size=11, color=TH.palette()["muted"]))

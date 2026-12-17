@@ -177,8 +177,8 @@ def multi_horizon(m10, m20):
 
 
 def assessment_html(assessment, dark=True):
-    fg,muted,border=('#E6EDF5','#94A3B8','#303B4D') if dark else ('#20324b','#586981','#d6e0eb')
-    green,red,amber=('#21bd87','#f05e70','#e4bf75') if dark else ('#087c56','#b4233c','#8b5e08')
+    fg,muted,border=('#E6EDF5','#94A3B8','#303B4D') if dark else ('#101820','#65717D','#DCE4E1')
+    green,red,amber=('#21bd87','#f05e70','#e4bf75') if dark else ('#00804B','#D71920','#805700')
     colors={'buy':green,'sell':red,'mixed':amber,'neutral':muted}
     spans=[]
     for label,v in zip(('Phiên','10 phiên','20 phiên'),assessment['values']):
@@ -195,12 +195,12 @@ def assessment_html(assessment, dark=True):
 
 def card_html(model, dark=True, *, assessment=None, historical=False):
     """Compact two-row table, using the same values and coverage rules."""
-    bg,tile,fg,muted,border = ('#1D2432','#252E3E','#E6EDF5','#94A3B8','#303B4D') if dark else ('#ffffff','#eef3f9','#20324b','#586981','#d6e0eb')
+    bg,tile,fg,muted,border = ('#1D2432','#252E3E','#E6EDF5','#94A3B8','#303B4D') if dark else ('#FFFFFF','#F0F5F3','#101820','#65717D','#DCE4E1')
     period=model.get('period',10)
     def date(d): return d.strftime('%d/%m/%Y') if d is not None and pd.notna(d) else '—'
     def tone(v):
         c=_tone(v)
-        return c if dark else ('#087c56' if c=='#21bd87' else '#b4233c' if c=='#f05e70' else muted)
+        return c if dark else ('#00804B' if c=='#21bd87' else '#D71920' if c=='#f05e70' else muted)
     def row(label,vals,detail):
         vals=vals or {}; cells=[]
         for k in ('buy','sell','net'):
@@ -284,6 +284,12 @@ def render(code,daily,asof,*,key,dark=True):
                     fig.update_layout(yaxis2=dict(overlaying='y',side='right',showgrid=False,tickfont=dict(size=9),title='Tích lũy'))
                 fig.add_hline(y=0,line_color='#8794a4',line_width=1)
                 fig.update_layout(separators=',.',title=dict(text=f'Giá trị ròng {period} phiên · tỷ đồng',font=dict(size=12)),height=165,showlegend=False,template='plotly_dark' if dark else 'plotly_white',paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',margin=dict(l=5,r=5,t=30,b=20),xaxis=dict(type='category',categoryorder='array',categoryarray=dates,tickfont=dict(size=10),tickmode='array',tickvals=dates if period==10 else dates[::2]+[dates[-1]]),yaxis=dict(tickfont=dict(size=10)))
+                if not dark:
+                    fig.update_layout(paper_bgcolor='#FFFFFF',plot_bgcolor='#FFFFFF',font=dict(color='#101820'))
+                    fig.update_xaxes(gridcolor='#DCE4E1')
+                    fig.update_yaxes(gridcolor='#DCE4E1')
+                    fig.data[0].marker.color=['#00804B' if v is not None and v>0 else '#D71920' if v is not None and v<0 else '#65717D' for v in net]
+                    if cum:fig.data[1].line.color='#AC7900'
                 st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key=f'foreign_session_{key}_{code}')
                 if cum:st.caption('Đường vàng: giá trị ròng tích lũy trong đúng kỳ đang xem (trục phải).')
     except Exception:
