@@ -7,7 +7,7 @@ import tempfile
 import time
 import urllib.request
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 with socket.socket() as sock:
@@ -19,7 +19,8 @@ with tempfile.TemporaryDirectory() as tmp:
     script.write_text('''import streamlit as st
 from stock_research_phr_pilot import render
 st.set_page_config(layout="wide")
-code = st.selectbox("Symbol", ["PHR", "IDC"])
+code = st.selectbox("Symbol", ["PHR", "IDC"], key="phr_pilot_symbol")
+st.markdown("Selected symbol: " + code)
 render(st, code, "summary")
 st.markdown("Existing FA content")
 render(st, code, "detail")
@@ -58,10 +59,34 @@ render(st, code, "detail")
                     target.wait_for(state='visible')
                     box = target.bounding_box()
                     assert box and box['y'] < 800 and box['y'] + box['height'] > 0, href
-                page.get_by_role('combobox').click()
-                page.get_by_text('IDC', exact=True).click()
-                top.wait_for(state='detached', timeout=15000)
-                assert page.get_by_text('Existing FA content', exact=True).is_visible()
+                def select_symbol(symbol):
+                    combo = page.get_by_role('combobox')
+                    expect(combo).to_have_count(1)
+                    combo.scroll_into_view_if_needed()
+                    combo.click()
+                    # Streamlit's searchable BaseWeb input can filter the portal list.
+                    # Search explicitly instead of waiting for a bare text node.
+                    combo.fill(symbol)
+                    option = page.get_by_role('option', name=symbol, exact=True)
+                    expect(option).to_be_visible(timeout=15000)
+                    option.click()
+                    expect(page.get_by_text('Selected symbol: ' + symbol, exact=True)).to_be_visible(timeout=20000)
+                    expect(page.get_by_text('Existing FA content', exact=True)).to_be_visible()
+
+                expect(page.get_by_text('Selected symbol: PHR', exact=True)).to_be_visible()
+                try:
+                    select_symbol('IDC')
+                    expect(top).to_have_count(0, timeout=15000)
+                    expect(page.locator('#phr-snapshot-minkq')).to_have_count(0, timeout=15000)
+                    expect(page.locator('[id^="phr-snapshot-"]')).to_have_count(0, timeout=15000)
+                    select_symbol('PHR')
+                    expect(top).to_be_visible(timeout=20000)
+                    expect(page.locator('#phr-snapshot-minkq')).to_be_attached(timeout=20000)
+                except Exception:
+                    print('Symbol widget:', page.get_by_test_id('stSelectbox').count())
+                    print('Visible options:', page.get_by_role('option').all_text_contents())
+                    print('Page text:', page.locator('body').inner_text()[:3000])
+                    raise
                 browser.close()
             print('PASS: PHR snapshot fragments, existing content and IDC guard in Streamlit')
         finally:
