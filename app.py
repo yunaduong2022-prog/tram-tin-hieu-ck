@@ -4715,6 +4715,9 @@ def page_stock():
         if _is_index:
             return
         from stock_onepage_v3060 import render as _render_company
+        from stock_research_phr_pilot import render as _render_phr_snapshot
+        if code == "PHR":
+            _render_phr_snapshot(st, code, "summary")
         def _flow():
             from foreign_session_card import render as _foreign
             _foreign(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
@@ -4728,6 +4731,8 @@ def page_stock():
             _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date, events=lambda: None, foundation=True, navigation=True)
         except (OSError, ValueError, TypeError, KeyError, ImportError) as _err:
             st.warning("Chưa thể hiển thị đầy đủ hồ sơ doanh nghiệp. Biểu đồ và phân tích kỹ thuật vẫn được giữ nguyên.")
+        if code == "PHR":
+            _render_phr_snapshot(st, code, "detail")
 
     tf = c2.selectbox("Khung thời gian", ["1H", "D", "W", "M"], index=1, format_func=TF_LABEL.get, key="min302_tf")
     # MIN_VIP_SCORE_BRIDGE_CHART_LIVE_20261124
