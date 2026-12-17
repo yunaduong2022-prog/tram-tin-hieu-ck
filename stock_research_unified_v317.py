@@ -1,0 +1,130 @@
+"""PHR-only unified research view. Snapshot is not a live FA or stock-master input."""
+from pathlib import Path
+import re
+from html import escape
+
+ROOT = Path(__file__).resolve().parent / 'research_phr_snapshot'
+SNAPSHOT_DAY = '2026-12-16'
+NAV = [('chart','Tổng quan'),('technical','Kỹ thuật'),('overview','Kinh doanh'),('finance','Tài chính'),('valuation','Định giá'),('flow','Dòng tiền'),('broker','CTCK'),('events','Tin & sự kiện'),('thesis','Rủi ro')]
+IDS = dict(business='minbusiness', earnings='minkq', quality='minprofit', cash='mincash', value='minvalue', broker='minbroker', risk='minrisk')
+METRICS = ('P/E','P/B','ROE','Vốn hóa')
+SNAPSHOT_METRICS = ('6,11x','1,38x','24,15%','6.732 tỷ')
+PEERS = ('DPR','TRC','GVR','HRC','DRI')
+
+def enabled(code):
+    return str(code).strip().upper() == 'PHR'
+
+def header_metrics(code, metrics):
+    # Do not publish the conflicting stock-master numbers in the headline.
+    # Keep the original values in the valuation audit, and never change FA inputs.
+    return [m for m in metrics if m.get('label') not in METRICS] if enabled(code) else metrics
+
+def load_parts(root=ROOT):
+    raw=(Path(root)/'detail.html').read_text(encoding='utf-8')
+    summary=(Path(root)/'summary.html').read_text(encoding='utf-8')
+    style=re.match(r'<style>.*?</style>',raw,re.S).group()
+    parts={k:re.findall(r'<section id="phr-snapshot-'+v+r'"[^>]*>.*?</section>',raw,re.S) for k,v in IDS.items()}
+    if any(len(v)!=1 for v in parts.values()):raise ValueError('Unexpected PHR snapshot section layout')
+    parts={k:v[0] for k,v in parts.items()}
+    numbers={'business':'01','earnings':'02a','quality':'02b','cash':'02c','value':'03','broker':'05','risk':'06'}
+    for k in parts:parts[k]=re.sub(r'(<span class="num">)\d+(</span>)',lambda m:m[1]+numbers[k]+m[2],parts[k],count=1)
+    source=re.search(r'<div class="source">.*?</div>',raw,re.S)
+    if not source:raise ValueError('Snapshot provenance missing')
+    source=source.group().replace('#phr-snapshot-top','#min311-chart')
+    # One navigation bar (native page jump bar). Summary tiles are contextual shortcuts only.
+    summary,n=re.subn(r'<nav\b[^>]*>.*?</nav>','',summary,flags=re.S)
+    if n!=1:raise ValueError('Unexpected summary navigation')
+    summary=summary.replace('PHR · Research Intelligence','PHR · Tổng quan nghiên cứu').replace('Ảnh chụp nghiên cứu 16/12/2026 · BCTC hợp nhất Q3/2026 · Không tự cập nhật. Không thay thế giá, FA hay TA trực tiếp của ứng dụng.','WiData · snapshot 16/12/2026 · BCTC hợp nhất Q3/2026 · Không tự cập nhật. Định giá tham khảo, chưa đối chiếu đầy đủ với nguồn FA.')
+    return style,parts,summary,source
+
+def audit_rows(meta):
+    from stock_onepage_v3060 import fmt
+    return [{'Chỉ tiêu':key,'WiData · 16/12/2026':value,'MIN Trading · cơ sở hiện tại':fmt((meta or {}).get(key))} for key,value in zip(METRICS,SNAPSHOT_METRICS)]
+
+def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None):
+    if not enabled(code):return False
+    import research_data_v301 as R
+    from stock_navigation_v311 import anchor
+    from stock_onepage_v3060 import manual_notes,livestream_note,fmt
+    from stock_profile_ui_v3062 import sections,compact_markdown
+    from research_publish_v3055 import saved_notes
+    root=R.ROOT if root is None else root
+    style,parts,summary,source=load_parts()
+    def show(*keys):st.html(style+'<div class="phr-research">'+''.join(parts[k] for k in keys)+'</div>')
+    def rows_table(rows):
+        if rows:st.dataframe([{k:('—' if v is None or v=='' else v) for k,v in x.items()} for x in rows],hide_index=True,use_container_width=True)
+    st.html(summary)
+    st.caption('Luận điểm: lợi nhuận quý III tăng nhờ thu nhập khác, trong khi biên gộp giảm; cần kiểm chứng lịch thu tiền chuyển đổi đất.')
+    anchor(st,'overview');show('business')
+    # Preserve approved company profile and manual source, without the old valuation block.
+    manual={};notes={}
+    try:
+        shared=livestream_note(code,root)
+        manual=sections(shared) if shared else manual_notes(code,root)
+        notes,_=saved_notes(code,root)
+        info=R.row_for(root,'thong_tin_chung.csv',code)
+        with st.expander('Hồ sơ doanh nghiệp & tài liệu gốc'):
+            if manual.get('profile'):st.markdown(compact_markdown(manual['profile']))
+            else:
+                for item in notes.get('profile',[]):st.markdown(item['text']);st.caption(item['source']+' · '+item['date'])
+                if not notes.get('profile'):
+                    from stock_official_v3067 import profile
+                    from research_context_v30551 import today
+                    official=profile(code,root,today())
+                    if official:st.markdown(official['text']);st.caption(official['source']+' · '+official['published'])
+            website=R.source_url(info.get('Website'))
+            if website:st.markdown('[Website doanh nghiệp]('+website+')')
+            for key in ('Vốn điều lệ (tỷ)','%freefloat','%room NN còn lại'):
+                if R.clean(info.get(key)):st.write(key+': '+fmt(info[key]))
+    except (OSError,ValueError,TypeError,KeyError,ImportError) as exc:st.caption('Chưa đọc được hồ sơ nguồn cũ: '+type(exc).__name__)
+    anchor(st,'finance');show('earnings','quality','cash')
+    from stock_workspace_v302 import quarterly
+    try:
+        reviewed=quarterly(code,root)
+        if reviewed:
+            with st.expander('BCTC gốc đã đối chiếu · nguồn độc lập'):
+                rows_table([{'Quý':r['period'],'Doanh thu (tỷ)':r['revenue_vnd']/1e9 if r['revenue_vnd'] is not None else None,'LNST mẹ (tỷ)':r['parent_profit_vnd']/1e9 if r['parent_profit_vnd'] is not None else None,'Nguồn':r['source'],'Ngày':r['published']} for r in reviewed])
+                for r in reviewed:st.markdown(f"[{r['period']} · {r['source']}]({r['url']})")
+    except (OSError,ValueError,TypeError,KeyError):st.caption('Chưa đọc được BCTC gốc lưu trữ.')
+    anchor(st,'valuation');show('value')
+    st.warning('P/E, P/B, ROE và vốn hóa WiData chưa thống nhất với Stock Master/FA. Không dùng snapshot để ghi đè FA hoặc tính vốn hóa toàn thị trường.')
+    with st.expander('Đối chiếu nguồn định giá & vốn hóa',expanded=False):
+        rows_table(audit_rows(meta));st.caption(valuation_note or 'Cơ sở nguồn MIN Trading chưa xác minh.')
+        st.caption('WiData: 243.897.799 CP lưu hành × 27.600 đồng = khoảng 6.732 tỷ đồng. Cần đối chiếu số CP, ngày hiệu lực, giá gốc/điều chỉnh và BCTC. Chưa kết luận nguồn nào đúng.')
+        shares=R.row_for(root,'shares_outstanding.csv',code)
+        if shares:st.caption('Bản ghi CP lưu hành Stock Master (nguồn gốc): '+ ' · '.join(str(k)+'='+str(v) for k,v in shares.items() if R.clean(v)))
+        st.caption('Ngày EOD ứng dụng: '+str(day or '—')+' · snapshot: '+SNAPSHOT_DAY)
+    try:
+        _,stamp,peers=R.peers(code,groups,root)
+        st.markdown('**So sánh cao su tự nhiên · nguồn lưu trữ**')
+        st.caption('Mốc '+(stamp or 'chưa rõ')+' · chỉ so cùng nguồn, không trộn với WiData; GVR là tập đoàn đa ngành. Không gồm sản xuất săm lốp.')
+        rows_table([{k:x.get(k) for k in ('Mã','ROE','P/E','P/B','Điểm FA')} for x in peers if x['Mã'] in PEERS])
+        if not any(x['Mã'] in PEERS for x in peers):st.caption('Chưa có dữ liệu cùng mốc cho nhóm so sánh.')
+        hist=R.history(code,root)
+        if hist:
+            with st.expander('Lịch sử định giá · nguồn lưu trữ'):
+                rows_table(hist)
+    except (OSError,ValueError,TypeError,KeyError):st.caption('Chưa đọc được dữ liệu so sánh lưu trữ.')
+    anchor(st,'flow');st.subheader('04 · Dòng tiền giao dịch')
+    if flow:flow()
+    else:st.caption('Chưa có dữ liệu giao dịch.')
+    anchor(st,'broker');show('broker')
+    try:
+        from research_broker_v305 import snapshot
+        from stock_financial_history_v3063 import manual_targets
+        from research_context_v30551 import today
+        targets=list(notes.get('targets',[]))+manual_targets(code,root,today())
+        # Additional original-source targets remain separate, not merged into WiData consensus.
+        if targets:
+            with st.expander('Báo cáo CTCK lưu trữ · đối chiếu nguồn'):
+                for t in snapshot(targets,price,day,today())['rows']:
+                    st.markdown(f"[{t['broker']} · {t['date']}]({t['url']}) · {fmt(t['target_vnd'])} đ")
+    except (OSError,ValueError,TypeError,KeyError,ImportError):st.caption('Chưa đọc được báo cáo CTCK lưu trữ.')
+    anchor(st,'thesis');show('risk')
+    if manual.get('thesis') or manual.get('risks'):
+        with st.expander('Nhận định MIN Trading · nội dung gốc'):
+            from stock_research_dashboard_v3064 import render_thesis
+            from research_context_v30551 import today
+            render_thesis(st,code,manual,root,today(),None,hide_empty=True)
+    st.html(style+'<div class="phr-research">'+source+'</div>')
+    return True
