@@ -5,7 +5,9 @@ from decimal import Decimal
 from stock_research_professional_v3171 import append_section, summary_html
 from research_data_engine_v3172 import financial_series
 
-PALETTES={True:dict(page='#101620',panel='#192330',card='#253243',line='#39495B',text='#F1F5F9',muted='#B4C2D2',accent='#65D9BB',hero='linear-gradient(115deg,#20594B 0%,#1B343B 45%,#192330 100%)',blue='#89B0FF',green='#53D6AB',red='#FF8995',gold='#E9BE74'),False:dict(page='#EDF2F5',panel='#FFFFFF',card='#E8EFF4',line='#B8C8D5',text='#182B3A',muted='#42576B',accent='#087963',hero='linear-gradient(115deg,#D3EDE3 0%,#E7F2F2 55%,#F7FAFC 100%)',blue='#2859AD',green='#087963',red='#B4233D',gold='#80570E')}
+PALETTES={True:dict(page='#101620',panel='#192330',card='#253243',line='#39495B',text='#F1F5F9',muted='#B4C2D2',accent='#65D9BB',hero='linear-gradient(115deg,#20594B 0%,#1B343B 45%,#192330 100%)',blue='#89B0FF',green='#53D6AB',red='#FF8995',gold='#E9BE74'),False:dict(page='#F3F5F5',panel='#FFFFFF',card='#F0F5F3',line='#DCE4E1',text='#101820',muted='#65717D',accent='#00875A',hero='linear-gradient(115deg,#DCEFE5 0%,#E5F2EB 60%,#F0F5F3 100%)',blue='#2859AD',green='#00804B',red='#D71920',gold='#AC7900')}
+
+LIGHT_ONLY_CSS = '\nbody:has(#phr-snapshot-top) .phr-research .tile{background:var(--phr-panel);border:1px solid var(--phr-line);padding:12px}\nbody:has(#phr-snapshot-top) .phr-research .sectiontitle{color:var(--phr-text);font-weight:750}\nbody:has(#phr-snapshot-top) .phr-research .big,body:has(#phr-snapshot-top) .phr-research .metric{font-weight:750;font-variant-numeric:tabular-nums}\nbody:has(#phr-snapshot-top) .phr-research .green{color:var(--phr-green)}\nbody:has(#phr-snapshot-top) .phr-research .red{color:var(--phr-red)}\nbody:has(#phr-snapshot-top) .phr-research .amber{color:#805700}\nbody:has(#phr-snapshot-top) .phr-research .min322-head{border-radius:12px}\nbody:has(#phr-snapshot-top) .phr-research .min322-label{opacity:1}\nbody:has(#phr-snapshot-top) .phr-research th{color:var(--phr-text);font-weight:700}\nbody:has(#phr-snapshot-top) .phr-research td.green{color:var(--phr-green)}\nbody:has(#phr-snapshot-top) .phr-research td.red{color:var(--phr-red)}\nbody:has(#phr-snapshot-top) .phr-research td.amber{color:#805700}\nbody:has(#phr-snapshot-top) nav.min311-nav a{font-weight:600}\n@media(max-width:620px){body:has(#phr-snapshot-top) .phr-research .tile{padding:8px}}\n'
 
 def css(dark=True):
     p=PALETTES[bool(dark)]
@@ -32,7 +34,7 @@ body:has(#phr-snapshot-top) nav.min311-nav a:hover,body:has(#phr-snapshot-top) n
 .phr-research .tile:hover,.phr-research .tile:focus-visible{border-color:var(--phr-accent);outline:1px solid var(--phr-accent)}
 .phr-research .cash-mini{display:flex;gap:12px;flex-wrap:wrap}.phr-research .cash-mini>div{flex:1;min-width:100px}
 @media(max-width:620px){.phr-research section:not(.min322-head),#phr-snapshot-top{padding:8px}.phr-research .tile,.phr-research .sub{padding:8px}.phr-research .big{font-size:17px}.phr-research .min322-head{padding:8px!important}}
-'''+''.join(f'{scope}:has(#min311-{k}:target) nav.min311-nav a[href="#min311-{k}"]{{background:var(--phr-card);color:var(--phr-accent)!important;box-shadow:inset 0 -2px var(--phr-accent)}}' for k in ('chart','technical','overview','finance','valuation','flow','broker','events','thesis'))+'</style>'
+'''+''.join(f'{scope}:has(#min311-{k}:target) nav.min311-nav a[href="#min311-{k}"]{{background:var(--phr-card);color:var(--phr-accent)!important;box-shadow:inset 0 -2px var(--phr-accent)}}' for k in ('chart','technical','overview','finance','valuation','flow','broker','events','thesis'))+(LIGHT_ONLY_CSS if not dark else '')+'</style>'
 
 def premium_summary(summary,header='',dark=True):
     s=summary_html(summary).replace('V3.1.7.1','V3.1.7.2')
@@ -53,7 +55,7 @@ def figure(rows, labels, dark=True, title='', unit='Tỷ đồng'):
     for i,label in enumerate(labels):
         y=[float(r[i+1]) if r[i+1] is not None else None for r in rows]
         fig.add_bar(name=label,x=[r[0] for r in rows],y=y,marker_color=[p['blue'],p['green'],p['gold']][i%3],text=[f'{v:,.1f}' if v is not None else '' for v in y],textposition='outside',cliponaxis=False,hovertemplate='%{x}<br>%{fullData.name}: %{y:,.1f} '+unit+'<extra></extra>')
-    fig.update_layout(title=dict(text=title,font=dict(size=15)),barmode='group',height=335,margin=dict(l=55,r=22,t=48,b=78),paper_bgcolor=p['panel'],plot_bgcolor=p['card'],font=dict(color=p['text'],size=12),legend=dict(orientation='h',y=-0.22,x=0),separators=',.',uniformtext_minsize=10,uniformtext_mode='hide',yaxis=dict(title=unit,gridcolor=p['line'],rangemode='tozero'),xaxis=dict(type='category',tickangle=0),showlegend=True)
+    fig.update_layout(title=dict(text=title,font=dict(size=15)),barmode='group',height=335,margin=dict(l=55,r=22,t=48,b=78),paper_bgcolor=p['panel'],plot_bgcolor=p['card'] if dark else p['panel'],font=dict(color=p['text'],size=12),legend=dict(orientation='h',y=-0.22,x=0),separators=',.',uniformtext_minsize=10,uniformtext_mode='hide',yaxis=dict(title=unit,gridcolor=p['line'],rangemode='tozero'),xaxis=dict(type='category',tickangle=0),showlegend=True)
     return fig
 
 def earnings_without_chart(html):

@@ -85,7 +85,9 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                 expect(page.get_by_test_id('stPlotlyChart').nth(1)).to_be_attached()
                 page.get_by_text('Dark preview',exact=True).click()
                 expect(top).to_have_css('background-color','rgb(255, 255, 255)',timeout=15000)
-                expect(top.locator('.tile').first).to_have_css('background-color','rgb(232, 239, 244)')
+                expect(top.locator('.tile').first).to_have_css('background-color','rgb(255, 255, 255)')
+                expect(page.get_by_test_id('stMain')).to_have_css('background-color','rgb(243, 245, 245)')
+                expect(page.get_by_test_id('stException')).to_have_count(0)
                 def select_symbol(symbol):
                     combo = page.get_by_role('combobox')
                     expect(combo).to_have_count(1)
