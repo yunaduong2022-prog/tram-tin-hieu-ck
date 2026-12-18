@@ -65,3 +65,11 @@ html body .stApp .mvs-side .mvs-item:has(.mvs-badge[title="Hạng D"]) .mvs-fill
 '''
 LIGHT_CSS += LIGHT_HEADER_CSS + LIGHT_SCORE_CSS
 LIGHT_RESEARCH_CSS += LIGHT_HEADER_CSS + LIGHT_SCORE_CSS
+
+# V3.1.8.6: override global Streamlit heading foreground in light mode only.
+LIGHT_FLOW_CSS = '''
+html body .stApp .phr-research h2.min3179-flow-title,html body .stApp .phr-research h2.min3179-flow-title *{color:#FFFFFF!important;opacity:1!important}
+html body .stApp .min3186-news-card{background-color:#FFFFFF!important;border-color:#D5E2DD!important;border-left-color:#008447!important}
+'''
+LIGHT_CSS += LIGHT_FLOW_CSS
+LIGHT_RESEARCH_CSS += LIGHT_FLOW_CSS

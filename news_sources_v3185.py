@@ -24,10 +24,8 @@ def matches(item,code,name):
 
 def category(row):
     if row.get('category'):return str(row['category'])[:80]
-    t=fold(row.get('title',''))
-    for label,terms in [('Cổ tức & quyền cổ đông',('co tuc','dang ky cuoi cung','dhdcd','dai hoi dong co dong')),('Kết quả kinh doanh',('loi nhuan','ket qua kinh doanh','bao cao tai chinh','doanh thu')),('Dự án & kinh doanh',('du an','khu cong nghiep','chuyen doi dat')),('Công bố thông tin',('cong bo thong tin','nghi quyet','thong bao'))]:
-        if any(k in t for k in terms):return label
-    return 'Tin liên quan'
+    # Unreviewed live metadata is not evidence of direct company relevance.
+    return 'Chưa phân loại'
 
 
 def validated_export(path,code,now):
@@ -52,7 +50,10 @@ def enrich(items,days,now):
     lookup={}
     for x in items:
         link=canonical_url(x.get('link')); d=date_value(x.get('date'))
-        if link and d and d<=now and str(x.get('title') or '').strip() and (link not in lookup or d>lookup[link][0]):lookup[link]=(d,x)
+        if link and d and d<=now and str(x.get('title') or '').strip():
+            prev=lookup.get(link)
+            reviewed=category(x)!='Chưa phân loại'
+            if prev is None or (reviewed and category(prev[1])=='Chưa phân loại') or (reviewed==(category(prev[1])!='Chưa phân loại') and d>prev[0]):lookup[link]=(d,x)
     for row in rows:
         x=lookup[row['link']][1]
         row.update(category=category(x),desc=str(x.get('desc') or '')[:400],snapshot=bool(x.get('snapshot')))
@@ -74,12 +75,19 @@ def local_sources(code,now):
 
 
 def render_article(row):
-    from stock_news_v3184 import article_html
-    label=escape(row['category'])+(' · lưu trữ' if row['snapshot'] else '')
-    base=article_html(row)
+    label=escape(row['category'])+(' · lưu trữ' if row['snapshot'] else ' · nguồn trực tiếp')
     desc=escape(re.sub(r'<[^>]*>',' ',unescape(row['desc'])).strip())
-    return base[:-6]+f'<div style="font-size:12px;color:var(--muted);margin-top:3px">{label}</div>'+ (f'<div style="font-size:13px;line-height:1.45">{desc}</div>' if desc else '')+'</div>'
+    title=escape(row['title']);link=escape(row['link'],quote=True);source=escape(row['source'])
+    return (f'<article class="min3186-news-card" style="border:1px solid var(--line,#8994a044);border-left:3px solid #16846e;border-radius:8px;padding:10px 12px;margin:2px 0;background:var(--min3186-news-card,transparent)">'
+            f'<div style="font-size:11px;color:var(--muted);margin-bottom:4px">{label} · {row["date"]:%d/%m/%Y %H:%M} · {source}</div>'
+            f'<a href="{link}" target="_blank" rel="noopener noreferrer" style="color:var(--txt);font-weight:700;text-decoration:none">{title}</a>'
+            +(f'<div style="font-size:13px;line-height:1.45;margin-top:4px">{desc}</div>' if desc else '')+'</article>')
 
+
+def filter_articles(rows,selected):
+    if selected=='Tất cả':return list(rows)
+    if selected=='Tin chính':return [r for r in rows if r['category'] in ('Phân tích doanh nghiệp','Ngành & triển vọng','Thị trường & quy định')]
+    return [r for r in rows if r['category']==selected]
 
 def render(st,code,name):
     import news_feed as provider
@@ -95,6 +103,7 @@ def render(st,code,name):
         return items,errors,'đã tải' if items else 'lỗi hoặc chưa có tin'
     with st.container(border=True,key='min3185_news_'+code):
         st.markdown('**Tin tức doanh nghiệp · '+code+'**')
+        st.html('<style>.min3186-news-card{--min3186-news-card:#1D2432}html body .stApp .min3186-news-card a:hover{text-decoration:underline!important}</style>')
         c1,c2=st.columns([5,1])
         with c1:days=st.radio('Khoảng thời gian',(7,30,90),index=1,horizontal=True,format_func=lambda n:f'{n} ngày',key='min3185_news_period_'+code,label_visibility='collapsed')
         with c2:
@@ -107,20 +116,23 @@ def render(st,code,name):
             raw,errs,remote=symbol_cached(code,allowed);errors+=errs;items.extend(raw)
         except Exception as exc:remote='lỗi';errors.append(type(exc).__name__)
         # Session history is per ticker, bounded and never committed to Git.
-        key='min3185_news_history_'+code
+        key='min3186_news_history_'+code
         previous=st.session_state.get(key,[])
         valid=enrich(items+previous,90,now)[:300]
         st.session_state[key]=valid
         rows=enrich(valid,days,now)
         st.caption(f'{len(rows)} tin trong {days} ngày · RSS {ok}/{total} nguồn · vnstock theo mã: {remote} · truy vấn {now:%d/%m/%Y %H:%M} (giờ VN).')
         for state in states:st.caption(state)
-        st.caption('WiData qua ChatGPT không phải API trực tiếp trên Streamlit. Kho link lưu trữ không tự cập nhật; bài báo gắn mã có thể chỉ nhắc mã trong thân bài. Cache phiên làm việc không bảo đảm lịch sử đầy đủ.')
+        with st.expander('Nguồn & phạm vi dữ liệu'):
+            st.caption('WiData qua ChatGPT không phải API trực tiếp trên Streamlit. Kho lưu trữ không tự cập nhật. Tin chưa đọc toàn văn được xếp Chưa phân loại. Cache phiên không bảo đảm lịch sử đầy đủ.')
         if errors:st.warning('Một số nguồn chưa truy cập được; kết quả có thể thiếu.')
         if not rows:st.info('Chưa tìm thấy tin có ngày đăng và liên kết hợp lệ trong các nguồn đã tải; không kết luận doanh nghiệp không có tin.')
         else:
-            labels=['Tất cả']+sorted({x['category'] for x in rows})
+            labels=['Tin chính','Tất cả']+sorted({x['category'] for x in rows})
             selected=st.selectbox('Loại tin',labels,key='min3185_news_type_'+code)
-            shown=[r for r in rows if selected=='Tất cả' or r['category']==selected]
+            shown=filter_articles(rows,selected)
+            st.caption(f'Hiển thị {len(shown)} / {len(rows)} tin. Tin chính không gồm tin gián tiếp hoặc chưa phân loại.')
+            if not shown:st.info('Chưa có tin chính được phân loại; chọn Tất cả để xem các tin ứng viên.')
             for row in shown[:40]:st.html(render_article(row))
             if len(shown)>40:st.caption('Hiển thị 40 tin mới nhất.')
         if code=='PHR':
@@ -129,3 +141,6 @@ def render(st,code,name):
                 for d,t in [('04/12/2026','Thông báo công văn của UBCKNN về hồ sơ thông báo tỷ lệ SHNN tối đa của PHR'),('25/11/2026','Giấy chứng nhận đăng ký doanh nghiệp thay đổi lần thứ 9 và bổ sung ngành, nghề kinh doanh')]:
                     dt=datetime.strptime(d,'%d/%m/%Y').date()
                     if now.date()-timedelta(days=days-1)<=dt<=now.date():st.markdown('**'+d+' · HOSE** — '+t)
+
+        from research_glossary_v3181 import show_glossary
+        show_glossary(st,'news')

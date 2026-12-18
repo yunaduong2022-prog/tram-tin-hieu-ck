@@ -10,6 +10,7 @@ TERMS = {
     'score': [('FA','Phân tích cơ bản'),('TA','Phân tích kỹ thuật'),('EOD','Dữ liệu cuối phiên')],
     'technical': [('MA','Đường trung bình động'),('Vol/MA10','Khối lượng so với trung bình 10 nến'),('RS','Sức mạnh tương đối so với chỉ số tham chiếu'),('RSI','Chỉ số sức mạnh tương đối của biến động giá'),('Ichimoku','Hệ thống chỉ báo xu hướng và vùng hỗ trợ/kháng cự'),('ATR','Biên độ biến động thực trung bình'),('MACD','Chỉ báo hội tụ/phân kỳ trung bình động'),('D/W/M','Ngày/tuần/tháng')],
     'backtest': [('Backtest','Kiểm thử chiến lược trên dữ liệu quá khứ'),('PF','Tổng lãi gộp chia tổng lỗ gộp tuyệt đối'),('Drawdown','Mức sụt giảm từ đỉnh vốn'),('Win rate','Tỷ lệ giao dịch có lãi')],
+    'news': [('RSS','Luồng tin do trang báo cung cấp'),('HOSE','Sở Giao dịch Chứng khoán TP.HCM'),('CBTT','Công bố thông tin'),('Free-float','Tỷ lệ cổ phiếu tự do chuyển nhượng')],
     'risk': [('FA','Phân tích cơ bản'),('P/E TTM','Giá cổ phiếu chia EPS 12 tháng gần nhất')],
 }
 def caption_text(group):

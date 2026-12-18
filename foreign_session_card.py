@@ -221,6 +221,8 @@ def card_html(model, dark=True, *, assessment=None, historical=False):
     from research_refinement_v3185 import missing_flow_dates
     missing=missing_flow_dates(model)
     if missing: warnings.append('Phiên thiếu hoặc không đạt xác minh: '+', '.join(missing)+'.')
+    if model['code']=='PHR' and set(missing)&{'19/11/2026','30/11/2026','01/12/2026','02/12/2026'}:
+        warnings.append('WiData trả bản ghi 0 cho bốn ngày 19/11, 30/11, 01/12, 02/12/2026 (tra cứu 18/12/2026); chưa đối chiếu độc lập nên không dùng để tự điền dữ liệu.')
     conclusion=flow_conclusion(model); note=''
     if conclusion:
         note=(f'<div style="font-size:12px;line-height:1.45;margin-top:6px"><b style="color:{tone(conclusion["net"])}">Lũy kế: {conclusion["direction"]} · {_fmt(abs(conclusion["net"]),True)}</b>'

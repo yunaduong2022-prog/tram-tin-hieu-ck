@@ -92,6 +92,7 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                 expect(top.locator('.tile').first).to_have_css('background-color','rgb(255, 255, 255)')
                 expect(top.locator('.tile').first).to_have_css('background-image','linear-gradient(120deg, rgb(255, 255, 255) 0%, rgb(245, 250, 247) 75%)')
                 expect(page.get_by_test_id('stMain')).to_have_css('background-color','rgb(234, 243, 239)')
+                expect(page.locator('.min3179-flow-title')).to_have_css('color','rgb(255, 255, 255)')
                 expect(page.locator('#phr-snapshot-minkq .sectiontitle')).to_have_css('background-image','linear-gradient(105deg, rgb(21, 53, 116) 0%, rgb(8, 109, 122) 52%, rgb(0, 132, 71) 100%)')
                 expect(page.get_by_test_id('stException')).to_have_count(0)
                 def select_symbol(symbol):
