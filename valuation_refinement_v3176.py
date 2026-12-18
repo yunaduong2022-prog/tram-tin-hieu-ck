@@ -32,7 +32,7 @@ def kpis(cur,stats,annual,benchmarks,years,d,peer_day,scope):
         val=cur.get(k); b=benchmarks[k]['mean'];med=benchmarks[k]['median']
         hlabel=f'TB {years} năm' if k in ('pe','pb') else 'TB 3 năm tài chính'
         slabel='TB nhóm tham chiếu' if scope=='peer' and d else ('TB ngành' if d else 'TB rổ lưu trữ')
-        out+=card(LABELS[k]+(' TTM' if k!='pb' else ''),fmt(val,k),'Theo phiên' if k in ('pe','pb') else (str(d.get('financial_period')) if d else 'Kỳ theo nguồn lưu trữ'),[(hlabel,fmt(hist,k)+' · '+compare_text(k,val,hist)),(slabel,fmt(b,k)+' · '+compare_text(k,val,b)),('Trung vị nhóm',fmt(med,k))])
+        out+=card(LABELS[k]+(' TTM' if k!='pb' else ''),fmt(val,k),'Theo phiên' if k in ('pe','pb') else (str(d.get('financial_period')) if d else 'Kỳ theo nguồn lưu trữ'),[(hlabel,fmt(hist,k)+' · '+compare_text(k,val,hist)),(slabel,fmt(b,k)+' · '+compare_text(k,val,b)),('Trung vị ngành' if d and scope=='all' else 'Trung vị nhóm',fmt(med,k))])
     def extra(k,div,unit,dec):
         v=numeric(cur.get(k));return '—' if v is None else f'{v/div:,.{dec}f}'.translate(str.maketrans(',.','.,'))+' '+unit
     for label,k,div,unit,dec in [('EPS TTM','eps',1,'đ',0),('BVPS','bvps',1,'đ',0),('Vốn hóa','market_cap',1e9,'tỷ',0),('CP lưu hành','shares',1e6,'triệu',1)]:
@@ -87,7 +87,8 @@ def render_html(code,years,d,archives,peer_label,peer_day,peers,dark,scope="all"
     benchmarks={k:group_stats(peers,k) for k in METRICS}
     annual_means=financial_means(annual)
     top=kpis(cur,stats,annual_means,{k:group_stats(full,k) for k in METRICS},years,d,peer_day,"all")
-    style+=EXTRA_CSS
+    from compact_research_v3177 import VALUATION_CSS, annual_chart_html
+    style+=EXTRA_CSS+VALUATION_CSS
     left='<h4>Định giá lịch sử · '+str(years)+' năm</h4>'
     if stats:
         left+='<div class="vi3175-meta">WiData · theo phiên đến '+esc(d['asof'])+' · bội số dương</div>'
@@ -103,7 +104,7 @@ def render_html(code,years,d,archives,peer_label,peer_day,peers,dark,scope="all"
             left+=table(['Chỉ số','Nguồn','Kỳ cuối','Số kỳ','TB','Trung vị'],[[LABELS[s['metric']],s['source'],s['period'],f'{s["n"]}/{s["expected"]}',fmt(s['mean'],s['metric']) if s['n']==s['expected'] else '—',fmt(s['median'],s['metric']) if s['n']==s['expected'] else '—'] for s in archives])
         else:left+='<p>Chưa đủ dữ liệu lịch sử. Không nội suy giá trị.</p>'
     if annual:
-        left+=annual_chart(annual,dark)
+        left+=annual_chart_html(annual,dark)
         left+=table(['Năm','ROE','ROA'],[[r['year'],fmt(r.get('roe'),'roe'),fmt(r.get('roa'),'roa')] for r in annual[-3:]])
         if annual_means:
             left+='<div class="vi3175-meta">TB 3 năm tài chính '+str(annual[-3]['year'])+'–'+str(annual[-1]['year'])+': ROE '+fmt(annual_means.get('roe'),'roe')+' · ROA '+fmt(annual_means.get('roa'),'roa')+'</div>'
@@ -118,7 +119,7 @@ def render_html(code,years,d,archives,peer_label,peer_day,peers,dark,scope="all"
     if d and peers and peer_day==d.get('asof'):
         right+='<div class="vi3175-meta">WiData · '+esc(d['financial_period'])+' · Phạm vi toàn ngành: '+str(len(full))+' mã theo phân ngành tại ngày truy xuất; GVR đa ngành; RBC thiếu chỉ số.</div>'
     note=assessment(code,years,stats,cur,{k:group_stats(full,k) for k in METRICS},"all",bool(d))
-    return style+'<div class="vi3175"><h3>03 · Định giá &amp; hiệu quả sinh lời · '+esc(code)+' · V3.1.7.6</h3>'+top+note+'<div class="vi3175-grid"><div class="vi3175-panel">'+left+'</div><div class="vi3175-panel">'+right+'</div></div><div class="vi3175-meta">'+(esc(d['source'])+' · truy xuất '+esc(d['retrieved'])+' · snapshot, không tự cập nhật. ' if d else '')+'Không thay đổi FA/TA hoặc dữ liệu giá trực tiếp.</div></div>'
+    return style+'<div class="vi3175"><h3 id="min3177-valuation-panel" style="scroll-margin-top:120px">03 · Định giá &amp; hiệu quả sinh lời · '+esc(code)+' · V3.1.7.7</h3>'+top+note+'<div class="vi3175-grid"><div class="vi3175-panel">'+left+'</div><div class="vi3175-panel">'+right+'</div></div><div class="vi3175-meta">'+(esc(d['source'])+' · truy xuất '+esc(d['retrieved'])+' · snapshot, không tự cập nhật. ' if d else '')+'Không thay đổi FA/TA hoặc dữ liệu giá trực tiếp. Nền định giá V3.1.7.6.</div></div>'
 
 def render(st,code,groups,root=R.ROOT,day=None,dark=True,interactive=True):
     code=R.symbol(code);asof=stamp(day) or date.today();d=load_snapshot(root,asof)
@@ -127,10 +128,16 @@ def render(st,code,groups,root=R.ROOT,day=None,dark=True,interactive=True):
         d={};label,peer_day,peers=archive_peers(code,groups,root,asof)
         label+=' · lưu trữ MIN Trading (rổ tham khảo)'
     else:label=d['sector'];peer_day=d['asof']
-    years=st.radio('Khung định giá lịch sử',(1,3,5),index=1,format_func=lambda n:f'{n} năm',horizontal=True,key='valuation3175_years_'+code) if interactive else 3
+    # Native Streamlit controls on one row; fallback for noninteractive test adapters.
+    has_scope=bool(d and code in REFERENCE)
+    year_ui=scope_ui=st
+    if interactive and has_scope and hasattr(st,'columns'):
+        year_ui,scope_ui=st.columns(2)
+    years=year_ui.radio('Khung định giá lịch sử',(1,3,5),index=1,format_func=lambda n:f'{n} năm',horizontal=True,key='valuation3175_years_'+code) if interactive else 3
     scope='all'
-    if d and code in REFERENCE:
-        scope=st.radio('Phạm vi so sánh',('peer','all'),index=0,format_func=lambda v:'Nhóm tham chiếu (6)' if v=='peer' else f'Toàn ngành ({len(peers)})',horizontal=True,key='valuation3176_scope_'+code) if interactive else 'peer'
+    if has_scope:
+        scope=scope_ui.radio('Phạm vi so sánh',('peer','all'),index=0,format_func=lambda v:'Nhóm tham chiếu (6)' if v=='peer' else f'Toàn ngành ({len(peers)})',horizontal=True,key='valuation3176_scope_'+code) if interactive else 'peer'
+
     archives=[] if d.get('stats',{}).get(code,{}).get(str(years)) else archive_history(code,root,asof,years)
     st.html(render_html(code,years,d,archives,label,peer_day,peers,dark,scope))
     if d and peer_day!=str(asof):st.caption('Lưu ý: định giá WiData là snapshot '+peer_day+', khác ngày giá EOD '+str(asof)+'. Không dùng giá ngày mới để tính chênh lệch với snapshot cũ.')

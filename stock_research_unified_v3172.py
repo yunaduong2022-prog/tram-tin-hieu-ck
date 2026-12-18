@@ -47,7 +47,10 @@ def audit_rows(meta):
 def render_summary(st,code,header="",dark=True):
     if not enabled(code):return False
     _,_,summary,_=load_parts()
-    st.html(premium_summary(summary,header,dark))
+    from compact_research_v3177 import CSS as compact_css, summary_html as compact_summary
+    from valuation_intelligence_v3175 import load_snapshot, R, date
+    summary=compact_summary(summary,load_snapshot(R.ROOT,date.today()))
+    st.html(premium_summary(summary,header,dark)+compact_css)
     st.caption('Luận điểm: lợi nhuận quý III tăng nhờ thu nhập khác, trong khi biên gộp giảm; cần kiểm chứng lịch thu tiền chuyển đổi đất.')
     return True
 
@@ -63,11 +66,12 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
     from research_data_engine_v3172 import implied_valuation
     valuation_check=implied_valuation(parts['earnings'])
     from stock_research_professional_v3171 import CSS
-    def show(*keys):st.html(style+CSS+css(dark)+'<div class="phr-research">'+''.join(parts[k] for k in keys)+'</div>')
+    from compact_research_v3177 import CSS as compact_css, business_html
+    def show(*keys):st.html(style+CSS+css(dark)+compact_css+'<div class="phr-research">'+''.join(parts[k] for k in keys)+'</div>')
     def rows_table(rows):
         if rows:st.dataframe([{k:('—' if v is None or v=='' else v) for k,v in x.items()} for x in rows],hide_index=True,use_container_width=True)
     if show_summary:render_summary(st,code,dark=dark)
-    parts['business']=project_tracker(parts['business'])
+    parts['business']=business_html(project_tracker(parts['business']))
     if not interactive:parts['broker']=broker_chart(parts['broker'])
     parts['cash']=compact_cash(parts['cash'])
     anchor(st,'overview');show('business')
