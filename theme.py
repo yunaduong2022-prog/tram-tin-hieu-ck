@@ -17,25 +17,38 @@ DARK = {
     "tag-amber-fg": "#F5B942", "tag-gray-fg": "#B1BAC4",
     "bar": "#303B4D", "shadow": "rgba(0,0,0,.5)",
 }
-LIGHT = {
-    "bg": "#EDF3EF", "bg2": "#E1EBE5", "card": "#FAFDFB",
-    "card2": "#F0F6F2", "line": "#BED0C5", "line2": "#D5E2D9",
-    "txt": "#19342C", "txt2": "#102820", "muted": "#4C665A",
-    "accent": "#0B6B53", "red": "#C2354A", "green": "#15803D",
-    "amber": "#95600F", "gold": "#B48127", "cream": "#FCF8DF",
-    "hero": "#163D31", "tag-red-bg": "#F8E6E9",
-    "tag-green-bg": "#D9EDE2", "tag-amber-bg": "#F6EACF",
-    "tag-gray-bg": "#E4EBE6", "tag-green-fg": "#166534",
-    "tag-amber-fg": "#89580F", "tag-gray-fg": "#405B4E",
-    "bar": "#CCDDD2", "shadow": "rgba(17,47,35,.12)",
-}
+LIGHT = {'bg': '#F3F5F5',
+ 'bg2': '#F0F5F3',
+ 'card': '#FFFFFF',
+ 'card2': '#F0F5F3',
+ 'line': '#DCE4E1',
+ 'line2': '#E5EAE8',
+ 'txt': '#101820',
+ 'txt2': '#101820',
+ 'muted': '#65717D',
+ 'accent': '#00875A',
+ 'red': '#D71920',
+ 'green': '#00804B',
+ 'amber': '#805700',
+ 'gold': '#AC7900',
+ 'cream': '#FCF8DF',
+ 'hero': '#163D31',
+ 'tag-red-bg': '#F8E6E9',
+ 'tag-green-bg': '#D9EDE2',
+ 'tag-amber-bg': '#F6EACF',
+ 'tag-gray-bg': '#E4EBE6',
+ 'tag-green-fg': '#00804B',
+ 'tag-amber-fg': '#805700',
+ 'tag-gray-fg': '#65717D',
+ 'bar': '#DCE4E1',
+ 'shadow': 'rgba(17,47,35,.12)'}
 # Tương thích các module chỉ đọc PALETTE ở thời điểm import.
 PALETTE = DARK
 
 
 # MIN_GLOBAL_UI_281: native theme source
 # MIN_GLOBAL_UI_283: native browser probe
-_MIN283_JS = "\nexport default function({parentElement, data, setStateValue}) {\n    const probe = parentElement.querySelector('#min283-native-probe');\n    if (!probe) return;\n    let last = data?.reported ?? null;\n    let candidate = null;\n    let count = 0;\n    function sample() {\n        // Only the native Streamlit theme token; never inspect the app's overridden background.\n        const raw = getComputedStyle(probe).backgroundColor;\n        const m = raw.match(/^rgba?\\(\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)(?:\\s*,\\s*(\\d+(?:\\.\\d+)?))?\\s*\\)$/);\n        if (!m || (m[4] !== undefined && Number(m[4]) < 0.99)) { candidate = null; count = 0; return; }\n        const appearance = 0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3]) >= 128 ? 'light' : 'dark';\n        if (appearance === candidate) count += 1;\n        else { candidate = appearance; count = 1; }\n        if (count >= 2 && appearance !== last) {\n            last = appearance;\n            setStateValue('appearance', appearance);\n        }\n    }\n    sample();\n    const timer = setInterval(sample, 250);\n    return () => clearInterval(timer);\n}\n"
+_MIN283_JS = '\nexport default function({parentElement, data, setStateValue}) {\n    const probe = parentElement.querySelector(\'#min283-native-probe\');\n    if (!probe) return;\n    let last = data?.reported ?? null;\n    let candidate = null;\n    let count = 0;\n    function sample() {\n        // Only the native Streamlit theme token; never inspect the app\'s overridden background.\n        const raw = getComputedStyle(probe).backgroundColor;\n        const m = raw.match(/^rgba?\\(\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)(?:\\s*,\\s*(\\d+(?:\\.\\d+)?))?\\s*\\)$/);\n        if (!m || (m[4] !== undefined && Number(m[4]) < 0.99)) { candidate = null; count = 0; return; }\n        const appearance = 0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3]) >= 128 ? \'light\' : \'dark\';\n        if (appearance === candidate) count += 1;\n        else { candidate = appearance; count = 1; }\n        if (count >= 2 && appearance !== last) {\n            last = appearance;\n            setStateValue(\'appearance\', appearance);\n        }\n    }\n\n    function syncResearchNav() {\n        const doc = parentElement.ownerDocument;\n        const nav = doc.querySelector(\'nav.min311-nav\');\n        if (!nav) return;\n        const links = Array.from(nav.querySelectorAll(\'a[href^="#min311-"]\'));\n        const light = doc.defaultView.getComputedStyle(doc.documentElement).getPropertyValue(\'--min3174-light\').trim() === \'1\';\n        if (!light || !doc.getElementById(\'phr-snapshot-top\')) {\n            if (nav.hasAttribute(\'data-min3174-active\')) {\n                nav.removeAttribute(\'data-min3174-active\');\n                links.forEach(a => a.removeAttribute(\'aria-current\'));\n            }\n            return;\n        }\n        const threshold = Math.max(90, nav.getBoundingClientRect().bottom + 20);\n        const items = links.map(a => ({a, target: doc.getElementById(a.hash.slice(1))})).filter(x => x.target);\n        if (!items.length) return;\n        let chosen = items[0], best = -Infinity;\n        items.forEach(x => {\n            const y = x.target.getBoundingClientRect().top;\n            if (y <= threshold && y > best) { chosen = x; best = y; }\n        });\n        nav.setAttribute(\'data-min3174-active\',\'1\');\n        links.forEach(a => { if (a === chosen.a) a.setAttribute(\'aria-current\',\'location\'); else a.removeAttribute(\'aria-current\'); });\n    }\n    sample();\n    syncResearchNav();\n    const timer = setInterval(() => { sample(); syncResearchNav(); }, 250);\n    return () => clearInterval(timer);\n}\n'
 
 _MIN283_RENDERER = None
 
@@ -131,6 +144,26 @@ def style_fig(fig):
         font=dict(color=p["txt"]),
         hoverlabel=dict(bgcolor=p["card"], font=dict(color=p["txt"])),
     )
+    if not is_dark():
+        fig.update_layout(paper_bgcolor=p["card"], plot_bgcolor=p["card"])
+        fig.update_xaxes(gridcolor=p["line"])
+        fig.update_yaxes(gridcolor=p["line"])
+        # V3174: style the existing indicator labels, not the chart engine.
+        for annotation in getattr(getattr(fig, "layout", None), "annotations", ()) or ():
+            if (annotation.xref != "paper" or annotation.yref != "paper"
+                    or annotation.showarrow is not False or annotation.font.size != 11
+                    or (annotation.x, annotation.yanchor, annotation.xanchor) not in
+                    ((0.985, "top", "right"), (0.996, "bottom", "right"), (0.004, "top", "left"))):
+                continue
+            text = annotation.text or ""
+            if not text.startswith(("VOL:", "<b style=\"color:#CBD2DC\">VNINDEX", "VNINDEX:", "RS =", "MACD(12,26,9)", "RSI(14):", "StochRSI  %K:")):
+                continue
+            for before, after in (("#CBD2DC", "#101820"), ("#F59E0B", "#805700"),
+                                  ("#3B82F6", "#2859AD"), ("#8B5CF6", "#6335B0")):
+                text = text.replace(before, after)
+            annotation.text = text
+            if annotation.bgcolor == "rgba(14,27,23,0.78)":
+                annotation.bgcolor = "#FFFFFF"
     return fig
 
 
@@ -273,6 +306,9 @@ def inject():
     # MIN_GLOBAL_UI_282: shared polish
     css += '\n/* MIN_GLOBAL_UI_282: normal flow; native theme owns widget colors. */\n.stApp:not(:has(.st-key-min-screener27)) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.65rem!important;}\n.stApp:has(.st-key-min-screener27) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.65rem!important;}\n.stApp:has(.st-key-min-screener27 .min273-focus-marker) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.65rem!important;}\n.stApp .st-key-min272-brand-row{margin-bottom:8px!important;}\n.stApp .st-key-min272-brand-row [data-testid="stHorizontalBlock"]{align-items:center!important;}\n.stApp .st-key-min-theme-selector button{width:auto!important;min-width:42px!important;min-height:38px!important;}\n.stApp [data-testid="stMainBlockContainer"] [data-testid="stHeading"] h1{line-height:1.4!important;margin-bottom:4px!important;}\n.stApp [data-testid="stMainBlockContainer"] [data-testid="stCaptionContainer"] p{line-height:1.45!important;opacity:1!important;}\n.stApp .st-key-min-screener27 .st-key-min282-page-meta{padding:3px 0 8px!important;min-height:23px;}\n.stApp .st-key-min-screener27 .st-key-min282-page-meta p{font-size:12px!important;line-height:1.4!important;margin:0!important;}\n.stApp .st-key-min-screener27 .st-key-min282-coverage p{font-size:12px!important;line-height:1.45!important;}\n.stApp [data-testid="stMainBlockContainer"] [data-testid="stExpander"] summary:hover{background:var(--card2)!important;}\n'
     css += '\n/* MIN_GLOBAL_UI_283: keep probe mounted outside Focus Mode and out of normal layout. */\n.stApp .st-key-min283-probe-host{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;pointer-events:none!important;opacity:0!important;}\n.stApp :is(.stElementContainer,[data-testid="stElementContainer"]):has(> .st-key-min283-probe-host){position:absolute!important;height:1px!important;width:1px!important;margin:0!important;padding:0!important;overflow:hidden!important;}\n.stApp:not(:has(.st-key-min-screener27)) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.3rem!important;}\n.stApp:has(.st-key-min-screener27) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.3rem!important;}\n.stApp:has(.st-key-min-screener27 .min273-focus-marker) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.3rem!important;}\n.stApp .st-key-min283-data-legend [data-testid="stExpander"] summary{min-height:30px!important;padding:4px 8px!important;}\n'
+    if not is_dark():
+        from min_light_design_v3174 import LIGHT_CSS
+        css += LIGHT_CSS
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
 
 # MIN_GLOBAL_UI_284: semantic market colors

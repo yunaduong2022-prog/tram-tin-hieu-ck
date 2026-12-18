@@ -1,5 +1,6 @@
 """PHR-only unified research view. Snapshot is not a live FA or stock-master input."""
 from pathlib import Path
+from contextlib import nullcontext
 import re
 from html import escape
 from stock_research_premium_v3172 import css,premium_summary,financial_rows,figure,earnings_without_chart,compact_cash,FORECAST_ROWS
@@ -96,9 +97,10 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
     if interactive:
         data=financial_rows(parts['earnings'],mode)
         parts['earnings']=earnings_without_chart(parts['earnings'])
-        show('earnings')
-        st.plotly_chart(figure(data,('Doanh thu','LNST mẹ'),dark,'Doanh thu & LNST mẹ · '+mode),use_container_width=True,theme=None,key='phr3172_earnings',config={'displaylogo':False})
-        st.caption('Tỷ đồng · chỉ cộng các quý liên tiếp đủ dữ liệu; năm chỉ hiển thị năm đủ 4 quý. Bảng/KPI ở trên vẫn là Q3/2026.')
+        with (st.container(border=True) if not dark else nullcontext()):
+            show('earnings')
+            st.plotly_chart(figure(data,('Doanh thu','LNST mẹ'),dark,'Doanh thu & LNST mẹ · '+mode),use_container_width=True,theme=None,key='phr3172_earnings',config={'displaylogo':False})
+            st.caption('Tỷ đồng · chỉ cộng các quý liên tiếp đủ dữ liệu; năm chỉ hiển thị năm đủ 4 quý. Bảng/KPI ở trên vẫn là Q3/2026.')
     else:
         parts['earnings']=earnings_chart(parts['earnings'],mode)
         show('earnings')
@@ -137,13 +139,17 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
             with st.expander('Lịch sử định giá · nguồn lưu trữ'):
                 rows_table(hist)
     except (OSError,ValueError,TypeError,KeyError):st.caption('Chưa đọc được dữ liệu so sánh lưu trữ.')
-    anchor(st,'flow');st.subheader('04 · Dòng tiền giao dịch')
+    anchor(st,'flow')
+    if dark:st.subheader('04 · Dòng tiền giao dịch')
+    else:st.html('<div class="phr-research"><section><h3 class="sectiontitle"><span class="num">04</span> · Dòng tiền giao dịch</h3></section></div>')
     if flow:flow()
     else:st.caption('Chưa có dữ liệu giao dịch.')
-    anchor(st,'broker');show('broker')
-    if interactive:
-        st.plotly_chart(figure(FORECAST_ROWS,('FPTS','TCBS','BSC'),dark,'LNST dự phóng · theo từng CTCK'),use_container_width=True,theme=None,key='phr3172_forecast',config={'displaylogo':False})
-        st.caption('WiData 16/12/2026 · chưa đối chiếu phạm vi LNST từng báo cáo gốc; BSC 2028 chưa có dữ liệu, không phải 0.')
+    anchor(st,'broker')
+    with (st.container(border=True) if not dark else nullcontext()):
+        show('broker')
+        if interactive:
+            st.plotly_chart(figure(FORECAST_ROWS,('FPTS','TCBS','BSC'),dark,'LNST dự phóng · theo từng CTCK'),use_container_width=True,theme=None,key='phr3172_forecast',config={'displaylogo':False})
+            st.caption('WiData 16/12/2026 · chưa đối chiếu phạm vi LNST từng báo cáo gốc; BSC 2028 chưa có dữ liệu, không phải 0.')
     try:
         from research_broker_v305 import snapshot
         from stock_financial_history_v3063 import manual_targets
@@ -155,6 +161,9 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
                 for t in snapshot(targets,price,day,today())['rows']:
                     st.markdown(f"[{t['broker']} · {t['date']}]({t['url']}) · {fmt(t['target_vnd'])} đ")
     except (OSError,ValueError,TypeError,KeyError,ImportError):st.caption('Chưa đọc được báo cáo CTCK lưu trữ.')
+    if not dark:
+        for label,cls in (('Luận điểm tích cực','min3174-positive'),('Rủi ro cần giám sát','min3174-risk'),('Kịch bản cơ bản thuận lợi','min3174-positive'),('Kịch bản cơ bản bất lợi','min3174-risk')):
+            parts['risk']=parts['risk'].replace(label, f'<span class="{cls}">{label}</span>',1)
     anchor(st,'thesis');show('risk')
     if manual.get('thesis') or manual.get('risks'):
         with st.expander('Nhận định MIN Trading · nội dung gốc'):
