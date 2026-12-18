@@ -2,22 +2,12 @@ import unittest
 from datetime import date
 from pathlib import Path
 from research_design_v3180 import number_label,coverage_html,header_metrics,land_labels,CSS
-from stock_research_premium_v3172 import figure,FORECAST_ROWS,PALETTES
 from stock_research_unified_v3172 import load_parts
 from compact_research_v3177 import business_html
 from stock_research_professional_v3171 import project_tracker
 from valuation_refinement_v3176 import render_html,load_snapshot
 ROOT=Path(__file__).resolve().parents[1]
 class Design(unittest.TestCase):
-    def test_chart_preserves_values_and_missing(self):
-        for dark in (True,False):
-            f=figure(FORECAST_ROWS,('FPTS','TCBS','BSC'),dark,'LNST')
-            self.assertEqual([list(t.y) for t in f.data],[[1598,1947,481],[1397,499,559],[1589,1852,None]])
-            self.assertEqual(list(f.data[2].text),['1.589','1.852',''])
-            self.assertEqual(f.layout.bargap,.48);self.assertEqual(f.layout.bargroupgap,.25)
-            self.assertEqual(f.layout.plot_bgcolor,f.layout.paper_bgcolor)
-            self.assertEqual(f.layout.paper_bgcolor,PALETTES[dark]['panel'])
-            self.assertEqual(f.layout.barcornerradius,3)
     def test_labels(self):
         self.assertEqual(number_label(1598),'1.598');self.assertEqual(number_label(657.8),'657,8');self.assertEqual(number_label(15.31,'%'),'15,31%');self.assertEqual(number_label(None),'');self.assertEqual(number_label(0),'0')
     def test_land(self):

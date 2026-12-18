@@ -17,7 +17,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install 'plotly>=5.20,<7'
-      - run: python -X utf8 -m unittest discover -s tests -p 'test_research_design_v3180.py' -v
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_research_design_v3180.py' -v
+      - run: python -X utf8 -m unittest discover -s tests -p 'test_chart_design_v3180.py' -v
       - run: python -S -X utf8 -m unittest discover -s tests -p 'test_emerald_research_v3179.py' -v
       - run: python -S -X utf8 -m unittest discover -s tests -p 'test_compact_research_v3177.py' -v
       - run: python -S -X utf8 -m unittest discover -s tests -p 'test_valuation_v317*.py' -v
