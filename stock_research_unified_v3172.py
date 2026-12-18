@@ -49,9 +49,12 @@ def render_summary(st,code,header="",dark=True):
     _,_,summary,_=load_parts()
     from compact_research_v3177 import CSS as compact_css, summary_html as compact_summary
     from valuation_intelligence_v3175 import load_snapshot, R, date
-    summary=compact_summary(summary,load_snapshot(R.ROOT,date.today()))
+    snapshot=load_snapshot(R.ROOT,date.today())
+    summary=compact_summary(summary,snapshot)
+    from research_design_v3180 import CSS as final_css, header_metrics
+    header=header_metrics(header,snapshot)
     from emerald_research_v3179 import css as emerald_css, summary_html as emerald_summary
-    st.html(emerald_summary(premium_summary(summary,header,dark))+compact_css+emerald_css(dark))
+    st.html(emerald_summary(premium_summary(summary,header,dark))+compact_css+emerald_css(dark)+final_css)
     st.caption('Luận điểm: lợi nhuận quý III tăng nhờ thu nhập khác, trong khi biên gộp giảm; cần kiểm chứng lịch thu tiền chuyển đổi đất.')
     return True
 
@@ -69,11 +72,12 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
     from stock_research_professional_v3171 import CSS
     from compact_research_v3177 import CSS as compact_css, business_html
     from emerald_research_v3179 import css as emerald_css, plan_html, flow_title
-    def show(*keys):st.html(style+CSS+css(dark)+compact_css+emerald_css(dark)+'<div class="phr-research">'+''.join(parts[k] for k in keys)+'</div>')
+    from research_design_v3180 import CSS as final_css, land_labels
+    def show(*keys):st.html(style+CSS+css(dark)+compact_css+emerald_css(dark)+final_css+'<div class="phr-research">'+''.join(parts[k] for k in keys)+'</div>')
     def rows_table(rows):
         if rows:st.dataframe([{k:('—' if v is None or v=='' else v) for k,v in x.items()} for x in rows],hide_index=True,use_container_width=True)
     if show_summary:render_summary(st,code,dark=dark)
-    parts['business']=business_html(project_tracker(parts['business']))
+    parts['business']=land_labels(business_html(project_tracker(parts['business'])))
     if not interactive:parts['broker']=broker_chart(parts['broker'])
     parts['cash']=compact_cash(parts['cash'])
     anchor(st,'overview');show('business')
@@ -105,7 +109,8 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
         parts['earnings']=plan_html(earnings_without_chart(parts['earnings']))
         with (st.container(border=True) if not dark else nullcontext()):
             show('earnings')
-            st.plotly_chart(figure(data,('Doanh thu','LNST mẹ'),dark,'Doanh thu & LNST mẹ · '+mode),use_container_width=True,theme=None,key='phr3172_earnings',config={'displaylogo':False})
+            with st.container(key="min3180_earnings"):
+                st.plotly_chart(figure(data,('Doanh thu','LNST mẹ'),dark,'Doanh thu & LNST mẹ · '+mode),use_container_width=True,theme=None,key='phr3172_earnings',config={'displaylogo':False})
             st.caption('Tỷ đồng · chỉ cộng các quý liên tiếp đủ dữ liệu; năm chỉ hiển thị năm đủ 4 quý. Bảng/KPI ở trên vẫn là Q3/2026.')
     else:
         parts['earnings']=plan_html(earnings_chart(parts['earnings'],mode))
@@ -113,7 +118,8 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
     show('quality','cash')
     if interactive:
         with st.expander('Biên gộp · các quý đã đối chiếu trong snapshot',expanded=False):
-            st.plotly_chart(figure([('Q3/25',23.61),('Q2/26',34.19),('Q3/26',15.31)],('Biên gộp',),dark,'Biên lợi nhuận gộp','%'),use_container_width=True,theme=None,key='phr3172_margin',config={'displaylogo':False})
+            with st.container(key="min3180_margin"):
+                st.plotly_chart(figure([('Q3/25',23.61),('Q2/26',34.19),('Q3/26',15.31)],('Biên gộp',),dark,'Biên lợi nhuận gộp','%'),use_container_width=True,theme=None,key='phr3172_margin',config={'displaylogo':False})
             st.caption('Ba mốc có số liệu; các quý còn thiếu không được nội suy.')
     from stock_workspace_v302 import quarterly
     try:
@@ -157,7 +163,8 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
     with (st.container(border=True) if not dark else nullcontext()):
         show('broker')
         if interactive:
-            st.plotly_chart(figure(FORECAST_ROWS,('FPTS','TCBS','BSC'),dark,'LNST dự phóng · theo từng CTCK'),use_container_width=True,theme=None,key='phr3172_forecast',config={'displaylogo':False})
+            with st.container(key="min3180_forecast"):
+                st.plotly_chart(figure(FORECAST_ROWS,('FPTS','TCBS','BSC'),dark,'LNST dự phóng · theo từng CTCK'),use_container_width=True,theme=None,key='phr3172_forecast',config={'displaylogo':False})
             st.caption('WiData 16/12/2026 · chưa đối chiếu phạm vi LNST từng báo cáo gốc; BSC 2028 chưa có dữ liệu, không phải 0.')
     try:
         from research_broker_v305 import snapshot

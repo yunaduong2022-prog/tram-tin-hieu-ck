@@ -50,13 +50,14 @@ def financial_rows(earnings,mode):
 
 def figure(rows, labels, dark=True, title='', unit='Tỷ đồng'):
     import plotly.graph_objects as go
+    from research_design_v3180 import number_label, style_bars
     p=PALETTES[bool(dark)]
     fig=go.Figure()
     for i,label in enumerate(labels):
         y=[float(r[i+1]) if r[i+1] is not None else None for r in rows]
-        fig.add_bar(name=label,x=[r[0] for r in rows],y=y,marker_color=[p['blue'],p['green'],p['gold']][i%3],text=[f'{v:,.1f}' if v is not None else '' for v in y],textposition='outside',cliponaxis=False,hovertemplate='%{x}<br>%{fullData.name}: %{y:,.1f} '+unit+'<extra></extra>')
+        fig.add_bar(name=label,x=[r[0] for r in rows],y=y,marker_color=[p['blue'],p['green'],p['gold']][i%3],text=[number_label(v,unit) for v in y],textposition='outside',cliponaxis=False,hovertemplate='%{x}<br>%{fullData.name}: %{y:,.2f} '+unit+'<extra></extra>')
     fig.update_layout(title=dict(text=title,font=dict(size=15)),barmode='group',height=335,margin=dict(l=55,r=22,t=48,b=78),paper_bgcolor=p['panel'],plot_bgcolor=p['card'] if dark else p['panel'],font=dict(color=p['text'],size=12),legend=dict(orientation='h',y=-0.22,x=0),separators=',.',uniformtext_minsize=10,uniformtext_mode='hide',yaxis=dict(title=unit,gridcolor=p['line'],rangemode='tozero'),xaxis=dict(type='category',tickangle=0),showlegend=True)
-    return fig
+    return style_bars(fig,rows,labels,p)
 
 def earnings_without_chart(html):
     # Keep KPI, progress, table and thesis. Remove only original static chart subpanel.

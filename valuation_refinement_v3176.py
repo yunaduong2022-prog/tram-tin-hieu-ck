@@ -103,8 +103,13 @@ def render_html(code,years,d,archives,peer_label,peer_day,peers,dark,scope="all"
         if archives:
             left+=table(['Chỉ số','Nguồn','Kỳ cuối','Số kỳ','TB','Trung vị'],[[LABELS[s['metric']],s['source'],s['period'],f'{s["n"]}/{s["expected"]}',fmt(s['mean'],s['metric']) if s['n']==s['expected'] else '—',fmt(s['median'],s['metric']) if s['n']==s['expected'] else '—'] for s in archives])
         else:left+='<p>Chưa đủ dữ liệu lịch sử. Không nội suy giá trị.</p>'
+    annual_panel=""
     if annual:
-        left+=annual_chart_html(annual,dark)
+        if code=="PHR" and scope=="peer" and len(peers)<=6:
+            annual_panel='<div class="min3180-annual">'+annual_chart_html(annual,dark)+'</div>'
+            left+='<h4>ROE &amp; ROA · 3 năm tài chính gần nhất</h4>'
+        else:
+            left+=annual_chart_html(annual,dark)
         left+=table(['Năm','ROE','ROA'],[[r['year'],fmt(r.get('roe'),'roe'),fmt(r.get('roa'),'roa')] for r in annual[-3:]])
         if annual_means:
             left+='<div class="vi3175-meta">TB 3 năm tài chính '+str(annual[-3]['year'])+'–'+str(annual[-1]['year'])+': ROE '+fmt(annual_means.get('roe'),'roe')+' · ROA '+fmt(annual_means.get('roa'),'roa')+'</div>'
@@ -118,12 +123,14 @@ def render_html(code,years,d,archives,peer_label,peer_day,peers,dark,scope="all"
     else:right+='<p>Chưa có nhóm so sánh cùng ngày.</p>'
     if d and peers and peer_day==d.get('asof'):
         right+='<div class="vi3175-meta">WiData · '+esc(d['financial_period'])+' · Phạm vi toàn ngành: '+str(len(full))+' mã theo phân ngành tại ngày truy xuất; GVR đa ngành; RBC thiếu chỉ số.</div>'
+    right+=annual_panel
     note=assessment(code,years,stats,cur,{k:group_stats(full,k) for k in METRICS},"all",bool(d))
     html=style+'<div class="vi3175"><h3 id="min3177-valuation-panel" style="scroll-margin-top:120px">03 · Định giá &amp; hiệu quả sinh lời · '+esc(code)+' · V3.1.7.7</h3>'+top+note+'<div class="vi3175-grid"><div class="vi3175-panel">'+left+'</div><div class="vi3175-panel">'+right+'</div></div><div class="vi3175-meta">'+(esc(d['source'])+' · truy xuất '+esc(d['retrieved'])+' · snapshot, không tự cập nhật. ' if d else '')+'Không thay đổi FA/TA hoặc dữ liệu giá trực tiếp. Nền định giá V3.1.7.6.</div></div>'
 
     if code=='PHR':
         from emerald_research_v3179 import valuation_html
-        html=valuation_html(html,dark)
+        from research_design_v3180 import CSS as final_css
+        html=valuation_html(html.replace(" · V3.1.7.7</h3>","</h3>",1),dark)+final_css
     return html
 
 def render(st,code,groups,root=R.ROOT,day=None,dark=True,interactive=True):

@@ -209,6 +209,10 @@ def card_html(model, dark=True, *, assessment=None, historical=False):
             cells.append(f'<td style="padding:5px 4px;text-align:center;background:{tile};border:1px solid {border};white-space:nowrap"><b style="font-size:15px;color:{c}">{_fmt(v,True)}</b><div style="font-size:12px;color:{c}">{_fmt(vol)} cp</div></td>')
         return f'<tr><th scope="row" style="text-align:left;padding:5px 6px;font-size:12px;color:{fg};border:1px solid {border}">{label}<div style="font-size:10px;font-weight:400;color:{muted}">{detail}</div></th>'+''.join(cells)+'</tr>'
     count=model['coverage']; days=model['dates']
+    coverage=''
+    if str(model.get('code','')).upper()=='PHR':
+        from research_design_v3180 import coverage_html
+        coverage=coverage_html(count,period,dark)
     detail=f'{date(days[0])[:5]} – {date(days[-1])} · {count}/{period} phiên' if days else 'Chưa có lịch phiên khớp EOD'
     warnings=[]
     if model['today'] is None: warnings.append(f'Chưa có số liệu đúng phiên; gần nhất: {date(model["latest"])}.')
@@ -225,7 +229,7 @@ def card_html(model, dark=True, *, assessment=None, historical=False):
             f'<div style="font-size:14px;font-weight:800;margin-bottom:3px">🌐 GIAO DỊCH KHỐI NGOẠI · {html.escape(model["code"])}</div>'
             f'<div style="overflow-x:auto"><table aria-label="Giao dịch khối ngoại" style="width:100%;min-width:420px;border-collapse:collapse">'+header
             +row('Phiên gần nhất có dữ liệu' if historical else 'Phiên hiện tại',model['today'],date(model['day']))
-            +row(f'LŨY KẾ {period} PHIÊN LIỀN KỀ',model['totals'],detail)+'</table></div>'
+            +row(f'LŨY KẾ {period} PHIÊN LIỀN KỀ',model['totals'],detail)+'</table></div>'+coverage
             + (f'<div style="font-size:11px;color:{muted};margin-top:4px">'+html.escape(' '.join(warnings))+'</div>' if warnings else '')
             +note+(assessment_html(assessment,dark) if assessment is not None else '')+'</div>')
 
@@ -290,6 +294,8 @@ def render(code,daily,asof,*,key,dark=True):
                     fig.update_yaxes(gridcolor='#DCE4E1')
                     fig.data[0].marker.color=['#00804B' if v is not None and v>0 else '#D71920' if v is not None and v<0 else '#65717D' for v in net]
                     if cum:fig.data[1].line.color='#AC7900'
+                if str(code).upper()=='PHR':
+                    fig.update_layout(bargap=.48,barcornerradius=2,height=220)
                 st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key=f'foreign_session_{key}_{code}')
                 if cum:st.caption('Đường vàng: giá trị ròng tích lũy trong đúng kỳ đang xem (trục phải).')
     except Exception:

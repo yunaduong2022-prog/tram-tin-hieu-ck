@@ -1,0 +1,25 @@
+name: MIN Research V3.1.8.0 Research Design Final
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    name: PHR research chart design and presentation regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'plotly>=5.20,<7'
+      - run: python -X utf8 -m unittest discover -s tests -p 'test_research_design_v3180.py' -v
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_emerald_research_v3179.py' -v
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_compact_research_v3177.py' -v
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_valuation_v317*.py' -v
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_technical_research_v3178.py' -v
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_research_v3021.py' -v
