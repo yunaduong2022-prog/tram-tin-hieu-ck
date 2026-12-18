@@ -11,7 +11,11 @@ class St:
     def html(self,s):self.parts.append(s)
 st=St();nav(st,NAV);nav_html=''.join(st.parts)
 # Events now follow broker and precede thesis in the PHR renderer.
-order=['chart','technical','overview','finance','valuation','flow','broker','events','thesis']
+order=['chart','technical','overview','finance','valuation','sector-strength','flow','broker','events','thesis']
+# Every production menu entry must have one visible fixture anchor. A new section
+# must be represented in physical render order, not silently skipped by the test.
+assert order == [key for key,_ in NAV], (order, NAV)
+assert len(order) == len(set(order)), 'Duplicate fixture anchors'
 st=St()
 for k in order:
     anchor(st,k)
@@ -39,7 +43,21 @@ with sync_playwright() as p:
             page.wait_for_timeout(950)
             page.evaluate('document.dispatchEvent(new WheelEvent("wheel"));document.getElementById("min311-events").scrollIntoView()')
             expect(active).to_have_attribute('href','#min311-events')
+            # Exercise an expanded sticky menu: click-derived scroll margin can
+            # exceed the old manual-scroll threshold on narrow/wrapped layouts.
+            page.add_style_tag(content='nav.min311-nav{min-height:180px!important;box-sizing:border-box!important}')
+            menu.locator('a[href="#min311-events"]').click();expect(active).to_have_attribute('href','#min311-events')
+            page.wait_for_function('location.hash === "#min311-events"')
+            menu.locator('a[href="#min311-overview"]').click();expect(active).to_have_attribute('href','#min311-overview')
+            page.wait_for_function('location.hash === "#min311-overview"')
+            page.wait_for_timeout(950)
+            page.evaluate('document.dispatchEvent(new WheelEvent("wheel"));document.getElementById("min311-events").scrollIntoView({block:"start",behavior:"instant"})')
+            page.wait_for_function('''() => {const a=document.getElementById("min311-events");const y=a.getBoundingClientRect().top;return Math.abs(y-parseFloat(getComputedStyle(a).scrollMarginTop))<3;}''')
+            expect(active).to_have_count(1);expect(active).to_have_attribute('href','#min311-events')
+            # Scroll back to CTCK without changing the explicit URL hash.
+            page.evaluate('document.dispatchEvent(new WheelEvent("wheel"));document.getElementById("min311-broker").scrollIntoView({block:"start",behavior:"instant"})')
+            expect(active).to_have_count(1);expect(active).to_have_attribute('href','#min311-broker')
             menu.locator('a[href="#min311-chart"]').click();page.get_by_text('Finance shortcut').click();expect(active).to_have_attribute('href','#min311-finance')
             page.evaluate('window.cleanupNav()');page.close()
     browser.close()
-print('PASS: 9 navigation links, manual scroll, shortcut, light/dark, desktop/mobile (fixture).')
+print(f'PASS: {len(NAV)} navigation links, manual scroll, shortcut, light/dark, desktop/mobile (fixture).')

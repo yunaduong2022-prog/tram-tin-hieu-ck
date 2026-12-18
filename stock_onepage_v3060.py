@@ -65,7 +65,7 @@ def fmt(v):
     return (f'{n:,.2f}'.rstrip('0').rstrip('.').translate(str.maketrans(',.','.,')) if n is not None else R.clean(v)) or '—'
 
 
-def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frames_d=None,asof_prices=None,events=None,foundation=False,navigation=False):
+def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frames_d=None,asof_prices=None,events=None,foundation=False,navigation=False,sector_strength=None):
     import streamlit as st
     from stock_profile_ui_v3062 import sections, compact_markdown, facts_html
     from research_glossary_v3181 import show_glossary
@@ -307,6 +307,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         with st.expander('Tài liệu tham khảo doanh nghiệp'):
             st.markdown(' · '.join(f'[{label}]({u})' for u,label in links.items()))
     if not navigation:st.divider()
+    if sector_strength is not None:sector_strength()
     heading('flow','Dòng tiền')
     st.markdown('**Dòng tiền doanh nghiệp**')
     q=quality(code,root)
