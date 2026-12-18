@@ -59,10 +59,15 @@ def render(code,*,hide_empty=False):
     except (OSError,ValueError,TypeError,KeyError):holds=False;state_error=True
     try:rows=upcoming(code)
     except (OSError,ValueError,TypeError,KeyError):
-        st.caption('Chưa thể hiển thị lịch sự kiện.');return
+        if R.symbol(code)=="PHR":
+            with st.container(border=True,key="min3179_events"):
+                st.markdown('**📅 SỰ KIỆN SẮP TỚI · '+R.symbol(code)+'**')
+                st.caption('Chưa thể hiển thị lịch sự kiện.')
+        else:st.caption('Chưa thể hiển thị lịch sự kiện.')
+        return
     from earnings_calendar_v30551 import estimate
     predicted=[] if any(r['kind']==KINDS['earnings'] for r in rows) else estimate(code)
-    if hide_empty and not holds and not merge_rows(rows,predicted):
+    if hide_empty and R.symbol(code)!="PHR" and not holds and not merge_rows(rows,predicted):
         st.session_state.pop('min_client_png_events',None);return
     with (st.container(border=True,key="min3179_events") if R.symbol(code)=="PHR" else st.container(border=True)):
         st.markdown('**📅 SỰ KIỆN SẮP TỚI · '+R.symbol(code)+'**')

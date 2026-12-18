@@ -43,7 +43,7 @@ class Compact(unittest.TestCase):
             for y in (1,3,5):
                 for scope,n in (('peer','6/6'),('all','16/17')):
                     h=render_html('PHR',y,self.d,[],self.d['sector'],self.d['asof'],self.d['peers'],dark,scope)
-                    for val in (n,'V3.1.7.7','class="v77-bar"','Trung vị ngành',f'TB {y} năm','align-items:start'):self.assertIn(val,h)
+                    for val in (n,'Định giá &amp; hiệu quả sinh lời · PHR</h3>','class="v77-bar"','Trung vị ngành',f'TB {y} năm','align-items:start'):self.assertIn(val,h)
                     self.assertNotIn('<svg',h)
     def test_native_controls_same_row(self):
         class Column:
