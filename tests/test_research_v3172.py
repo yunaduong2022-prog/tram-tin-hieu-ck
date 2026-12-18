@@ -17,7 +17,7 @@ class Premium(unittest.TestCase):
     def test_merged_summary(self):
         st=Fake();self.assertFalse(render_summary(st,'IDC'));self.assertEqual(st.parts,[])
         self.assertTrue(render_summary(st,'PHR',header='<section class="min322-head">Live price</section>',dark=False))
-        self.assertEqual(len(st.parts),1);self.assertIn('V3.1.7.4',st.parts[0]);self.assertIn('Live price',st.parts[0]);self.assertIn('WiData',st.parts[0])
+        self.assertEqual(len(st.parts),1);self.assertIn('<h3>PHR \u00b7 T\u1ed5ng quan doanh nghi\u1ec7p</h3>',st.parts[0]);self.assertIn('Live price',st.parts[0]);self.assertIn('WiData',st.parts[0])
         scan=Scan();scan.feed(st.parts[0]);self.assertEqual(scan.ids.count('phr-snapshot-top'),1)
     def test_provenance_and_aggregation(self):
         o=from_snapshot(self.parts['earnings']);self.assertEqual(len(o),16)

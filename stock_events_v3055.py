@@ -64,7 +64,7 @@ def render(code,*,hide_empty=False):
     predicted=[] if any(r['kind']==KINDS['earnings'] for r in rows) else estimate(code)
     if hide_empty and not holds and not merge_rows(rows,predicted):
         st.session_state.pop('min_client_png_events',None);return
-    with st.container(border=True):
+    with (st.container(border=True,key="min3179_events") if R.symbol(code)=="PHR" else st.container(border=True)):
         st.markdown('**📅 SỰ KIỆN SẮP TỚI · '+R.symbol(code)+'**')
         if holds:st.warning('Có thông báo điều chỉnh/hủy hoặc mâu thuẫn lịch; sự kiện liên quan tạm ẩn để kiểm chứng.')
         if state_error:st.caption('Chưa thể xác nhận trạng thái cập nhật lịch.')
