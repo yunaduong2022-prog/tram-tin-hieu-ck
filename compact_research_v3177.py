@@ -12,6 +12,7 @@ CSS='''<style>
 .phr-research .note{padding:6px 9px;margin-top:7px}
 .phr-research .big,.phr-research .metric{line-height:1.25}
 #phr-snapshot-top{padding:9px!important}
+body:has(#min3177-valuation-panel:target) nav.min311-nav a[href="#min311-valuation"]{background:var(--phr-card);color:var(--phr-accent)!important;box-shadow:inset 0 -2px var(--phr-accent)}
 #phr-snapshot-top .min322-head{padding:8px 10px!important;margin:0 0 7px!important}
 #phr-snapshot-top .min322-brand{margin-bottom:2px}
 #phr-snapshot-top .min322-metrics{margin:3px 0}
@@ -75,6 +76,7 @@ def business_html(s):
 
 def summary_html(s,d):
     # Snapshot date is explicitly shown; no substitution into live price or FA inputs.
+    s=s.replace('href="#phr-snapshot-minvalue"','href="#min3177-valuation-panel"')
     if not d:return s
     r=next((r for r in d.get('peers',[]) if r.get('symbol')=='PHR'),None)
     if not r or any(r.get(k) is None for k in ('pe','pb','market_cap','roe')):return s
@@ -87,7 +89,7 @@ def summary_html(s,d):
     s=replace_once(s,'Vốn hóa · ROE TTM 24,15%','Vốn hóa '+display+' · ROE TTM '+fmt(r['roe'],'roe'))
     s=s.replace('Định giá tham khảo, chưa đối chiếu đầy đủ với nguồn FA.','Định giá WiData '+display+'; BCTC/nghiên cứu lưu trữ 16/12. Không ghi đè FA.')
     # valuation cards must jump to the new visible valuation block, not hidden audit markup.
-    return s.replace('href="#phr-snapshot-minvalue"','href="#min311-valuation"')
+    return s
 
 def annual_chart_html(rows,dark):
     # HTML div chart rather than inline SVG, which did not survive the deployed st.html rendering.

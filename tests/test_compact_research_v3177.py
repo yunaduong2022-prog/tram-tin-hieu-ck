@@ -19,8 +19,18 @@ class Compact(unittest.TestCase):
         self.assertEqual(text(old),text(new));self.assertEqual(re.findall(r'href="[^"]+"',old),re.findall(r'href="[^"]+"',new));self.assertIn('land-split',new);self.assertIn('biz-risk',new)
     def test_overview_snapshot(self):
         _,_,s,_=load_parts();h=summary_html(s,self.d)
-        for val in ('6,13x','1,39x','6.756 tỷ','17/12/2026','16/12','#min311-valuation'):self.assertIn(val,h)
-        self.assertNotIn('6,11x',h);self.assertNotIn('6.732 tỷ',h);self.assertEqual(summary_html(s,{}),s)
+        for val in ('6,13x','1,39x','6.756 tỷ','17/12/2026','16/12','#min3177-valuation-panel'):self.assertIn(val,h)
+        self.assertNotIn('6,11x',h);self.assertNotIn('6.732 tỷ',h);self.assertEqual(summary_html(s,{}),s.replace('href="#phr-snapshot-minvalue"','href="#min3177-valuation-panel"'))
+    def test_valuation_shortcut_targets_real_heading(self):
+        _,_,s,_=load_parts()
+        for data in (self.d,{}):
+            for dark in (True,False):
+                h=summary_html(s,data)
+                panel=render_html('PHR',3,data,[],data.get('sector','Archive'),data.get('asof'),data.get('peers',[]),dark,'all')
+                self.assertEqual(h.count('href="#min3177-valuation-panel"'),2)
+                self.assertNotIn('href="#phr-snapshot-minvalue"',h)
+                self.assertEqual(panel.count('id="min3177-valuation-panel"'),1)
+                self.assertRegex(panel,r'<h3 id="min3177-valuation-panel"[^>]*>03 · Định giá[^<]+</h3>')
     def test_chart_is_html_not_svg(self):
         for dark in (True,False):
             h=annual_chart_html(self.d['annual']['PHR'][-7:],dark)
