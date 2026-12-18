@@ -131,7 +131,7 @@ def chart_config(config,code,tf):
 
 
 def anchor(st,ident):
-    st.html(f'<span id="min311-{escape(ident,quote=True)}" style="scroll-margin-top:90px"></span>')
+    st.html(f'<span id="min311-{escape(ident,quote=True)}" style="display:block;min-height:1px;scroll-margin-top:125px"></span>')
 
 def nav(st,items):
     st.html('<style>.min311-nav{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:12px;padding:4px 0}.min311-nav a{color:var(--txt,#dbe5ef);text-decoration:none;border-bottom:1px solid var(--line,#465366)}.min311-nav a:hover{text-decoration:underline}</style><nav class="min311-nav" aria-label="Điều hướng trong trang">'+''.join(f'<a href="#min311-{escape(k,quote=True)}">{escape(v)}</a>' for k,v in items)+'</nav>')
