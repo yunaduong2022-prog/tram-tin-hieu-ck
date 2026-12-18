@@ -117,11 +117,12 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
                 rows_table([{'Quý':r['period'],'Doanh thu (tỷ)':r['revenue_vnd']/1e9 if r['revenue_vnd'] is not None else None,'LNST mẹ (tỷ)':r['parent_profit_vnd']/1e9 if r['parent_profit_vnd'] is not None else None,'Nguồn':r['source'],'Ngày':r['published']} for r in reviewed])
                 for r in reviewed:st.markdown(f"[{r['period']} · {r['source']}]({r['url']})")
     except (OSError,ValueError,TypeError,KeyError):st.caption('Chưa đọc được BCTC gốc lưu trữ.')
-    anchor(st,'valuation');show('value')
+    anchor(st,'valuation')
     from valuation_intelligence_v3175 import render as render_valuation3175
     render_valuation3175(st,code,groups,root,day,dark,interactive)
-    st.warning('P/E, P/B, ROE vẫn cần đối chiếu với FA. Vốn hóa PHR tại 16/12 đã xác minh theo số CP niêm yết mới; không ghi đè EPS hoặc điểm FA.')
     with st.expander('Đối chiếu nguồn định giá & vốn hóa',expanded=False):
+        show('value')
+        st.warning('P/E, P/B, ROE vẫn cần đối chiếu với FA. Vốn hóa PHR tại 16/12 đã xác minh theo số CP niêm yết mới; không ghi đè EPS hoặc điểm FA.')
         rows_table(audit_rows(meta))
         st.caption(f"Đối chiếu số học snapshot: EPS theo CP cuối kỳ ≈ {valuation_check['eps']:,.0f} đ; P/E tương ứng ≈ {valuation_check['pe']:.2f}x. Đây không phải EPS bình quân gia quyền theo BCTC. Không thay engine FA.")
         st.caption(valuation_note or 'Cơ sở nguồn MIN Trading chưa xác minh.')
