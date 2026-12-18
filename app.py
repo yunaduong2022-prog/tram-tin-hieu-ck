@@ -4995,7 +4995,8 @@ def page_stock():
         return
     include_short = c3.toggle("Mô phỏng cả lệnh Bán (short)", value=False, key="min302_short",
                               help="Thị trường VN không bán khống được, mặc định chỉ tính lệnh Mua.")
-    summary_slot = st.container()
+    _min3178_compact = code == "PHR"
+    summary_slot = st.container() if not _min3178_compact else st.container(key="min3178_technical")
     from stock_chart_layout_v312 import preset_label, rebalance
     # MA values belong to the header; the EOD chart controls only actual traces.
     _chart_opts=[x for x in LAYER_OPTS if x != MA_LAYER]
@@ -5085,17 +5086,25 @@ def page_stock():
                     _render_phr_summary(st,code,header=_header_html)
             else:
                 st.html(SC.chart_header(code, _chart_name(code), _metrics, _brand_tag(), _ohlc_header(code, tf, a["g"]), _ma_row_html(code, localized=True)) + MA_HEADER_CSS)
-            st.caption(("Giá biểu đồ: nghìn đồng/CP · "+str(E.TF_NAME[tf])+" · EOD "+str(_day or latest_date)[:10] if not _is_index else "Chỉ số · điểm")+" · MA tuần/tháng có thể chưa chốt; —: thiếu dữ liệu.")
+            _min3178_price_note = ("Giá biểu đồ: nghìn đồng/CP · "+str(E.TF_NAME[tf])+" · EOD "+str(_day or latest_date)[:10] if not _is_index else "Chỉ số · điểm")+" · MA tuần/tháng có thể chưa chốt; —: thiếu dữ liệu."
+            if not _min3178_compact: st.caption(_min3178_price_note)
             st.html("<style>.mvs-side .mvs-item{padding:3px 2px}.mvs-side .mvs-label{min-height:20px}.mvs-side .mvs-bar{height:3px;margin:3px auto}.mvs-side details{margin:2px 0!important;padding:3px 0!important}</style>")
             _views_slot,_score_slot=st.columns([2.3,1],gap="small")
             with _score_slot:
                 _score_result=_stock_score_panel_below_chart(side=True) or {}
             with _views_slot:
-                st.markdown("**Góc nhìn đa khung thời gian**")
+                if _min3178_compact:
+                    from technical_research_v3178 import title_html
+                    st.html(title_html(TH.is_dark()))
+                else:
+                    st.markdown("**Góc nhìn đa khung thời gian**")
                 _price_ctx=render_views(st,A,{h.split(" ·")[0]:v for h,v,_ in _ma_states},_plan,fresh=_fresh,valuation=_stock_meta,fa=_score_result,show_context=False)
                 from stock_trading_context_v3111 import render_context
-                if _price_ctx:render_context(st,_price_ctx)
+                if _price_ctx:
+                    if _min3178_compact: render_context(st, _price_ctx, compact=True)
+                    else: render_context(st, _price_ctx)
                 else:st.caption("Vị trí giá: chưa đủ dữ liệu Ngày cập nhật.")
+            if _min3178_compact: st.caption(_min3178_price_note)
     anchor(st,"technical")
     alert_banner(a, tf)
     with st.container():

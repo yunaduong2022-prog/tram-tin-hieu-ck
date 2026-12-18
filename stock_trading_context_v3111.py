@@ -107,13 +107,18 @@ def context_scenarios(ctx):
             ('Nếu không vượt hoặc mất vùng vừa vượt',failure+' Không mặc định giá sẽ quay về các mốc này.'))
 
 
-def render_context(st,ctx):
+def render_context(st,ctx,*,compact=False):
     if not ctx:return
     from stock_profile_ui_v3062 import facts_html
     r,s,low=(fmt_vn(ctx[k],2) for k in ('resistance','support','range_low'))
     st.markdown('**Vị trí giá & hai kịch bản**')
     st.markdown('**Vị trí giá Ngày · '+('KIỂM ĐỊNH KHÁNG CỰ HIỆN TẠI' if ctx['status']=='retest' and caution_at_resistance(ctx) else LABELS[ctx['status']])+'**')
-    st.html(facts_html([('Kháng cự tham chiếu',r),('Hỗ trợ tham chiếu',s),('Biên dưới 20 phiên trước',low)]))
+    levels=[('Kháng cự tham chiếu',r),('Hỗ trợ tham chiếu',s),('Biên dưới 20 phiên trước',low)]
+    if compact:
+        from technical_research_v3178 import levels_html
+        st.html(levels_html(levels))
+    else:
+        st.html(facts_html(levels))
     if ctx['status']=='retest' and number(ctx.get('retest')) is not None:
         st.caption('Mốc breakout trước đó đang kiểm định: '+fmt_vn(ctx['retest'],2)+'. Khác với kháng cự hiện tại.')
     if caution_at_resistance(ctx) or ctx['status'] in ('extended','above_unconfirmed'):
