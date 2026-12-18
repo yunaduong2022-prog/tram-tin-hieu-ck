@@ -218,6 +218,9 @@ def card_html(model, dark=True, *, assessment=None, historical=False):
     if model['today'] is None: warnings.append(f'Chưa có số liệu đúng phiên; gần nhất: {date(model["latest"])}.')
     if count!=period or len(days)!=period: warnings.append(f'Chưa đủ {period} phiên liền kề; không tính lũy kế.')
     elif any(v is None for v in model['totals'].values()): warnings.append('Chỉ tiêu thiếu dữ liệu được để trống.')
+    from research_refinement_v3185 import missing_flow_dates
+    missing=missing_flow_dates(model)
+    if missing: warnings.append('Phiên thiếu hoặc không đạt xác minh: '+', '.join(missing)+'.')
     conclusion=flow_conclusion(model); note=''
     if conclusion:
         note=(f'<div style="font-size:12px;line-height:1.45;margin-top:6px"><b style="color:{tone(conclusion["net"])}">Lũy kế: {conclusion["direction"]} · {_fmt(abs(conclusion["net"]),True)}</b>'

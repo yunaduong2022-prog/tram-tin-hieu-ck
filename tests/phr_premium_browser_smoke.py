@@ -33,8 +33,10 @@ if enabled(code):
 anchor(st,"chart")
 st.markdown("Existing FA content")
 anchor(st,"technical")
-anchor(st,"events")
-render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.markdown("Existing foreign flow"),show_summary=False,interactive=True,dark=dark)
+def event_fixture():
+    anchor(st,"events")
+    st.markdown("News fixture")
+render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.markdown("Existing foreign flow"),show_summary=False,interactive=True,dark=dark,events=event_fixture)
 ''', encoding='utf-8')
     env = dict(os.environ, PYTHONPATH=str(ROOT))
     with (Path(tmp) / 'server.log').open('w+', encoding='utf-8') as log:
@@ -67,6 +69,7 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                 assert links.count() == 8
                 expect(page.locator('nav.min311-nav')).to_have_count(1)
                 expect(page.get_by_text('Existing foreign flow',exact=True)).to_have_count(1)
+                assert page.evaluate("Boolean(document.querySelector('#phr-snapshot-minbroker').compareDocumentPosition(document.querySelector('#min311-events')) & Node.DOCUMENT_POSITION_FOLLOWING) && Boolean(document.querySelector('#min311-events').compareDocumentPosition(document.querySelector('#phr-snapshot-minrisk')) & Node.DOCUMENT_POSITION_FOLLOWING)")
                 for i in range(links.count()):
                     link = links.nth(i)
                     href = link.get_attribute('href')

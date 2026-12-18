@@ -68,6 +68,7 @@ def fmt(v):
 def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frames_d=None,asof_prices=None,events=None,foundation=False,navigation=False):
     import streamlit as st
     from stock_profile_ui_v3062 import sections, compact_markdown, facts_html
+    from research_glossary_v3181 import show_glossary
     import pandas as pd
     import plotly.graph_objects as go
     from stock_workspace_v302 import quarterly,quality,meaningful_history
@@ -208,6 +209,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
                     st.caption('Chỉ tiêu đối chiếu từ nguồn khác hoặc chưa xác định phạm vi. Không gộp với bảng Vietcap.')
                     st.html(facts_html([(k,fmt(v)) for k,v in detail]))
     if not blocks and not growth and not quarters and not all_quarters:st.caption('Chưa có số liệu tài chính phù hợp cho mã này.')
+    show_glossary(st,'financial')
     if navigation:
         from stock_sector_context_v312 import render_sector_context
         render_sector_context(st,code,group,all_quarters,asof,include_sector=False)
@@ -273,6 +275,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
             st.dataframe([{'CTCK':t['broker'],'Ngày':t['date'],'Khuyến nghị':t['rating'],'Giá mục tiêu (đ)':fmt(t['target_vnd']),'So với EOD':pct(t['gap'])} for t in mt['rows']],hide_index=True,use_container_width=True)
             st.caption('Chưa đối chiếu độc lập; trình bày riêng với báo cáo đã đối chiếu.')
             st.markdown('Nguồn: '+' · '.join(f"[{t['broker']} ({t['date']})]({t['url']})" for t in mt['rows']))
+    show_glossary(st,'broker')
     vh=export_valuations(code,root,asof)
     if vh:
         from stock_research_quality_v3068 import render_comparison
@@ -321,9 +324,11 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         caution=cashflow_warning(q)
         if caution:st.caption(caution)
         elif navigation and cashflow_comment(q):st.markdown(cashflow_comment(q))
+    show_glossary(st,'cash')
     st.markdown('**Dòng tiền giao dịch**')
     if flow:flow()
     else:st.caption('Chưa có dữ liệu dòng tiền giao dịch phù hợp.')
+    show_glossary(st,'flow')
     if not foundation:
         st.divider()
         st.subheader('06 · Sự kiện doanh nghiệp')

@@ -25,6 +25,9 @@ def compare_text(k,a,b):
 def kpis(cur,stats,annual,benchmarks,years,d,peer_day,scope):
     out='<div class="vi3175-meta">'+esc(('WiData · định giá phiên '+str(peer_day)+' · '+str(d.get('financial_period','')) if d else 'Nguồn lưu trữ MIN Trading · '+str(peer_day or 'chưa có ngày')))+' · đpt = điểm phần trăm</div><div class="vi3175-kpis">'
     def card(label,value,sub,comparisons=()):
+        from research_refinement_v3185 import kpi_definition
+        explanation=kpi_definition(label)
+        if explanation:sub=explanation+' · '+sub
         return '<div class="vi3175-kpi"><small>'+esc(label)+'</small><b>'+esc(value)+'</b><small>'+esc(sub)+'</small>'+''.join('<div class="cmp"><span>'+esc(l)+'</span><span>'+esc(v)+'</span></div>' for l,v in comparisons)+'</div>'
     for k in METRICS:
         hist=stats.get(k,{}).get('mean') if k in ('pe','pb') else annual.get(k)
@@ -152,4 +155,6 @@ def render(st,code,groups,root=R.ROOT,day=None,dark=True,interactive=True):
 
     archives=[] if d.get('stats',{}).get(code,{}).get(str(years)) else archive_history(code,root,asof,years)
     st.html(render_html(code,years,d,archives,label,peer_day,peers,dark,scope))
+    from research_glossary_v3181 import show_glossary
+    show_glossary(st,'valuation')
     if d and peer_day!=str(asof):st.caption('Lưu ý: định giá WiData là snapshot '+peer_day+', khác ngày giá EOD '+str(asof)+'. Không dùng giá ngày mới để tính chênh lệch với snapshot cũ.')

@@ -17,5 +17,6 @@ class CompactProfile(unittest.TestCase):
     def test_profile_uses_parsed_export(self):
         s=(ROOT/'stock_onepage_v3060.py').read_text();self.assertIn('else sections(shared)',s);self.assertNotIn('st.markdown(shared)',s);self.assertIn("('RỦI RO','risks')",s);self.assertIn('render_peers(code,groups,root,frames_d,asof_prices)',s)
     def test_layout(self):
-        s=(ROOT/'app.py').read_text();f=next(n for n in ast.parse(s).body if isinstance(n,ast.FunctionDef) and n.name=='page_stock');t=ast.get_source_segment(s,f);self.assertIn('events=lambda: None',t);self.assertLess(t.index('_events_done=True'),t.index('with st.expander("Phân tích kỹ thuật chi tiết & Backtest"'));self.assertIn('Phân tích kỹ thuật chi tiết & Backtest',t)
+        s=(ROOT/'app.py').read_text();f=next(n for n in ast.parse(s).body if isinstance(n,ast.FunctionDef) and n.name=='page_stock');t=ast.get_source_segment(s,f);self.assertIn('events=_upcoming_events_below_chart',t);self.assertIn('nonlocal _events_done',t);self.assertIn('Phân tích kỹ thuật chi tiết & Backtest',t)
+        u=(ROOT/'stock_research_unified_v3172.py').read_text();self.assertLess(u.index("anchor(st,'broker')"),u.index('if events is not None:events()'));self.assertLess(u.index('if events is not None:events()'),u.index("anchor(st,'thesis')"))
 if __name__=='__main__':unittest.main()

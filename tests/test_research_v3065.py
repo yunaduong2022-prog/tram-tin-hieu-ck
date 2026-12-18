@@ -45,10 +45,9 @@ class OnePageLayout(unittest.TestCase):
         self.assertFalse(any(n=='columns' for n,a,k in st.calls))
     def test_app_events_hook(self):
         tree=ast.parse((ROOT/'app.py').read_text());fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='page_stock')
-        direct=[n for n in ast.walk(fn) if isinstance(n,ast.Call) and ast.unparse(n.func)=='_upcoming_events_below_chart']
-        self.assertEqual(len(direct),2) # main path + guarded fallback
-        cb=[n for n in ast.walk(fn) if isinstance(n,ast.Call) and ast.unparse(n.func)=='_render_company']
-        self.assertEqual(len(cb),1);self.assertTrue(any(k.arg=='events' and ast.unparse(k.value)=='lambda: None' for k in cb[0].keywords))
+        cb=[n for n in ast.walk(fn) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='_render_company']
+        self.assertEqual(len(cb),1);self.assertTrue(any(k.arg=='events' and ast.unparse(k.value)=='_upcoming_events_below_chart' for k in cb[0].keywords))
+        self.assertEqual(sum(isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='_upcoming_events_below_chart' for n in ast.walk(fn)),1)
     def test_finance_filter_and_peer_same_page(self):
         src=(ROOT/'stock_onepage_v3060.py').read_text()
         self.assertIn("['4 quý','8 quý','12 quý','Theo năm']",src)
