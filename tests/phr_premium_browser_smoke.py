@@ -61,6 +61,7 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                 expect(top.locator('.min322-head')).to_have_count(1)
                 expect(top).to_have_css('background-color','rgb(25, 35, 48)')
                 expect(top.locator('.tile').first).to_have_css('background-color','rgb(37, 50, 67)')
+                expect(top.locator('.tile').first).to_have_css('background-image','linear-gradient(120deg, rgb(35, 64, 63) 0%, rgb(36, 49, 65) 72%)')
                 expect(page.get_by_test_id('stException')).to_have_count(0)
                 links = top.locator('a.tile[href^="#"]')
                 assert links.count() == 8
@@ -86,6 +87,7 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                 page.get_by_text('Dark preview',exact=True).click()
                 expect(top).to_have_css('background-color','rgb(255, 255, 255)',timeout=15000)
                 expect(top.locator('.tile').first).to_have_css('background-color','rgb(255, 255, 255)')
+                expect(top.locator('.tile').first).to_have_css('background-image','linear-gradient(120deg, rgb(225, 240, 232) 0%, rgb(240, 245, 243) 75%)')
                 expect(page.get_by_test_id('stMain')).to_have_css('background-color','rgb(243, 245, 245)')
                 expect(page.get_by_test_id('stException')).to_have_count(0)
                 def select_symbol(symbol):

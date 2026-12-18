@@ -3,8 +3,8 @@ from html import escape
 import re
 
 PALETTES = {
-    True: dict(head='linear-gradient(105deg,#20594E 0%,#19383D 55%,#1A242F 100%)', card='linear-gradient(120deg,#23403F 0%,#243141 72%)', text='#EAF5F4', muted='#A7B5C9', accent='#78D5B9', red='#F08089', gold='#E5BA68', blue='#87A9E6'),
-    False: dict(head='linear-gradient(105deg,#D5EDE3 0%,#E5F2ED 55%,#F0F5F3 100%)', card='linear-gradient(120deg,#E1F0E8 0%,#F0F5F3 75%)', text='#101820', muted='#65717D', accent='#00804B', red='#D71920', gold='#805700', blue='#2858A5'),
+    True: dict(head='linear-gradient(105deg,#20594E 0%,#19383D 55%,#1A242F 100%)', card='linear-gradient(120deg,#23403F 0%,#243141 72%)', tilebase='#253243', text='#EAF5F4', muted='#A7B5C9', accent='#78D5B9', red='#F08089', gold='#E5BA68', blue='#87A9E6'),
+    False: dict(head='linear-gradient(105deg,#D5EDE3 0%,#E5F2ED 55%,#F0F5F3 100%)', card='linear-gradient(120deg,#E1F0E8 0%,#F0F5F3 75%)', tilebase='#FFFFFF', text='#101820', muted='#65717D', accent='#00804B', red='#D71920', gold='#805700', blue='#2858A5'),
 }
 
 # All selectors are scoped to a PHR research root or an explicitly keyed PHR container.
@@ -23,6 +23,7 @@ def css(dark):
 .phr-research #phr-snapshot-top .grid,#phr-snapshot-top .grid,.phr-research section>.g3{align-items:stretch}
 .phr-research .tile,.phr-research .sub{padding:9px 11px!important;min-height:0;box-sizing:border-box}
 .phr-research #phr-snapshot-top .tile,#phr-snapshot-top .tile,.phr-research section>.g3>.sub,.st-key-min3178_technical .min311-view{background:var(--e79-card)!important}
+.phr-research #phr-snapshot-top .tile,#phr-snapshot-top .tile{background-color:var(--e79-tilebase)!important}
 .phr-research .big,.phr-research .metric{font-size:23px;line-height:1.25;font-weight:750;font-variant-numeric:tabular-nums}
 .phr-research .mini,.phr-research .desc,.phr-research .foot{color:var(--e79-muted)!important;opacity:1}
 .phr-research .green{color:var(--e79-accent)!important}.phr-research .red{color:var(--e79-red)!important}.phr-research .amber{color:var(--e79-gold)!important}
