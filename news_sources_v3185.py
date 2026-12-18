@@ -133,7 +133,11 @@ def render(st,code,name):
             shown=filter_articles(rows,selected)
             st.caption(f'Hiển thị {len(shown)} / {len(rows)} tin. Tin chính không gồm tin gián tiếp hoặc chưa phân loại.')
             if not shown:st.info('Chưa có tin chính được phân loại; chọn Tất cả để xem các tin ứng viên.')
-            for row in shown[:40]:st.html(render_article(row))
+            if shown and code=='PHR':
+                from research_layout_v3187 import news_grid
+                st.html(news_grid(render_article(row) for row in shown[:40]))
+            else:
+                for row in shown[:40]:st.html(render_article(row))
             if len(shown)>40:st.caption('Hiển thị 40 tin mới nhất.')
         if code=='PHR':
             with st.expander('Công bố thông tin HOSE · metadata lưu trữ'):

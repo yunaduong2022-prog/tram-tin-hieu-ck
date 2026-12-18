@@ -86,6 +86,15 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                     expect(page.get_by_test_id('stPlotlyChart').first).to_contain_text(expected,timeout=15000)
                 expect(page.locator('#phr-snapshot-top')).to_have_count(1)
                 expect(page.locator('#phr-snapshot-minbroker .vchart')).to_have_count(0)
+                for key in ('financial','broker'):
+                    grid=page.locator('.st-key-min3187_'+key+'_grid')
+                    expect(grid.locator('.v3187-detail').first).to_be_attached()
+                    chart=grid.get_by_test_id('stPlotlyChart')
+                    expect(chart).to_be_attached()
+                    l=grid.locator('.v3187-detail').first.bounding_box()
+                    r=chart.bounding_box()
+                    assert l and r and r['x']>l['x'], key
+                expect(page.locator('.v3187-donut')).to_have_count(1)
                 expect(page.get_by_test_id('stPlotlyChart').nth(1)).to_be_attached()
                 page.get_by_text('Dark preview',exact=True).click()
                 expect(top).to_have_css('background-color','rgb(255, 255, 255)',timeout=15000)

@@ -76,11 +76,13 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
     from compact_research_v3177 import CSS as compact_css, business_html
     from emerald_research_v3179 import css as emerald_css, plan_html, flow_title
     from research_design_v3180 import CSS as final_css, land_labels
-    def show(*keys):st.html(style+CSS+css(dark)+compact_css+emerald_css(dark)+final_css+'<div class="phr-research">'+''.join(parts[k] for k in keys)+'</div>')
+    from research_layout_v3187 import CSS as layout_css, business_layout, split_section, detail_html, broker_layout
+    def show_html(body):st.html(style+CSS+css(dark)+compact_css+emerald_css(dark)+final_css+layout_css+'<div class="phr-research">'+body+'</div>')
+    def show(*keys):show_html(''.join(parts[k] for k in keys))
     def rows_table(rows):
         if rows:st.dataframe([{k:('—' if v is None or v=='' else v) for k,v in x.items()} for x in rows],hide_index=True,use_container_width=True)
     if show_summary:render_summary(st,code,dark=dark)
-    parts['business']=land_labels(business_html(project_tracker(parts['business'])))
+    parts['business']=business_layout(land_labels(business_html(project_tracker(parts['business']))))
     if not interactive:parts['broker']=broker_chart(parts['broker'])
     parts['cash']=compact_cash(parts['cash'])
     anchor(st,'overview');show('business')
@@ -112,10 +114,15 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
         data=financial_rows(parts['earnings'],mode)
         parts['earnings']=plan_html(earnings_without_chart(parts['earnings']))
         with (st.container(border=True) if not dark else nullcontext()):
-            show('earnings')
-            with st.container(key="min3180_earnings"):
-                st.plotly_chart(figure(data,('Doanh thu','LNST mẹ'),dark,'Doanh thu & LNST mẹ · '+mode),use_container_width=True,theme=None,key='phr3172_earnings',config={'displaylogo':False})
-            st.caption('Tỷ đồng · chỉ cộng các quý liên tiếp đủ dữ liệu; năm chỉ hiển thị năm đủ 4 quý. Bảng/KPI ở trên vẫn là Q3/2026.')
+            head,body=split_section(parts['earnings'])
+            show_html(head)
+            with st.container(key="min3187_financial_grid"):
+                left,right=st.columns([55,45],gap="small")
+                with left:show_html(detail_html(body))
+                with right:
+                    with st.container(key="min3180_earnings"):
+                        st.plotly_chart(figure(data,('Doanh thu','LNST mẹ'),dark,'Doanh thu & LNST mẹ · '+mode),use_container_width=True,theme=None,key='phr3172_earnings',config={'displaylogo':False})
+                    st.caption('Tỷ đồng · chỉ cộng các quý liên tiếp đủ dữ liệu; năm chỉ hiển thị năm đủ 4 quý. Bảng/KPI ở trên vẫn là Q3/2026.')
     else:
         parts['earnings']=plan_html(earnings_chart(parts['earnings'],mode))
         show('earnings')
@@ -169,11 +176,18 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
     anchor(st,'broker')
     parts['broker']=broker_gap_html(parts['broker'],price,day)
     with (st.container(border=True) if not dark else nullcontext()):
-        show('broker')
         if interactive:
-            with st.container(key="min3180_forecast"):
-                st.plotly_chart(figure(FORECAST_ROWS,('FPTS','TCBS','BSC'),dark,'LNST dự phóng · theo từng CTCK'),use_container_width=True,theme=None,key='phr3172_forecast',config={'displaylogo':False})
-            st.caption('WiData 16/12/2026 · chưa đối chiếu phạm vi LNST từng báo cáo gốc; BSC 2028 chưa có dữ liệu, không phải 0.')
+            head,body,band=broker_layout(parts['broker'],price,day)
+            show_html(head)
+            with st.container(key="min3187_broker_grid"):
+                left,right=st.columns([55,45],gap="small")
+                with left:show_html(detail_html(body))
+                with right:
+                    with st.container(key="min3180_forecast"):
+                        st.plotly_chart(figure(FORECAST_ROWS,('FPTS','TCBS','BSC'),dark,'LNST dự phóng · theo từng CTCK'),use_container_width=True,theme=None,key='phr3172_forecast',config={'displaylogo':False})
+                    st.caption('WiData 16/12/2026 · chưa đối chiếu phạm vi LNST từng báo cáo gốc; BSC 2028 chưa có dữ liệu, không phải 0.')
+                    if band:show_html(detail_html(band))
+        else:show('broker')
     show_glossary(st,'broker')
     try:
         from research_broker_v305 import snapshot
