@@ -281,7 +281,11 @@ def render(code,daily,asof,*,key,dark=True):
             m=m10 if period==10 else m20
             if stale:
                 st.caption(f"Cập nhật đến {m['day']:%d/%m/%Y}; phiên {pd.Timestamp(asof):%d/%m/%Y} chưa có dữ liệu. Đánh giá chỉ áp dụng đến ngày dữ liệu gần nhất.")
-            st.markdown(card_html(m,dark=dark,assessment=multi_horizon(m10,m20),historical=stale),unsafe_allow_html=True)
+            assessment=multi_horizon(m10,m20)
+            if str(code).upper()=='PHR':
+                from research_layout_v3187 import flow_kpis
+                st.html(flow_kpis(assessment,dark))
+            st.markdown(card_html(m,dark=dark,assessment=assessment,historical=stale),unsafe_allow_html=True)
             if m['coverage']:
                 dates=[d.strftime('%d/%m') for d in m['dates']]
                 net=[r['net_val']/1e9 if r is not None else None for r in m['rows']]
