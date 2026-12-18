@@ -68,7 +68,7 @@ body:has(#phr-snapshot-top) .st-key-min3179_events{margin:12px 0}
 body:has(#phr-snapshot-top) [id^="phr-snapshot-"],body:has(#phr-snapshot-top) [id^="min311-"],body:has(#phr-snapshot-top) #min3177-valuation-panel{scroll-margin-top:130px!important}
 @media(max-width:900px){.phr-research section:not(.min322-head){margin-top:20px}.vi3175.min3179-valuation .vi3175-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){#phr-snapshot-minkq .min3179-plan{grid-template-columns:1fr}.phr-research .sectiontitle{flex-wrap:wrap}.phr-research .sectiontitle h2{font-size:16px}.phr-research .big,.phr-research .metric{font-size:20px}.phr-research section:not(.min322-head){padding:9px!important}.vi3175.min3179-valuation .vi3175-kpi:nth-child(-n+4)>b{font-size:21px}}
-''' + nav_css() + '</style>'
+''' + nav_css() + (light_research_css() if not dark else '') + '</style>'
 
 
 def nav_css():
@@ -109,3 +109,8 @@ def valuation_html(s,dark):
 
 def flow_title(dark):
     return css(dark)+'<div class="phr-research"><h2 class="min3179-flow-title">04 · Dòng tiền giao dịch</h2></div>'
+
+
+def light_research_css():
+    from min_light_design_v3174 import LIGHT_RESEARCH_CSS
+    return LIGHT_RESEARCH_CSS
