@@ -80,22 +80,36 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                     target.wait_for(state='visible')
                     box = target.bounding_box()
                     assert box and box['y'] < 800 and box['y'] + box['height'] > 0, href
-                # Keep the financial period selector active; not a substitute for navigation assertions.
-                for period,expected in [('Năm','LNST mẹ · Năm'),('TTM','LNST mẹ · TTM'),('Quý','LNST mẹ · Quý')]:
+                def dashboard_chart(grid_key, chart_key, expected):
+                    # Streamlit may temporarily retain old chart elements on rerun.
+                    # Scope to the production chart key, then wait for a unique match.
+                    grid=page.locator('.st-key-min3187_'+grid_key+'_grid')
+                    expect(grid).to_have_count(1,timeout=15000)
+                    chart=grid.locator('.st-key-min3180_'+chart_key).get_by_test_id('stPlotlyChart')
+                    expect(chart).to_have_count(1,timeout=15000)
+                    expect(chart).to_contain_text(expected,timeout=15000)
+                    expect(chart).to_be_visible(timeout=15000)
+                    return grid,chart
+
+                def assert_dashboard_layout():
+                    for key,chart_key,title in (
+                        ('financial','earnings','Doanh thu & LNST mẹ · Quý'),
+                        ('broker','forecast','LNST dự phóng · theo từng CTCK'),
+                    ):
+                        grid,chart=dashboard_chart(key,chart_key,title)
+                        detail=grid.locator('.v3187-detail').first
+                        expect(detail).to_be_visible(timeout=15000)
+                        l,r=detail.bounding_box(),chart.bounding_box()
+                        assert l and r and r['x']>=l['x']+l['width']-2, (key,l,r)
+                    expect(page.locator('.v3187-donut')).to_have_count(1)
+
+                # Keep all three financial periods active and verify the keyed chart.
+                for period in ('Năm','TTM','Quý'):
                     page.get_by_text(period,exact=True).click()
-                    expect(page.get_by_test_id('stPlotlyChart').first).to_contain_text(expected,timeout=15000)
+                    dashboard_chart('financial','earnings','Doanh thu & LNST mẹ · '+period)
                 expect(page.locator('#phr-snapshot-top')).to_have_count(1)
                 expect(page.locator('#phr-snapshot-minbroker .vchart')).to_have_count(0)
-                for key in ('financial','broker'):
-                    grid=page.locator('.st-key-min3187_'+key+'_grid')
-                    expect(grid.locator('.v3187-detail').first).to_be_attached()
-                    chart=grid.get_by_test_id('stPlotlyChart')
-                    expect(chart).to_be_attached()
-                    l=grid.locator('.v3187-detail').first.bounding_box()
-                    r=chart.bounding_box()
-                    assert l and r and r['x']>l['x'], key
-                expect(page.locator('.v3187-donut')).to_have_count(1)
-                expect(page.get_by_test_id('stPlotlyChart').nth(1)).to_be_attached()
+                assert_dashboard_layout()
                 page.get_by_text('Dark preview',exact=True).click()
                 expect(top).to_have_css('background-color','rgb(255, 255, 255)',timeout=15000)
                 expect(top.locator('.tile').first).to_have_css('background-color','rgb(255, 255, 255)')
@@ -103,6 +117,7 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                 expect(page.get_by_test_id('stMain')).to_have_css('background-color','rgb(234, 243, 239)')
                 expect(page.locator('.min3179-flow-title')).to_have_css('color','rgb(255, 255, 255)')
                 expect(page.locator('#phr-snapshot-minkq .sectiontitle')).to_have_css('background-image','linear-gradient(105deg, rgb(21, 53, 116) 0%, rgb(8, 109, 122) 52%, rgb(0, 132, 71) 100%)')
+                assert_dashboard_layout()
                 expect(page.get_by_test_id('stException')).to_have_count(0)
                 def select_symbol(symbol):
                     combo = page.get_by_role('combobox')
