@@ -81,11 +81,29 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                     box = target.bounding_box()
                     assert box and box['y'] < 800 and box['y'] + box['height'] > 0, href
                 def dashboard_chart(grid_key, chart_key, expected):
-                    # Streamlit may temporarily retain old chart elements on rerun.
-                    # Scope to the production chart key, then wait for a unique match.
-                    grid=page.locator('.st-key-min3187_'+grid_key+'_grid')
+                    grid_selector='.st-key-min3187_'+grid_key+'_grid'
+                    key_selector='.st-key-min3180_'+chart_key
+                    grid=page.locator(grid_selector)
+                    charts=grid.locator(key_selector).get_by_test_id('stPlotlyChart')
+                    chart=charts.filter(has_text=expected)
+                    # A Streamlit rerun can start with one OLD chart, then briefly
+                    # contain old and new charts under the very same key. Do not
+                    # assert text on a potentially ambiguous locator in that window.
+                    # Wait atomically for a single rendered, current-title chart.
+                    page.wait_for_function("""({gridSelector,keySelector,expected}) => {
+                        const grids=document.querySelectorAll(gridSelector);
+                        if(grids.length!==1) return false;
+                        const charts=grids[0].querySelectorAll(keySelector+' [data-testid="stPlotlyChart"]');
+                        if(charts.length!==1) return false;
+                        const chart=charts[0];
+                        if(chart.closest('[data-stale="true"]')) return false;
+                        const normalize=s=>s.replace(/\\s+/g,' ').trim();
+                        return normalize(chart.textContent || '').includes(normalize(expected))
+                            && chart.getClientRects().length>0
+                            && getComputedStyle(chart).visibility==='visible';
+                    }""",arg={'gridSelector':grid_selector,'keySelector':key_selector,'expected':expected},timeout=30000)
                     expect(grid).to_have_count(1,timeout=15000)
-                    chart=grid.locator('.st-key-min3180_'+chart_key).get_by_test_id('stPlotlyChart')
+                    expect(charts).to_have_count(1,timeout=15000)
                     expect(chart).to_have_count(1,timeout=15000)
                     expect(chart).to_contain_text(expected,timeout=15000)
                     expect(chart).to_be_visible(timeout=15000)
