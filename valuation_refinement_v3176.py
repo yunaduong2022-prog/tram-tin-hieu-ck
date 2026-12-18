@@ -120,7 +120,7 @@ def render_html(code,years,d,archives,peer_label,peer_day,peers,dark,scope="all"
     if annual_table_start is not None:
         annual_row='<div class="vi3175-grid v3188-annual-grid"><div class="vi3175-panel">'+left[annual_table_start:]+'</div><div class="vi3175-panel">'+annual_panel+'</div></div>'
         left=left[:annual_table_start];annual_panel=""
-    right='<h4>'+('Nhóm tham chiếu' if scope=='peer' and d else 'So sánh cùng ngành')+'</h4><div class="vi3175-meta">'+esc(peer_label)+' · '+esc(peer_day or 'chưa có ngày')+'</div>'
+    right='<h4>'+('So sánh định giá · Nhóm tham chiếu' if scope=='peer' and d else 'So sánh định giá cùng ngành')+'</h4><div class="vi3175-meta">'+esc(peer_label)+' · '+esc(peer_day or 'chưa có ngày')+'</div>'
     if peers:
         ordered=sorted(peers,key=lambda r:(r['symbol']!=code,-(r.get('market_cap') or 0),r['symbol']))
         right+=table(['Mã','Vốn hóa (tỷ)','P/E','P/B','ROE','ROA'],[[r['symbol'],fmt(r.get('market_cap'),'market_cap')]+[fmt(r.get(k),k) for k in METRICS] for r in ordered],code)

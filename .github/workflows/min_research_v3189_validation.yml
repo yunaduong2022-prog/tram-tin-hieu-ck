@@ -1,0 +1,26 @@
+name: MIN Research V3.1.8.9 Sector Strength
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    name: Shared sector strength and browser validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_research*.py' -v
+      - run: python -m pip install 'streamlit>=1.51,<2' 'pandas>=2,<3' 'plotly>=5.24,<7' numpy openpyxl 'playwright>=1.50,<2'
+      - run: python -X utf8 -m unittest discover -s tests -p 'test_research_sector_strength_v3189.py' -v
+      - run: python -X utf8 -m unittest discover -s tests -p 'test_min_sector*.py' -v
+      - run: python -m playwright install --with-deps chromium
+      - run: PYTHONPATH=. python tests/research_sector_strength_browser_v3189.py
+      - run: PYTHONPATH=. python tests/phr_premium_browser_smoke.py
+      - run: PYTHONPATH=. python tests/navigation_news_browser_v3184.py

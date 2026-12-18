@@ -4730,7 +4730,21 @@ def page_stock():
             _phr_top=st.empty()
             with _phr_top.container():
                 _render_phr_summary(st,code)
-        else: nav(st,[("chart","Tổng quan"),("technical","Kỹ thuật"),("overview","Doanh nghiệp"),("finance","Tài chính"),("valuation","Định giá"),("flow","Dòng tiền"),("events","Tin & sự kiện")])
+        else: nav(st,[("chart","Tổng quan"),("technical","Kỹ thuật"),("overview","Doanh nghiệp"),("finance","Tài chính"),("valuation","Định giá"),("sector-strength","Sức mạnh ngành"),("flow","Dòng tiền"),("events","Tin & sự kiện")])
+
+    def _render_sector_strength3189():
+        from stock_navigation_v311 import anchor
+        if data_mode != MODE_EOD:
+            anchor(st,'sector-strength')
+            st.caption('Sức mạnh ngành: cần dữ liệu EOD cùng phiên; không trộn với giá realtime.')
+            return
+        try:
+            from stock_sector_strength_v3189 import render as _sector_strength
+            from live_peer_fa import make_lookup
+            _caps,_funds=_wb_meta_maps(WY_KEY)
+            _sector_strength(st,code,WL.GROUPS,raw,mkt,mkt_src,res_df,frames['D'],latest_date,_caps,make_lookup(frames['D'],_funds,latest_date,st=st),TH.is_dark(),open_symbol=_cap_open)
+        except (OSError,ValueError,TypeError,KeyError,ImportError,AttributeError,IndexError) as exc:
+            st.caption('Chưa thể hiển thị sức mạnh ngành: '+type(exc).__name__+'. Không ảnh hưởng phân tích cổ phiếu hiện tại.')
 
     def _company_profile_below_chart():
         if _is_index:
@@ -4745,9 +4759,9 @@ def page_stock():
                 _dnse(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
         try:
             if _phr_unified(code):
-                _render_phr_unified(st, code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, show_summary=False, interactive=True, dark=TH.is_dark(), events=_upcoming_events_below_chart)
+                _render_phr_unified(st, code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, show_summary=False, interactive=True, dark=TH.is_dark(), events=_upcoming_events_below_chart, sector_strength=_render_sector_strength3189)
             else:
-                _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date, events=_upcoming_events_below_chart, foundation=True, navigation=True)
+                _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date, events=_upcoming_events_below_chart, foundation=True, navigation=True, sector_strength=_render_sector_strength3189)
         except (OSError, ValueError, TypeError, KeyError, ImportError) as _err:
             st.warning("Chưa thể hiển thị đầy đủ hồ sơ doanh nghiệp. Biểu đồ và phân tích kỹ thuật vẫn được giữ nguyên.")
         if not _events_done:

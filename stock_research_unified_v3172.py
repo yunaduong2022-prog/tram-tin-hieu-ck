@@ -10,7 +10,7 @@ from stock_research_professional_v3171 import (summary_html, earnings_chart, pro
 
 ROOT = Path(__file__).resolve().parent / 'research_phr_snapshot'
 SNAPSHOT_DAY = '2026-12-16'
-NAV = [('chart','Tổng quan'),('technical','Kỹ thuật'),('overview','Kinh doanh'),('finance','Tài chính'),('valuation','Định giá'),('flow','Dòng tiền'),('broker','CTCK'),('events','Tin & sự kiện'),('thesis','Rủi ro')]
+NAV = [('chart','Tổng quan'),('technical','Kỹ thuật'),('overview','Kinh doanh'),('finance','Tài chính'),('valuation','Định giá'),('sector-strength','Sức mạnh ngành'),('flow','Dòng tiền'),('broker','CTCK'),('events','Tin & sự kiện'),('thesis','Rủi ro')]
 IDS = dict(business='minbusiness', earnings='minkq', quality='minprofit', cash='mincash', value='minvalue', broker='minbroker', risk='minrisk')
 METRICS = ('P/E','P/B','ROE','Vốn hóa')
 SNAPSHOT_METRICS = ('6,11x','1,38x','24,15%','6.732 tỷ')
@@ -61,7 +61,7 @@ def render_summary(st,code,header="",dark=True):
     st.caption('Luận điểm: lợi nhuận quý III tăng nhờ thu nhập khác, trong khi biên gộp giảm; cần kiểm chứng lịch thu tiền chuyển đổi đất.')
     return True
 
-def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show_summary=True,interactive=False,dark=True,events=None):
+def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show_summary=True,interactive=False,dark=True,events=None,sector_strength=None):
     if not enabled(code):return False
     import research_data_v301 as R
     from stock_navigation_v311 import anchor
@@ -171,6 +171,7 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
                 with st.expander('Lịch sử định giá · nguồn lưu trữ'):
                     rows_table(hist)
         except (OSError,ValueError,TypeError,KeyError):st.caption('Chưa đọc được dữ liệu so sánh lưu trữ.')
+    if sector_strength is not None:sector_strength()
     anchor(st,'flow')
     st.html(flow_title(dark))
     if flow:flow()
