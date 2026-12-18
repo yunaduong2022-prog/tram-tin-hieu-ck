@@ -119,7 +119,12 @@ def render_html(code,years,d,archives,peer_label,peer_day,peers,dark,scope="all"
     if d and peers and peer_day==d.get('asof'):
         right+='<div class="vi3175-meta">WiData · '+esc(d['financial_period'])+' · Phạm vi toàn ngành: '+str(len(full))+' mã theo phân ngành tại ngày truy xuất; GVR đa ngành; RBC thiếu chỉ số.</div>'
     note=assessment(code,years,stats,cur,{k:group_stats(full,k) for k in METRICS},"all",bool(d))
-    return style+'<div class="vi3175"><h3 id="min3177-valuation-panel" style="scroll-margin-top:120px">03 · Định giá &amp; hiệu quả sinh lời · '+esc(code)+' · V3.1.7.7</h3>'+top+note+'<div class="vi3175-grid"><div class="vi3175-panel">'+left+'</div><div class="vi3175-panel">'+right+'</div></div><div class="vi3175-meta">'+(esc(d['source'])+' · truy xuất '+esc(d['retrieved'])+' · snapshot, không tự cập nhật. ' if d else '')+'Không thay đổi FA/TA hoặc dữ liệu giá trực tiếp. Nền định giá V3.1.7.6.</div></div>'
+    html=style+'<div class="vi3175"><h3 id="min3177-valuation-panel" style="scroll-margin-top:120px">03 · Định giá &amp; hiệu quả sinh lời · '+esc(code)+' · V3.1.7.7</h3>'+top+note+'<div class="vi3175-grid"><div class="vi3175-panel">'+left+'</div><div class="vi3175-panel">'+right+'</div></div><div class="vi3175-meta">'+(esc(d['source'])+' · truy xuất '+esc(d['retrieved'])+' · snapshot, không tự cập nhật. ' if d else '')+'Không thay đổi FA/TA hoặc dữ liệu giá trực tiếp. Nền định giá V3.1.7.6.</div></div>'
+
+    if code=='PHR':
+        from emerald_research_v3179 import valuation_html
+        html=valuation_html(html,dark)
+    return html
 
 def render(st,code,groups,root=R.ROOT,day=None,dark=True,interactive=True):
     code=R.symbol(code);asof=stamp(day) or date.today();d=load_snapshot(root,asof)

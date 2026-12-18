@@ -50,7 +50,8 @@ def render_summary(st,code,header="",dark=True):
     from compact_research_v3177 import CSS as compact_css, summary_html as compact_summary
     from valuation_intelligence_v3175 import load_snapshot, R, date
     summary=compact_summary(summary,load_snapshot(R.ROOT,date.today()))
-    st.html(premium_summary(summary,header,dark)+compact_css)
+    from emerald_research_v3179 import css as emerald_css, summary_html as emerald_summary
+    st.html(emerald_summary(premium_summary(summary,header,dark))+compact_css+emerald_css(dark))
     st.caption('Luận điểm: lợi nhuận quý III tăng nhờ thu nhập khác, trong khi biên gộp giảm; cần kiểm chứng lịch thu tiền chuyển đổi đất.')
     return True
 
@@ -67,7 +68,8 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
     valuation_check=implied_valuation(parts['earnings'])
     from stock_research_professional_v3171 import CSS
     from compact_research_v3177 import CSS as compact_css, business_html
-    def show(*keys):st.html(style+CSS+css(dark)+compact_css+'<div class="phr-research">'+''.join(parts[k] for k in keys)+'</div>')
+    from emerald_research_v3179 import css as emerald_css, plan_html, flow_title
+    def show(*keys):st.html(style+CSS+css(dark)+compact_css+emerald_css(dark)+'<div class="phr-research">'+''.join(parts[k] for k in keys)+'</div>')
     def rows_table(rows):
         if rows:st.dataframe([{k:('—' if v is None or v=='' else v) for k,v in x.items()} for x in rows],hide_index=True,use_container_width=True)
     if show_summary:render_summary(st,code,dark=dark)
@@ -100,13 +102,13 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
     mode=st.radio('Kỳ biểu đồ tài chính',('Quý','Năm','TTM'),horizontal=True,key='phr3171_fin_period') if interactive else 'Quý'
     if interactive:
         data=financial_rows(parts['earnings'],mode)
-        parts['earnings']=earnings_without_chart(parts['earnings'])
+        parts['earnings']=plan_html(earnings_without_chart(parts['earnings']))
         with (st.container(border=True) if not dark else nullcontext()):
             show('earnings')
             st.plotly_chart(figure(data,('Doanh thu','LNST mẹ'),dark,'Doanh thu & LNST mẹ · '+mode),use_container_width=True,theme=None,key='phr3172_earnings',config={'displaylogo':False})
             st.caption('Tỷ đồng · chỉ cộng các quý liên tiếp đủ dữ liệu; năm chỉ hiển thị năm đủ 4 quý. Bảng/KPI ở trên vẫn là Q3/2026.')
     else:
-        parts['earnings']=earnings_chart(parts['earnings'],mode)
+        parts['earnings']=plan_html(earnings_chart(parts['earnings'],mode))
         show('earnings')
     show('quality','cash')
     if interactive:
@@ -148,8 +150,7 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
                     rows_table(hist)
         except (OSError,ValueError,TypeError,KeyError):st.caption('Chưa đọc được dữ liệu so sánh lưu trữ.')
     anchor(st,'flow')
-    if dark:st.subheader('04 · Dòng tiền giao dịch')
-    else:st.html('<div class="phr-research"><section><h3 class="sectiontitle"><span class="num">04</span> · Dòng tiền giao dịch</h3></section></div>')
+    st.html(flow_title(dark))
     if flow:flow()
     else:st.caption('Chưa có dữ liệu giao dịch.')
     anchor(st,'broker')
