@@ -1,6 +1,6 @@
 import unittest,ast
 from pathlib import Path
-from stock_sector_strength_v3189 import select_rows,scope_for,render_html,fmt,PERIODS
+from stock_sector_strength_v3189 import select_rows,scope_for,render_html,fmt,PERIODS,price_value
 ROOT=Path(__file__).resolve().parents[1]
 class Strength(unittest.TestCase):
     def sample(self,p):
@@ -22,6 +22,36 @@ class Strength(unittest.TestCase):
             h=render_html(rows,cur,n,8,'PHR','Cao su',20,'2026-12-18',dark,'VN-Index',openable=['DRI'])
             self.assertEqual(h.count('class="vme"'),1);self.assertIn('min3155_code=DRI',h);self.assertIn('6/6',h);self.assertIn('6/8',h);self.assertIn('Vol/MA20',h);self.assertIn('RS60',h);self.assertIn('đpt',h)
             self.assertIn('#e6eef6' if dark else '#182c42',h)
+    def test_price_and_rank_display_v3190(self):
+        from html.parser import HTMLParser
+        class Table(HTMLParser):
+            def __init__(self):super().__init__();self.heads=[];self.prices=[];self.tag=None
+            def handle_starttag(self,tag,attrs):
+                if tag=='th':self.tag='th'
+                elif tag=='span' and dict(attrs).get('class')=='vprice':self.tag='price'
+            def handle_endtag(self,tag):
+                if tag in ('th','span'):self.tag=None
+            def handle_data(self,data):
+                if self.tag=='th':self.heads.append(data)
+                elif self.tag=='price':self.prices.append(data)
+        for p in PERIODS:
+            records=[{'Mã':'DRI',f'RS {p}':2,'Giá':28.15,'% phiên':1.62},
+                     {'Mã':'GVR',f'RS {p}':8,'Giá':39.2,'% phiên':-1},
+                     {'Mã':'PHR',f'RS {p}':0,'Giá':25,'% phiên':0},
+                     {'Mã':'ABC',f'RS {p}':None,'Giá':None}]
+            rows,cur,n=select_rows(records,'ABC',p,5)
+            self.assertEqual([r['rank'] for r in rows],[1,2,3,None])
+            for dark in (False,True):
+                h=render_html(rows,cur,n,4,'ABC','Cao su',p,'2026-12-18',dark,'VN-Index')
+                t=Table();t.feed(h)
+                self.assertEqual(t.heads[:5],['Hạng','Mã CP','Giá','% phiên','Vốn hóa (tỷ)'])
+                self.assertEqual(t.prices,['28,15','39,20','25,00','—'])
+                self.assertIn('nghìn đồng/CP',h)
+                for color,value in zip(('#6bd5b1','#ff8493','#e6eef6') if dark else ('#00794c','#bf2036','#182c42'),t.prices):
+                    self.assertIn(f'class="vprice" style="color:{color}">{value}',h)
+        for x in (None,0,-1,float('nan'),float('inf'),'—'):
+            self.assertIsNone(price_value(x))
+        self.assertEqual(price_value(28.15),28.15)
     def test_runtime_wiring(self):
         if not (ROOT/'app.py').exists():self.skipTest('standalone helper fixture')
         src=(ROOT/'app.py').read_text(encoding='utf-8-sig');page=next(x for x in ast.parse(src).body if isinstance(x,ast.FunctionDef) and x.name=='page_stock')
@@ -42,5 +72,5 @@ class Strength(unittest.TestCase):
         for p in PERIODS:
             table=C.stock_table(stock,groups['Cao su'],{'PHR':1000,'DRI':2000},sc,0,p)
             rows,cur,n=select_rows(table.to_dict('records'),'PHR',p,5)
-            self.assertEqual([r['Mã'] for r in rows],table['Mã'].tolist());self.assertEqual(n,2);self.assertNotIn('HPG',[r['Mã'] for r in rows])
+            self.assertEqual([r['Mã'] for r in rows],table['Mã'].tolist());self.assertEqual(n,2);self.assertNotIn('HPG',[r['Mã'] for r in rows]);self.assertEqual([r['Giá'] for r in rows],[stock.loc[r['Mã'],'Giá'] for r in rows])
 if __name__=='__main__':unittest.main()
