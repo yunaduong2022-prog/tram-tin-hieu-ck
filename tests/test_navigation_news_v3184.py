@@ -29,8 +29,8 @@ class NavigationNews(unittest.TestCase):
     def test_hooks(self):
         s=(ROOT/'app.py').read_text(encoding='utf-8-sig');t=ast.parse(s);page=next(n for n in t.body if isinstance(n,ast.FunctionDef) and n.name=='page_stock');hook=next(n for n in page.body if isinstance(n,ast.FunctionDef) and n.name=='_upcoming_events_below_chart');body=ast.get_source_segment(s,hook)
         self.assertLess(body.index('anchor(st,"events")'),body.index('_render_stock_news(st, code, _chart_name(code))'))
-        self.assertIn('_render_events(code, hide_empty=False)',body)
-        self.assertEqual(sum(isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='_upcoming_events_below_chart' for n in ast.walk(page)),2)
+        self.assertIn('_render_events(code, hide_empty=False)',body);self.assertIn('nonlocal _events_done',body)
+        self.assertEqual(sum(isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='_upcoming_events_below_chart' for n in ast.walk(page)),1)
     def test_nav_component(self):
         tree=ast.parse((ROOT/'theme.py').read_text(encoding='utf-8-sig'));js=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='_MIN283_JS' for t in n.targets))
         for token in ('data-min3184-active','aria-current','hashchange','clearInterval(timer)','min3177-valuation-panel','sample();','navScroll'):self.assertIn(token,js)

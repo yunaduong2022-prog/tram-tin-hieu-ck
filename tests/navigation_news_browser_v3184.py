@@ -10,8 +10,8 @@ class St:
     def __init__(self):self.parts=[]
     def html(self,s):self.parts.append(s)
 st=St();nav(st,NAV);nav_html=''.join(st.parts)
-# Events currently precede the company sections in the actual one-page renderer.
-order=['chart','technical','events','overview','finance','valuation','flow','broker','thesis']
+# Events now follow broker and precede thesis in the PHR renderer.
+order=['chart','technical','overview','finance','valuation','flow','broker','events','thesis']
 st=St()
 for k in order:
     anchor(st,k)
@@ -32,7 +32,7 @@ with sync_playwright() as p:
             for k,_ in NAV:
                 link=menu.locator(f'a[href="#min311-{k}"]');link.click();expect(active).to_have_count(1);expect(active).to_have_attribute('href',f'#min311-{k}')
                 page.wait_for_function('(k)=>{let b=document.getElementById("min311-"+k).getBoundingClientRect();return b.top>=0 && b.top<innerHeight}',arg=k)
-            # Explicit click locks correct menu even when events immediately precede business.
+            # Explicit click locks correct menu after section reordering.
             menu.locator('a[href="#min311-overview"]').click();expect(active).to_have_attribute('href','#min311-overview')
             # Manual scroll (wheel or scrollbar) follows visible anchor, not the old URL.
             page.wait_for_function('location.hash === "#min311-overview"')

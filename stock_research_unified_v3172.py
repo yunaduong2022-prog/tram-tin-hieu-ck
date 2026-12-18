@@ -3,6 +3,8 @@ from pathlib import Path
 from contextlib import nullcontext
 import re
 from html import escape
+from research_glossary_v3181 import show_glossary
+from research_refinement_v3185 import broker_gap_html
 from stock_research_premium_v3172 import css,premium_summary,financial_rows,figure,earnings_without_chart,compact_cash,FORECAST_ROWS
 from stock_research_professional_v3171 import (summary_html, earnings_chart, project_tracker, broker_chart, cash_history, peer_rows, HOSE, VSDC)
 
@@ -29,7 +31,7 @@ def load_parts(root=ROOT):
     parts={k:re.findall(r'<section id="phr-snapshot-'+v+r'"[^>]*>.*?</section>',raw,re.S) for k,v in IDS.items()}
     if any(len(v)!=1 for v in parts.values()):raise ValueError('Unexpected PHR snapshot section layout')
     parts={k:v[0] for k,v in parts.items()}
-    numbers={'business':'01','earnings':'02a','quality':'02b','cash':'02c','value':'03','broker':'05','risk':'06'}
+    numbers={'business':'01','earnings':'02a','quality':'02b','cash':'02c','value':'03','broker':'05','risk':'07'}
     for k in parts:parts[k]=re.sub(r'(<span class="num">)\d+(</span>)',lambda m:m[1]+numbers[k]+m[2],parts[k],count=1)
     source=re.search(r'<div class="source">.*?</div>',raw,re.S)
     if not source:raise ValueError('Snapshot provenance missing')
@@ -55,10 +57,11 @@ def render_summary(st,code,header="",dark=True):
     header=header_metrics(header,snapshot)
     from emerald_research_v3179 import css as emerald_css, summary_html as emerald_summary
     st.html(emerald_summary(premium_summary(summary,header,dark))+compact_css+emerald_css(dark)+final_css)
+    show_glossary(st,'summary')
     st.caption('Luận điểm: lợi nhuận quý III tăng nhờ thu nhập khác, trong khi biên gộp giảm; cần kiểm chứng lịch thu tiền chuyển đổi đất.')
     return True
 
-def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show_summary=True,interactive=False,dark=True):
+def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show_summary=True,interactive=False,dark=True,events=None):
     if not enabled(code):return False
     import research_data_v301 as R
     from stock_navigation_v311 import anchor
@@ -81,6 +84,7 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
     if not interactive:parts['broker']=broker_chart(parts['broker'])
     parts['cash']=compact_cash(parts['cash'])
     anchor(st,'overview');show('business')
+    show_glossary(st,'business')
     # Preserve approved company profile and manual source, without the old valuation block.
     manual={};notes={}
     try:
@@ -115,7 +119,9 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
     else:
         parts['earnings']=plan_html(earnings_chart(parts['earnings'],mode))
         show('earnings')
+    show_glossary(st,'financial')
     show('quality','cash')
+    show_glossary(st,'cash')
     if interactive:
         with st.expander('Biên gộp · các quý đã đối chiếu trong snapshot',expanded=False):
             with st.container(key="min3180_margin"):
@@ -159,13 +165,16 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
     st.html(flow_title(dark))
     if flow:flow()
     else:st.caption('Chưa có dữ liệu giao dịch.')
+    show_glossary(st,'flow')
     anchor(st,'broker')
+    parts['broker']=broker_gap_html(parts['broker'],price,day)
     with (st.container(border=True) if not dark else nullcontext()):
         show('broker')
         if interactive:
             with st.container(key="min3180_forecast"):
                 st.plotly_chart(figure(FORECAST_ROWS,('FPTS','TCBS','BSC'),dark,'LNST dự phóng · theo từng CTCK'),use_container_width=True,theme=None,key='phr3172_forecast',config={'displaylogo':False})
             st.caption('WiData 16/12/2026 · chưa đối chiếu phạm vi LNST từng báo cáo gốc; BSC 2028 chưa có dữ liệu, không phải 0.')
+    show_glossary(st,'broker')
     try:
         from research_broker_v305 import snapshot
         from stock_financial_history_v3063 import manual_targets
@@ -180,7 +189,9 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
     if not dark:
         for label,cls in (('Luận điểm tích cực','min3174-positive'),('Rủi ro cần giám sát','min3174-risk'),('Kịch bản cơ bản thuận lợi','min3174-positive'),('Kịch bản cơ bản bất lợi','min3174-risk')):
             parts['risk']=parts['risk'].replace(label, f'<span class="{cls}">{label}</span>',1)
+    if events is not None:events()
     anchor(st,'thesis');show('risk')
+    show_glossary(st,'risk')
     if manual.get('thesis') or manual.get('risks'):
         with st.expander('Nhận định MIN Trading · nội dung gốc'):
             from stock_research_dashboard_v3064 import render_thesis

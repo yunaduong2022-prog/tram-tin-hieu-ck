@@ -4743,15 +4743,15 @@ def page_stock():
             if st.checkbox("Hiển thị dòng tiền DNSE (nếu đã cấu hình)", key="min302_onepage_dnse_flow"):
                 from dnse_online_private import render as _dnse
                 _dnse(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
-        if not _events_done:
-            _upcoming_events_below_chart()
         try:
             if _phr_unified(code):
-                _render_phr_unified(st, code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, show_summary=False, interactive=True, dark=TH.is_dark())
+                _render_phr_unified(st, code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, show_summary=False, interactive=True, dark=TH.is_dark(), events=_upcoming_events_below_chart)
             else:
-                _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date, events=lambda: None, foundation=True, navigation=True)
+                _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date, events=_upcoming_events_below_chart, foundation=True, navigation=True)
         except (OSError, ValueError, TypeError, KeyError, ImportError) as _err:
             st.warning("Chưa thể hiển thị đầy đủ hồ sơ doanh nghiệp. Biểu đồ và phân tích kỹ thuật vẫn được giữ nguyên.")
+        if not _events_done:
+            _upcoming_events_below_chart()
 
     tf = c2.selectbox("Khung thời gian", ["1H", "D", "W", "M"], index=1, format_func=TF_LABEL.get, key="min302_tf")
     # MIN_VIP_SCORE_BRIDGE_CHART_LIVE_20261124
@@ -4759,10 +4759,14 @@ def page_stock():
     from vip_score_bridge import render_vip_scores as _render_vip_scores_chart
 
     def _upcoming_events_below_chart():
-        if not _is_index:
+        nonlocal _events_done
+        if not _is_index and not _events_done:
+            _events_done=True
             from stock_events_v3055 import render as _render_events
+            from research_refinement_v3185 import news_heading
+            from news_sources_v3185 import render as _render_stock_news
             anchor(st,"events")
-            from stock_news_v3184 import render as _render_stock_news
+            st.html(news_heading(TH.is_dark()))
             _render_stock_news(st, code, _chart_name(code))
             _render_events(code, hide_empty=False)
 
@@ -5107,6 +5111,8 @@ def page_stock():
                     else: render_context(st, _price_ctx)
                 else:st.caption("Vị trí giá: chưa đủ dữ liệu Ngày cập nhật.")
             if _min3178_compact: st.caption(_min3178_price_note)
+    from research_glossary_v3181 import show_glossary
+    show_glossary(st,"score")
     anchor(st,"technical")
     alert_banner(a, tf)
     with st.container():
@@ -5136,14 +5142,13 @@ def page_stock():
             CH.inject()                # đường gióng dọc/ngang + nhãn Thứ, Ngày Tháng Năm và nhãn giá khi rê chuột
             DT.inject(code, tf)        # thanh công cụ vẽ kiểu TradingView (đường, mũi tên, hình, đo giá/ngày, chữ...), lưu theo mã + khung
 
+    show_glossary(st,"technical")
     # MIN_RESEARCH_V3021: reuse existing computed frames; presentation only.
     _bt_stats = E.backtest_stats(a["trades"], a["n"], include_short)
     _last = a["g"].iloc[-1] if not a["g"].empty else {}
     _daily_last = A["D"]["g"].iloc[-1] if not A["D"]["g"].empty else {}
     st.markdown(SC.CSS, unsafe_allow_html=True)
     _ma_states = [(h + " · MA", MAV.trend_state(_daily_last, h), "neutral") for h in ("Ngắn hạn", "Trung hạn", "Dài hạn")]
-    _upcoming_events_below_chart()
-    _events_done=True
     from stock_reading_v313 import neutral_conclusion, model_html
     _display_conc=neutral_conclusion(_conc,A)
     with st.expander("Chi tiết đa khung & vùng giá", expanded=False):
@@ -5176,6 +5181,7 @@ def page_stock():
                         st.markdown(model_html(forecast_card(a, tf, compact=True)), unsafe_allow_html=True)
         elif _detail == "Backtest":
             st.markdown(backtest_card(a, tf, code, include_short, compact=True, stats=_bt_stats), unsafe_allow_html=True)
+            show_glossary(st,"backtest")
         elif _detail == "RSI":
             st.markdown(rsi_card(a, tf, code, compact=True), unsafe_allow_html=True)
         elif _detail == "Wyckoff & vùng giá":
