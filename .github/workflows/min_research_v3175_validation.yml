@@ -1,0 +1,20 @@
+name: MIN Research V3.1.7.5 Valuation Intelligence
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    name: Valuation Intelligence and protected chart engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_valuation_v3175.py' -v
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_research_v3021.py' -v

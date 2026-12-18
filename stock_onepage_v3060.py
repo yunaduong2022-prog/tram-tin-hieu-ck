@@ -248,6 +248,9 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     else:st.session_state.pop('min_client_png_research',None)
     if not navigation:st.divider()
     heading('valuation','Định giá & so sánh cùng ngành')
+    from valuation_intelligence_v3175 import render as render_valuation3175
+    import theme as valuation_theme3175
+    render_valuation3175(st,code,groups,root,day,valuation_theme3175.is_dark())
     from stock_research_quality_v3068 import displayed_multiple,fmt_ratio
     values=[(k,fmt_ratio(displayed_multiple(meta[k]))) for k in ('P/E','P/B') if R.clean(meta.get(k))]
     if values:

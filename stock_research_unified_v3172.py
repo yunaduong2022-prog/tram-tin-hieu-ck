@@ -118,6 +118,8 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
                 for r in reviewed:st.markdown(f"[{r['period']} · {r['source']}]({r['url']})")
     except (OSError,ValueError,TypeError,KeyError):st.caption('Chưa đọc được BCTC gốc lưu trữ.')
     anchor(st,'valuation');show('value')
+    from valuation_intelligence_v3175 import render as render_valuation3175
+    render_valuation3175(st,code,groups,root,day,dark,interactive)
     st.warning('P/E, P/B, ROE vẫn cần đối chiếu với FA. Vốn hóa PHR tại 16/12 đã xác minh theo số CP niêm yết mới; không ghi đè EPS hoặc điểm FA.')
     with st.expander('Đối chiếu nguồn định giá & vốn hóa',expanded=False):
         rows_table(audit_rows(meta))
@@ -127,18 +129,19 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
         shares=R.row_for(root,'shares_outstanding.csv',code)
         if shares:st.caption('Bản ghi CP lưu hành Stock Master (nguồn gốc): '+ ' · '.join(str(k)+'='+str(v) for k,v in shares.items() if R.clean(v)))
         st.caption('Ngày EOD ứng dụng: '+str(day or '—')+' · snapshot: '+SNAPSHOT_DAY)
-    try:
-        _,stamp,peers=R.peers(code,groups,root)
-        st.markdown('**So sánh cao su tự nhiên · nguồn lưu trữ**')
-        st.caption('Mốc '+(stamp or 'chưa rõ')+' · chỉ so cùng nguồn, không trộn với WiData; GVR là tập đoàn đa ngành. Không gồm sản xuất săm lốp.')
-        rows_table(peer_rows(peers,PEERS))
-        if not any(x.get('Mã')=='PHR' for x in peers):st.caption('PHR: thiếu bản ghi cùng ngày/nguồn; không ghép số WiData vào bảng.')
-        if not any(x['Mã'] in PEERS for x in peers):st.caption('Chưa có dữ liệu cùng mốc cho nhóm so sánh.')
-        hist=R.history(code,root)
-        if hist:
-            with st.expander('Lịch sử định giá · nguồn lưu trữ'):
-                rows_table(hist)
-    except (OSError,ValueError,TypeError,KeyError):st.caption('Chưa đọc được dữ liệu so sánh lưu trữ.')
+    with st.expander('Nguồn lưu trữ cũ · so sánh & lịch sử định giá',expanded=False):
+        try:
+            _,stamp,peers=R.peers(code,groups,root)
+            st.markdown('**So sánh cao su tự nhiên · nguồn lưu trữ**')
+            st.caption('Mốc '+(stamp or 'chưa rõ')+' · chỉ so cùng nguồn, không trộn với WiData; GVR là tập đoàn đa ngành. Không gồm sản xuất săm lốp.')
+            rows_table(peer_rows(peers,PEERS))
+            if not any(x.get('Mã')=='PHR' for x in peers):st.caption('PHR: thiếu bản ghi cùng ngày/nguồn; không ghép số WiData vào bảng.')
+            if not any(x['Mã'] in PEERS for x in peers):st.caption('Chưa có dữ liệu cùng mốc cho nhóm so sánh.')
+            hist=R.history(code,root)
+            if hist:
+                with st.expander('Lịch sử định giá · nguồn lưu trữ'):
+                    rows_table(hist)
+        except (OSError,ValueError,TypeError,KeyError):st.caption('Chưa đọc được dữ liệu so sánh lưu trữ.')
     anchor(st,'flow')
     if dark:st.subheader('04 · Dòng tiền giao dịch')
     else:st.html('<div class="phr-research"><section><h3 class="sectiontitle"><span class="num">04</span> · Dòng tiền giao dịch</h3></section></div>')
