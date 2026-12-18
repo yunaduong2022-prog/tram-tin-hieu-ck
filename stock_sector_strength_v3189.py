@@ -15,6 +15,11 @@ def fmt(value, decimals=2, signed=False):
     if x is None: return '—'
     return format(x, f'{"+" if signed else ""},.{decimals}f').translate(str.maketrans(',.','.,'))
 
+def price_value(value):
+    """Shared sector EOD close, already in thousands VND; no rescaling."""
+    x=num(value)
+    return x if x is not None and x>0 else None
+
 def scope_for(code, groups):
     return [g for g, members in groups.items() if code in members]
 
@@ -36,18 +41,22 @@ def render_html(rows, current, count, total, code, sector, period, day, dark, be
     e=lambda x:escape(str(x),quote=True)
     colors=('#19232f','#253242','#e6eef6','#a8b8c6','#354759','#6bd5b1','#ff8493','#eac17b','#91b6ff') if dark else ('#ffffff','#f0f5f4','#182c42','#526678','#dce6e3','#00794c','#bf2036','#805900','#2759a1')
     panel,soft,fg,muted,line,green,red,amber,blue=colors
-    css=f'''<style>.v3189{{color:{fg};font:inherit;--p:{panel};--s:{soft};--m:{muted};--l:{line};--g:{green};--r:{red};--a:{amber};--b:{blue}}}.v3189 .vtitle{{background:{'linear-gradient(90deg,#214b47,#19232f)' if dark else 'linear-gradient(90deg,#163b70,#00814b)'};color:#fff;padding:12px 14px;border-radius:7px;font-weight:700}}.v3189 .vkpis{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}}.v3189 .vk,.v3189 .vp{{background:var(--p);border:1px solid var(--l);border-radius:8px;padding:12px;min-width:0}}.v3189 .vk strong{{font-size:21px;display:block}}.v3189 small{{color:var(--m);font-size:12px}}.v3189 .vgrid{{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:12px;align-items:start}}.v3189 .vscroll{{overflow-x:auto}}.v3189 table{{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap;color:{fg}}}.v3189 th,.v3189 td{{text-align:right;padding:7px 6px;border-bottom:1px solid var(--l)}}.v3189 th{{background:var(--s);color:var(--m)}}.v3189 th:nth-child(-n+2),.v3189 td:nth-child(-n+2){{text-align:left}}.v3189 .vme{{background:var(--s);font-weight:700;outline:1px solid var(--b);outline-offset:-1px}}.v3189 .vbar{{display:grid;grid-template-columns:42px minmax(0,1fr) 68px;gap:6px;align-items:center;margin:9px 0;font-size:12px}}.v3189 .vtrack{{height:13px;background:var(--s);position:relative;border-radius:3px;overflow:hidden}}.v3189 .vtrack:after{{content:'';position:absolute;left:50%;top:0;height:100%;border-left:1px solid var(--m)}}.v3189 .vfill{{position:absolute;top:2px;height:9px;border-radius:2px}}.v3189 .vnote{{color:var(--m);font-size:12px;margin:8px 0 0}}@media(max-width:900px){{.v3189 .vgrid{{grid-template-columns:minmax(0,1fr)}}}}@media(max-width:450px){{.v3189 .vkpis{{grid-template-columns:1fr}}}}</style>'''
+    css=f'''<style>.v3189{{color:{fg};font:inherit;--p:{panel};--s:{soft};--m:{muted};--l:{line};--g:{green};--r:{red};--a:{amber};--b:{blue}}}.v3189 .vtitle{{background:{'linear-gradient(90deg,#214b47,#19232f)' if dark else 'linear-gradient(90deg,#163b70,#00814b)'};color:#fff;padding:12px 14px;border-radius:7px;font-weight:700}}.v3189 .vkpis{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}}.v3189 .vk,.v3189 .vp{{background:var(--p);border:1px solid var(--l);border-radius:8px;padding:12px;min-width:0}}.v3189 .vk strong{{font-size:21px;display:block}}.v3189 small{{color:var(--m);font-size:12px}}.v3189 .vgrid{{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);gap:12px;align-items:start}}.v3189 .vscroll{{overflow-x:auto}}.v3189 table{{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap;color:{fg}}}.v3189 th,.v3189 td{{text-align:right;padding:7px 6px;border-bottom:1px solid var(--l)}}.v3189 th{{background:var(--s);color:var(--m)}}.v3189 th:nth-child(-n+2),.v3189 td:nth-child(-n+2){{text-align:left}}.v3189 .vme{{background:var(--s);font-weight:700;outline:1px solid var(--b);outline-offset:-1px}}.v3189 .vbar{{display:grid;grid-template-columns:42px minmax(0,1fr) 68px;gap:6px;align-items:center;margin:9px 0;font-size:12px}}.v3189 .vtrack{{height:13px;background:var(--s);position:relative;border-radius:3px;overflow:hidden}}.v3189 .vtrack:after{{content:'';position:absolute;left:50%;top:0;height:100%;border-left:1px solid var(--m)}}.v3189 .vfill{{position:absolute;top:2px;height:9px;border-radius:2px}}.v3189 .vnote{{color:var(--m);font-size:12px;margin:8px 0 0}}@media(max-width:900px){{.v3189 .vgrid{{grid-template-columns:minmax(0,1fr)}}}}@media(max-width:450px){{.v3189 .vkpis{{grid-template-columns:1fr}}}}</style>'''
     cur=current or {}; rank=cur.get('rank'); rskey=f'RS {period}'
     def value(x,dec=2,signed=False,suffix=''):
         n=num(x);return '—' if n is None else fmt(n,dec,signed)+suffix
     def colored(x,dec=2,suffix=''):
         n=num(x); c=green if n is not None and n>0 else red if n is not None and n<0 else fg
         return f'<span style="color:{c}">{value(n,dec,True,suffix)}</span>'
+    def price_cell(r):
+        x=price_value(r.get('Giá')); change=num(r.get('% phiên'))
+        c=green if x is not None and change is not None and change>0 else red if x is not None and change is not None and change<0 else fg
+        return f'<span class="vprice" style="color:{c}">{value(x)}</span>'
     def tone(r):
         n=num(r.get('RS20')); return green if n is not None and n>=1.05 else red if n is not None and n<.95 else amber if n is not None else muted
     kpis=[('Hạng trong ngành',f'{rank}/{count}' if rank is not None else '—',f'{count}/{total} mã đủ RS kỳ chọn'),('RS20 · tỷ số',value(cur.get('RS20'),2),'Mốc tham chiếu 1,00'),('Điểm FA',str(cur.get('FA') or '—'),'Điểm engine hiện có')]
     kp=''.join(f'<div class="vk"><small>{e(a)}</small><strong>{e(b)}</strong><small>{e(c)}</small></div>' for a,b,c in kpis)
-    heads=['#','Mã','Vốn hóa (tỷ)','% phiên','FA','TA¹','RS20','RS60','RS kỳ (đpt)','Vol/MA20','Xu hướng','Trạng thái']
+    heads=['Hạng','Mã CP','Giá','% phiên','Vốn hóa (tỷ)','FA','TA¹','RS20','RS60','RS kỳ (đpt)','Vol/MA20','Xu hướng','Trạng thái']
     tr=[]; bars=[]
     import re
     from urllib.parse import urlencode
@@ -59,14 +68,14 @@ def render_html(rows, current, count, total, code, sector, period, day, dark, be
         if not me and c in openable and re.fullmatch(r'[A-Z0-9]{3}',c):
             ticker=f'<a style="color:{blue};font-weight:650" href="?{urlencode({"min3155_code":c})}">{ticker}</a>'
         fa=str(r.get('FA') or '—'); fa_grade=re.search(r' ([ABCD])\*?$',fa); fa_color={'A':green,'B':green,'C':amber,'D':red}.get(fa_grade.group(1),fg) if fa_grade else fg
-        vals=[e(r.get('rank') or '—'),ticker,value(r.get('Vốn hóa (tỷ)'),0),colored(r.get('% phiên'),2,'%'),f'<span style="color:{fa_color}">{e(fa)}</span>',value(r.get('Điểm kỹ thuật'),1),value(r.get('RS20')),value(r.get('RS60')),colored(n),value(r.get('Vol/MA20'),2,suffix='x'),e(r.get('Xu hướng') or '—'),f'<span style="color:{tone(r)}">{e(status)}</span>']
+        vals=[e(r.get('rank') or '—'),ticker,price_cell(r),colored(r.get('% phiên'),2,'%'),value(r.get('Vốn hóa (tỷ)'),0),f'<span style="color:{fa_color}">{e(fa)}</span>',value(r.get('Điểm kỹ thuật'),1),value(r.get('RS20')),value(r.get('RS60')),colored(n),value(r.get('Vol/MA20'),2,suffix='x'),e(r.get('Xu hướng') or '—'),f'<span style="color:{tone(r)}">{e(status)}</span>']
         tr.append('<tr'+(' class="vme"' if me else '')+'>'+''.join('<td>'+v+'</td>' for v in vals)+'</tr>')
         w=abs(n)/bound*50 if n is not None else 0; left=50-w if n is not None and n<0 else 50
         color=blue if me else green if n is not None and n>=0 else red
         bars.append(f'<div class="vbar"><b>{e(c)}</b><div class="vtrack"><div class="vfill" style="left:{left:.4f}%;width:{w:.4f}%;background:{color}"></div></div><span>{colored(n)}</span></div>')
     note=(f'{code} xếp hạng {rank}/{count} theo thứ tự bảng Sức mạnh ngành.' if rank else f'{code}: chưa đủ dữ liệu xếp hạng kỳ chọn.')
     if num(cur.get(rskey)) is not None: note+=f' RS kỳ {value(cur[rskey],2,True)} điểm phần trăm so với chuẩn so sánh.'
-    return css+f'<section class="v3189"><div class="vtitle">TOP CỔ PHIẾU MẠNH · {e(sector.upper())}</div><p class="vnote">EOD {e(day)} · {e(PERIODS[period])} ({period} phiên) · {e(benchmark)}</p><div class="vkpis">{kp}</div><div class="vgrid"><div class="vp"><b>Xếp hạng sức mạnh ngành</b><div class="vscroll"><table><thead><tr>'+''.join('<th>'+e(h)+'</th>' for h in heads)+'</tr></thead><tbody>'+''.join(tr)+'</tbody></table></div></div><div class="vp"><b>RS kỳ · điểm phần trăm</b>'+(''.join(bars) or '<p>Chưa có dữ liệu.</p>')+'<small>Vạch giữa = 0; bên trái yếu hơn chuẩn, bên phải mạnh hơn chuẩn.</small></div></div><p class="vnote">'+e(note)+'</p><p class="vnote">¹ TA là Score gốc của bộ lọc, không phải điểm TA /100. RS kỳ = chênh lệch hiệu suất (đpt); RS20/60 là tỷ số, &gt;1 là mạnh hơn VN-Index khi có chỉ số thật. FA * là tham khảo/khác EOD; — thiếu dữ liệu. Vốn hóa từ Stock Master. Không phải tín hiệu mua/bán.</p></section>'
+    return css+f'<section class="v3189"><div class="vtitle">TOP CỔ PHIẾU MẠNH · {e(sector.upper())}</div><p class="vnote">EOD {e(day)} · {e(PERIODS[period])} ({period} phiên) · {e(benchmark)}</p><div class="vkpis">{kp}</div><div class="vgrid"><div class="vp"><b>Xếp hạng sức mạnh ngành</b><div class="vscroll"><table><thead><tr>'+''.join('<th>'+e(h)+'</th>' for h in heads)+'</tr></thead><tbody>'+''.join(tr)+'</tbody></table></div></div><div class="vp"><b>RS kỳ · điểm phần trăm</b>'+(''.join(bars) or '<p>Chưa có dữ liệu.</p>')+'<small>Vạch giữa = 0; bên trái yếu hơn chuẩn, bên phải mạnh hơn chuẩn.</small></div></div><p class="vnote">'+e(note)+'</p><p class="vnote">¹ TA là Score gốc của bộ lọc, không phải điểm TA /100. RS kỳ = chênh lệch hiệu suất (đpt); RS20/60 là tỷ số, &gt;1 là mạnh hơn VN-Index khi có chỉ số thật. FA * là tham khảo/khác EOD; — thiếu dữ liệu. Giá: đóng cửa EOD (nghìn đồng/CP), cùng phiên xếp hạng. Vốn hóa từ Stock Master. Không phải tín hiệu mua/bán.</p></section>'
 
 def render(st, code, groups, raw, mkt, benchmark, screener, frames_d, day, caps, fa_lookup, dark, open_symbol=None):
     import pandas as pd
@@ -92,7 +101,7 @@ def render(st, code, groups, raw, mkt, benchmark, screener, frames_d, day, caps,
         if actual is None or pd.Timestamp(actual).normalize()!=day or stock.empty:
             st.info('Chưa đủ dữ liệu cùng phiên EOD để xếp hạng ngành.');return
         table=sector_engine.stock_table(stock,members,caps,screener,0,period)
-        required={'Mã',f'RS {period}','Điểm kỹ thuật','Vốn hóa (tỷ)'}
+        required={'Mã','Giá',f'RS {period}','Điểm kỹ thuật','Vốn hóa (tỷ)'}
         if not required.issubset(table.columns):raise ValueError('Sector table contract differs')
         shown,current,n=select_rows(table.to_dict('records'),code,period,limit)
         if current is None:
@@ -105,6 +114,7 @@ def render(st, code, groups, raw, mkt, benchmark, screener, frames_d, day, caps,
         for r in shown:
             symbol=r['Mã']; s=sc.loc[symbol] if symbol in sc.index else {}; g=d[d['Mã'].eq(symbol)].sort_values('Ngày')
             fresh=not g.empty and g['Ngày'].iat[-1]==day and not g['Ngày'].duplicated().any()
+            r['Giá']=price_value(r.get('Giá')) if fresh else None
             r['% phiên']=stock.loc[symbol,'% 1p'] if symbol in stock.index else None
             r['FA']=fa_lookup(symbol) if fa_lookup else '—'
             # Reuse grade thresholds; partial /85 must not be assigned an A–D grade.
@@ -132,7 +142,7 @@ def render(st, code, groups, raw, mkt, benchmark, screener, frames_d, day, caps,
                 if rs is not None:r['Trạng thái']='Khỏe' if rs>=1.05 else 'Theo dõi' if rs>=.95 else 'Yếu / chờ'
         # `current` is the same row object as the displayed selected row when present.
         st.html(render_html(shown,current,n,len(set(members)),code,name,period,str(day.date()),dark,benchmark,openable=sc.index))
-        st.caption('Thứ tự lấy trực tiếp từ bảng cổ phiếu của MIN Sector; không tự xếp lại theo RS20. Loại khỏi hạng các mã thiếu RS kỳ chọn. Nếu nguồn chuẩn là proxy, RS kỳ chỉ so với proxy.')
+        st.caption('Hạng theo MIN Sector: điểm kỹ thuật giảm dần, sau đó RS kỳ chọn giảm dần; không tự xếp lại theo RS20. Loại khỏi hạng các mã thiếu RS kỳ chọn. Nếu nguồn chuẩn là proxy, RS kỳ chỉ so với proxy.')
         choices=[r['Mã'] for r in shown if r['Mã']!=code and r['Mã'] in sc.index]
         if choices and open_symbol:
             x,y=st.columns([3,1]); selected=x.selectbox('Mở phân tích mã cùng ngành',choices,key='min3189_open_'+code)
