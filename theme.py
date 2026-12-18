@@ -148,6 +148,22 @@ def style_fig(fig):
         fig.update_layout(paper_bgcolor=p["card"], plot_bgcolor=p["card"])
         fig.update_xaxes(gridcolor=p["line"])
         fig.update_yaxes(gridcolor=p["line"])
+        # V3174: style the existing indicator labels, not the chart engine.
+        for annotation in getattr(getattr(fig, "layout", None), "annotations", ()) or ():
+            if (annotation.xref != "paper" or annotation.yref != "paper"
+                    or annotation.showarrow is not False or annotation.font.size != 11
+                    or (annotation.x, annotation.yanchor, annotation.xanchor) not in
+                    ((0.985, "top", "right"), (0.996, "bottom", "right"), (0.004, "top", "left"))):
+                continue
+            text = annotation.text or ""
+            if not text.startswith(("VOL:", "<b style=\"color:#CBD2DC\">VNINDEX", "VNINDEX:", "RS =", "MACD(12,26,9)", "RSI(14):", "StochRSI  %K:")):
+                continue
+            for before, after in (("#CBD2DC", "#101820"), ("#F59E0B", "#805700"),
+                                  ("#3B82F6", "#2859AD"), ("#8B5CF6", "#6335B0")):
+                text = text.replace(before, after)
+            annotation.text = text
+            if annotation.bgcolor == "rgba(14,27,23,0.78)":
+                annotation.bgcolor = "#FFFFFF"
     return fig
 
 

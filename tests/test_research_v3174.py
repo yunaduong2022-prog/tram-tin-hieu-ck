@@ -45,3 +45,24 @@ class UnifiedLight(unittest.TestCase):
     def test_source_syntax(self):
         for n in ('app.py','theme.py','foreign_session_card.py','stock_research_premium_v3172.py','stock_research_unified_v3172.py','min_light_design_v3174.py'):
             ast.parse((ROOT/n).read_text(encoding='utf-8-sig'))
+
+    def test_indicator_annotation_presentation_only(self):
+        from types import SimpleNamespace as NS
+        class Fig:
+            def __init__(self):
+                self.data=[1,None,0]
+                self.layout=NS(annotations=[
+                    NS(xref="paper",yref="paper",showarrow=False,font=NS(size=11),x=0.985,yanchor="top",xanchor="right",text='VOL: <b style="color:#CBD2DC">429.4K</b> MA20: <span style="color:#F59E0B">396.4K</span>',bgcolor="rgba(14,27,23,0.78)"),
+                    NS(xref="paper",yref="paper",showarrow=False,font=NS(size=11),x=0.004,yanchor="top",xanchor="left",text='RSI(14): <b style="color:#8B5CF6">36.96</b>',bgcolor=None),
+                    NS(xref="paper",yref="y",showarrow=False,font=NS(size=11),x=1,yanchor="middle",xanchor="left",text='27.60',bgcolor="#F23645")])
+            def update_layout(self,**kw):pass
+            def update_xaxes(self,**kw):pass
+            def update_yaxes(self,**kw):pass
+        for dark in (True,False):
+            t,_=load_theme(dark);f=Fig();before=[(a.text,a.bgcolor) for a in f.layout.annotations]
+            t.style_fig(f);after=[(a.text,a.bgcolor) for a in f.layout.annotations]
+            self.assertEqual(f.data,[1,None,0]);self.assertEqual(after[2],before[2])
+            if dark:self.assertEqual(after,before)
+            else:
+                self.assertEqual(after[0],(before[0][0].replace("#CBD2DC","#101820").replace("#F59E0B","#805700"),"#FFFFFF"))
+                self.assertEqual(after[1],(before[1][0].replace("#8B5CF6","#6335B0"),None))
