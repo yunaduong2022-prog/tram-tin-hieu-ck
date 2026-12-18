@@ -11,7 +11,11 @@ class St:
     def html(self,s):self.parts.append(s)
 st=St();nav(st,NAV);nav_html=''.join(st.parts)
 # Events now follow broker and precede thesis in the PHR renderer.
-order=['chart','technical','overview','finance','valuation','flow','broker','events','thesis']
+order=['chart','technical','overview','finance','valuation','sector-strength','flow','broker','events','thesis']
+# Every production menu entry must have one visible fixture anchor. A new section
+# must be represented in physical render order, not silently skipped by the test.
+assert order == [key for key,_ in NAV], (order, NAV)
+assert len(order) == len(set(order)), 'Duplicate fixture anchors'
 st=St()
 for k in order:
     anchor(st,k)
@@ -42,4 +46,4 @@ with sync_playwright() as p:
             menu.locator('a[href="#min311-chart"]').click();page.get_by_text('Finance shortcut').click();expect(active).to_have_attribute('href','#min311-finance')
             page.evaluate('window.cleanupNav()');page.close()
     browser.close()
-print('PASS: 9 navigation links, manual scroll, shortcut, light/dark, desktop/mobile (fixture).')
+print(f'PASS: {len(NAV)} navigation links, manual scroll, shortcut, light/dark, desktop/mobile (fixture).')
