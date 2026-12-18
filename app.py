@@ -4762,7 +4762,9 @@ def page_stock():
         if not _is_index:
             from stock_events_v3055 import render as _render_events
             anchor(st,"events")
-            _render_events(code, hide_empty=True)
+            from stock_news_v3184 import render as _render_stock_news
+            _render_stock_news(st, code, _chart_name(code))
+            _render_events(code, hide_empty=False)
 
     def _stock_score_panel_below_chart(side=False):
         return _render_vip_scores_chart(code, frames["D"], res_df, _wb_meta_maps(WY_KEY)[1], latest_date,

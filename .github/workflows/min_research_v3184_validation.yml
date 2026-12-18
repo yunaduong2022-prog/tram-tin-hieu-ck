@@ -1,0 +1,22 @@
+name: MIN Research V3.1.8.4 Navigation and News
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_navigation_news_v3184.py' -v
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_research*.py' -v
+      - run: python -m pip install 'playwright>=1.50,<2'
+      - run: python -m playwright install --with-deps chromium
+      - run: PYTHONPATH=. python tests/navigation_news_browser_v3184.py
