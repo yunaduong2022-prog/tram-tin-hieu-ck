@@ -1,0 +1,23 @@
+name: MIN Research V3.1.8.3 Light Brand Header
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_light_brand_v3183.py' -v
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_light_colors_v3182.py' -v
+      - run: python -S -X utf8 -m unittest discover -s tests -p 'test_research_v3174.py' -v
+      - run: python -m pip install 'playwright>=1.50,<2'
+      - run: python -m playwright install --with-deps chromium
+      - run: PYTHONPATH=. python tests/light_brand_browser_v3183.py
