@@ -77,14 +77,17 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
     from emerald_research_v3179 import css as emerald_css, plan_html, flow_title
     from research_design_v3180 import CSS as final_css, land_labels
     from research_layout_v3187 import CSS as layout_css, business_layout, split_section, detail_html, broker_layout
-    def show_html(body):st.html(style+CSS+css(dark)+compact_css+emerald_css(dark)+final_css+layout_css+'<div class="phr-research">'+body+'</div>')
+    from research_final_v3188 import CSS as final_refine_css, quality_html, cash_html, risk_html, chart_labels, broker_detail
+    def show_html(body):st.html(style+CSS+css(dark)+compact_css+emerald_css(dark)+final_css+layout_css+final_refine_css+'<div class="phr-research">'+body+'</div>')
     def show(*keys):show_html(''.join(parts[k] for k in keys))
     def rows_table(rows):
         if rows:st.dataframe([{k:('—' if v is None or v=='' else v) for k,v in x.items()} for x in rows],hide_index=True,use_container_width=True)
     if show_summary:render_summary(st,code,dark=dark)
     parts['business']=business_layout(land_labels(business_html(project_tracker(parts['business']))))
     if not interactive:parts['broker']=broker_chart(parts['broker'])
-    parts['cash']=compact_cash(parts['cash'])
+    parts['cash']=cash_html(compact_cash(parts['cash']))
+    parts['quality']=quality_html(parts['quality'])
+    parts['risk']=risk_html(parts['risk'])
     anchor(st,'overview');show('business')
     show_glossary(st,'business')
     # Preserve approved company profile and manual source, without the old valuation block.
@@ -121,7 +124,7 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
                 with left:show_html(detail_html(body))
                 with right:
                     with st.container(key="min3180_earnings"):
-                        st.plotly_chart(figure(data,('Doanh thu','LNST mẹ'),dark,'Doanh thu & LNST mẹ · '+mode),use_container_width=True,theme=None,key='phr3172_earnings',config={'displaylogo':False})
+                        st.plotly_chart(chart_labels(figure(data,('Doanh thu','LNST mẹ'),dark,'Doanh thu & LNST mẹ · '+mode)),use_container_width=True,theme=None,key='phr3172_earnings',config={'displaylogo':False})
                     st.caption('Tỷ đồng · chỉ cộng các quý liên tiếp đủ dữ liệu; năm chỉ hiển thị năm đủ 4 quý. Bảng/KPI ở trên vẫn là Q3/2026.')
     else:
         parts['earnings']=plan_html(earnings_chart(parts['earnings'],mode))
@@ -181,12 +184,11 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
             show_html(head)
             with st.container(key="min3187_broker_grid"):
                 left,right=st.columns([55,45],gap="small")
-                with left:show_html(detail_html(body))
+                with left:show_html(detail_html(broker_detail(body,band)))
                 with right:
                     with st.container(key="min3180_forecast"):
-                        st.plotly_chart(figure(FORECAST_ROWS,('FPTS','TCBS','BSC'),dark,'LNST dự phóng · theo từng CTCK'),use_container_width=True,theme=None,key='phr3172_forecast',config={'displaylogo':False})
+                        st.plotly_chart(chart_labels(figure(FORECAST_ROWS,('FPTS','TCBS','BSC'),dark,'LNST dự phóng · theo từng CTCK')),use_container_width=True,theme=None,key='phr3172_forecast',config={'displaylogo':False})
                     st.caption('WiData 16/12/2026 · chưa đối chiếu phạm vi LNST từng báo cáo gốc; BSC 2028 chưa có dữ liệu, không phải 0.')
-                    if band:show_html(detail_html(band))
         else:show('broker')
     show_glossary(st,'broker')
     try:

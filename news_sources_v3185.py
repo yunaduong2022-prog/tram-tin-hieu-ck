@@ -74,11 +74,13 @@ def local_sources(code,now):
     return rows,states
 
 
-def render_article(row):
+def render_article(row, *, phr=False):
+    from research_final_v3188 import news_tone
+    tone=news_tone(row['category']) if phr else '#16846e'
     label=escape(row['category'])+(' · lưu trữ' if row['snapshot'] else ' · nguồn trực tiếp')
     desc=escape(re.sub(r'<[^>]*>',' ',unescape(row['desc'])).strip())
     title=escape(row['title']);link=escape(row['link'],quote=True);source=escape(row['source'])
-    return (f'<article class="min3186-news-card" style="border:1px solid var(--line,#8994a044);border-left:3px solid #16846e;border-radius:8px;padding:10px 12px;margin:2px 0;background:var(--min3186-news-card,transparent)">'
+    return (f'<article class="min3186-news-card" style="border:1px solid var(--line,#8994a044);border-left:3px solid {tone};border-radius:8px;padding:10px 12px;margin:2px 0;background:var(--min3186-news-card,transparent)">'
             f'<div style="font-size:11px;color:var(--muted);margin-bottom:4px">{label} · {row["date"]:%d/%m/%Y %H:%M} · {source}</div>'
             f'<a href="{link}" target="_blank" rel="noopener noreferrer" style="color:var(--txt);font-weight:700;text-decoration:none">{title}</a>'
             +(f'<div style="font-size:13px;line-height:1.45;margin-top:4px">{desc}</div>' if desc else '')+'</article>')
@@ -104,7 +106,10 @@ def render(st,code,name):
     with st.container(border=True,key='min3185_news_'+code):
         st.markdown('**Tin tức doanh nghiệp · '+code+'**')
         st.html('<style>.min3186-news-card{--min3186-news-card:#1D2432}html body .stApp .min3186-news-card a:hover{text-decoration:underline!important}</style>')
-        c1,c2=st.columns([5,1])
+        if code=='PHR':
+            c1,type_ui,c2=st.columns([3,3,1])
+        else:
+            c1,c2=st.columns([5,1]);type_ui=st
         with c1:days=st.radio('Khoảng thời gian',(7,30,90),index=1,horizontal=True,format_func=lambda n:f'{n} ngày',key='min3185_news_period_'+code,label_visibility='collapsed')
         with c2:
             if st.button('Làm mới',key='min3185_news_refresh_'+code):rss_cached.clear();symbol_cached.clear()
@@ -129,13 +134,13 @@ def render(st,code,name):
         if not rows:st.info('Chưa tìm thấy tin có ngày đăng và liên kết hợp lệ trong các nguồn đã tải; không kết luận doanh nghiệp không có tin.')
         else:
             labels=['Tin chính','Tất cả']+sorted({x['category'] for x in rows})
-            selected=st.selectbox('Loại tin',labels,key='min3185_news_type_'+code)
+            selected=type_ui.selectbox('Loại tin',labels,index=0,key=('min3188_news_type_' if code=='PHR' else 'min3185_news_type_')+code)
             shown=filter_articles(rows,selected)
             st.caption(f'Hiển thị {len(shown)} / {len(rows)} tin. Tin chính không gồm tin gián tiếp hoặc chưa phân loại.')
             if not shown:st.info('Chưa có tin chính được phân loại; chọn Tất cả để xem các tin ứng viên.')
             if shown and code=='PHR':
                 from research_layout_v3187 import news_grid
-                st.html(news_grid(render_article(row) for row in shown[:40]))
+                st.html(news_grid(render_article(row,phr=True) for row in shown[:40]))
             else:
                 for row in shown[:40]:st.html(render_article(row))
             if len(shown)>40:st.caption('Hiển thị 40 tin mới nhất.')

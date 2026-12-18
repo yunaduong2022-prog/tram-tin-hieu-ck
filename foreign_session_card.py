@@ -176,7 +176,7 @@ def multi_horizon(m10, m20):
     return result(title,body,tone)
 
 
-def assessment_html(assessment, dark=True):
+def assessment_html(assessment, dark=True, *, compact=False):
     fg,muted,border=('#E6EDF5','#94A3B8','#303B4D') if dark else ('#101820','#65717D','#DCE4E1')
     green,red,amber=('#21bd87','#f05e70','#e4bf75') if dark else ('#00804B','#D71920','#805700')
     colors={'buy':green,'sell':red,'mixed':amber,'neutral':muted}
@@ -188,7 +188,7 @@ def assessment_html(assessment, dark=True):
         spans.append(f'<span style="white-space:nowrap">{label}: <b style="color:{c}">{txt}</b></span>')
     return (f'<div style="font-size:12px;line-height:1.5;border-top:1px solid {border};margin-top:6px;padding-top:5px;color:{fg}">'
             '<div style="font-weight:800;font-size:12px">ĐÁNH GIÁ DÒNG TIỀN KHỐI NGOẠI</div>'
-            f'<div style="display:flex;flex-wrap:wrap;gap:2px 12px;color:{muted}">'+''.join(spans)+'</div>'
+            +('' if compact else f'<div style="display:flex;flex-wrap:wrap;gap:2px 12px;color:{muted}">'+''.join(spans)+'</div>')+
             f'<b style="color:{colors[assessment["tone"]]}">{html.escape(assessment["title"])}</b>'
             f'<div>{html.escape(assessment["body"])}</div></div>')
 
@@ -236,7 +236,7 @@ def card_html(model, dark=True, *, assessment=None, historical=False):
             +row('Phiên gần nhất có dữ liệu' if historical else 'Phiên hiện tại',model['today'],date(model['day']))
             +row(f'LŨY KẾ {period} PHIÊN LIỀN KỀ',model['totals'],detail)+'</table></div>'+coverage
             + (f'<div style="font-size:11px;color:{muted};margin-top:4px">'+html.escape(' '.join(warnings))+'</div>' if warnings else '')
-            +note+(assessment_html(assessment,dark) if assessment is not None else '')+'</div>')
+            +note+(assessment_html(assessment,dark,compact=str(model.get('code','')).upper()=='PHR') if assessment is not None else '')+'</div>')
 
 
 def latest_available(flows, code, asof, daily, *, calendar_path=CALENDAR_FILE):
@@ -263,6 +263,7 @@ def render(code,daily,asof,*,key,dark=True):
     """Uses existing R2 mirror, no network/provider requests and no writes."""
     import streamlit as st
     import plotly.graph_objects as go
+    import math
     from foreign_stock_tab import read_verified
     try:
         # Cache by local file version; don't pin stale R2 data across syncs.
@@ -273,25 +274,31 @@ def render(code,daily,asof,*,key,dark=True):
             stat=GROSS_FILE.stat(); flows=_read(str(GROSS_FILE),stat.st_mtime_ns,stat.st_size)
         else: flows=pd.DataFrame()
         with st.container(border=True):
+            phr_ui=str(code).upper()=='PHR'
+            table_slot=st.container() if phr_ui else None
             period=st.radio('Lũy kế khối ngoại', (10,20), index=0, horizontal=True,
                             format_func=lambda n:f'{n} phiên', key=f'foreign_period_v3_{key}',
                             label_visibility='collapsed')
             sessions=calendar_sessions(daily,asof,period=20)
             m10,m20,stale=choose_snapshot(flows,code,asof,daily,sessions=sessions)
             m=m10 if period==10 else m20
-            if stale:
-                st.caption(f"Cập nhật đến {m['day']:%d/%m/%Y}; phiên {pd.Timestamp(asof):%d/%m/%Y} chưa có dữ liệu. Đánh giá chỉ áp dụng đến ngày dữ liệu gần nhất.")
-            assessment=multi_horizon(m10,m20)
-            if str(code).upper()=='PHR':
-                from research_layout_v3187 import flow_kpis
-                st.html(flow_kpis(assessment,dark))
-            st.markdown(card_html(m,dark=dark,assessment=assessment,historical=stale),unsafe_allow_html=True)
-            if m['coverage']:
+            from contextlib import nullcontext
+            with (table_slot if phr_ui else nullcontext()):
+                if stale:
+                    st.caption(f"Cập nhật đến {m['day']:%d/%m/%Y}; phiên {pd.Timestamp(asof):%d/%m/%Y} chưa có dữ liệu. Đánh giá chỉ áp dụng đến ngày dữ liệu gần nhất.")
+                assessment=multi_horizon(m10,m20)
+                if str(code).upper()=='PHR':
+                    from research_layout_v3187 import flow_kpis
+                    st.html(flow_kpis(assessment,dark))
+                st.markdown(card_html(m,dark=dark,assessment=assessment,historical=stale),unsafe_allow_html=True)
+            if m['coverage'] or (phr_ui and m['dates']):
                 dates=[d.strftime('%d/%m') for d in m['dates']]
                 net=[r['net_val']/1e9 if r is not None else None for r in m['rows']]
                 fig=go.Figure(go.Bar(x=dates,y=net,marker_color=[_tone(v) for v in net],hovertemplate='%{x}<br>Ròng: %{y:,.2f} tỷ<extra></extra>'))
                 from stock_company_research_v312 import cumulative_net
                 cum=cumulative_net(net)
+                if phr_ui and (m['coverage']!=period or len(net)!=period or any(v is None or not math.isfinite(float(v)) for v in net)):
+                    cum=[]
                 if cum:
                     fig.add_scatter(x=dates,y=cum,name='Ròng tích lũy',mode='lines+markers',line=dict(color='#d7b675',width=1.5),yaxis='y2',hovertemplate='%{x}<br>Tích lũy: %{y:,.2f} tỷ<extra></extra>')
                     fig.update_layout(yaxis2=dict(overlaying='y',side='right',showgrid=False,tickfont=dict(size=9),title='Tích lũy'))
@@ -304,7 +311,10 @@ def render(code,daily,asof,*,key,dark=True):
                     fig.data[0].marker.color=['#00804B' if v is not None and v>0 else '#D71920' if v is not None and v<0 else '#65717D' for v in net]
                     if cum:fig.data[1].line.color='#AC7900'
                 if str(code).upper()=='PHR':
+                    from research_final_v3188 import missing_markers
+                    missing=missing_markers(fig,dates,net,dark)
                     fig.update_layout(bargap=.48,barcornerradius=2,height=220)
+                    if missing:st.caption('Dấu × màu vàng: phiên thiếu hoặc chưa xác minh; không phải giá trị 0.')
                 st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key=f'foreign_session_{key}_{code}')
                 if cum:st.caption('Đường vàng: giá trị ròng tích lũy trong đúng kỳ đang xem (trục phải).')
     except Exception:
