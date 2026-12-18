@@ -147,13 +147,5 @@ def render_html(code,years,d,archives,peer_label,peer_day,peers,dark):
     return style+'<div class="vi3175"><h3>Valuation Intelligence · '+esc(code)+' · '+VERSION+'</h3><div class="vi3175-note">'+esc(note)+'</div><div class="vi3175-grid"><div class="vi3175-panel">'+left+'</div><div class="vi3175-panel">'+right+'</div></div><div class="vi3175-meta">'+(esc(d['source'])+' · truy xuất '+esc(d['retrieved'])+' · snapshot, không tự cập nhật. ' if d else '')+'Không thay đổi FA/TA hoặc dữ liệu giá trực tiếp.</div></div>'
 
 def render(st,code,groups,root=R.ROOT,day=None,dark=True,interactive=True):
-    code=R.symbol(code);asof=stamp(day) or date.today();d=load_snapshot(root,asof)
-    years=st.radio('Khung định giá lịch sử',(1,3,5),index=1,format_func=lambda n:f'{n} năm',horizontal=True,key='valuation3175_years_'+code) if interactive else 3
-    peers=d.get('peers',[])
-    if not any(r['symbol']==code for r in peers):
-        d={};label,peer_day,peers=archive_peers(code,groups,root,asof)
-        label+=' · lưu trữ MIN Trading (rổ tham khảo)'
-    else:label=d['sector'];peer_day=d['asof']
-    archives=[] if d.get('stats',{}).get(code,{}).get(str(years)) else archive_history(code,root,asof,years)
-    st.html(render_html(code,years,d,archives,label,peer_day,peers,dark))
-    if d and peer_day!=str(asof):st.caption('Lưu ý: định giá WiData là snapshot '+peer_day+', khác ngày giá EOD '+str(asof)+'. Không dùng giá ngày mới để tính chênh lệch với snapshot cũ.')
+    from valuation_refinement_v3176 import render as refined_render
+    return refined_render(st,code,groups,root,day,dark,interactive)
