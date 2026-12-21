@@ -1,0 +1,57 @@
+{
+  "symbol": "ANT",
+  "events": [
+    {
+      "symbol": "ANT",
+      "id": "VSDC-4a6a4b5d8e5468f323-record",
+      "kind": "record_date",
+      "start": "2027-01-25",
+      "end": "2027-01-25",
+      "record_date": "2027-01-25",
+      "title": "Thực hiện quyền mua chứng khoán",
+      "detail": "Ngày ĐKCC 25/01/2027 · 2.000 : 1.133 (01 cổ phiếu được hưởng 01 quyền, 2.000 quyền được mua 1.133 cổ phiếu mới).",
+      "status": "confirmed",
+      "published": "2026-12-21",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/204230",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    },
+    {
+      "symbol": "ANT",
+      "id": "VSDC-4a6a4b5d8e5468f323-subscribe",
+      "kind": "rights",
+      "start": "2027-02-02",
+      "end": "2027-02-25",
+      "record_date": "2027-01-25",
+      "title": "Đăng ký và nộp tiền mua cổ phiếu",
+      "detail": "Ngày ĐKCC 25/01/2027 · 2.000 : 1.133 (01 cổ phiếu được hưởng 01 quyền, 2.000 quyền được mua 1.133 cổ phiếu mới).",
+      "status": "confirmed",
+      "published": "2026-12-21",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/204230",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    },
+    {
+      "symbol": "ANT",
+      "id": "VSDC-4a6a4b5d8e5468f323-transfer",
+      "kind": "rights",
+      "start": "2027-02-02",
+      "end": "2027-02-22",
+      "record_date": "2027-01-25",
+      "title": "Chuyển nhượng quyền mua",
+      "detail": "Ngày ĐKCC 25/01/2027 · 2.000 : 1.133 (01 cổ phiếu được hưởng 01 quyền, 2.000 quyền được mua 1.133 cổ phiếu mới).",
+      "status": "confirmed",
+      "published": "2026-12-21",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/204230",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    }
+  ],
+  "holds": []
+}

@@ -1,0 +1,23 @@
+{
+  "symbol": "BCM",
+  "events": [
+    {
+      "symbol": "BCM",
+      "id": "VSDC-6804ab4d629da65d03-record",
+      "kind": "record_date",
+      "start": "2026-12-31",
+      "end": "2026-12-31",
+      "record_date": "2026-12-31",
+      "title": "Trả cổ tức năm 2025 bằng cổ phiếu",
+      "detail": "Ngày ĐKCC 31/12/2026 · 100:14 (Người sở hữu 100 cổ phiếu được nhận 14 cổ phiếu mới)",
+      "status": "confirmed",
+      "published": "2026-12-21",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/204226",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    }
+  ],
+  "holds": []
+}

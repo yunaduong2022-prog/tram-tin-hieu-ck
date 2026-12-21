@@ -1,0 +1,40 @@
+{
+  "symbol": "PPH",
+  "events": [
+    {
+      "symbol": "PPH",
+      "id": "VSDC-4a03bbe7953145d964-record",
+      "kind": "record_date",
+      "start": "2027-01-04",
+      "end": "2027-01-04",
+      "record_date": "2027-01-04",
+      "title": "Chi tạm ứng cổ tức (đợt 1) năm 2026 bằng tiền",
+      "detail": "Ngày ĐKCC 04/01/2027 · 15%/cổ phiếu (1 cổ phiếu được nhận 1.500 đồng).",
+      "status": "confirmed",
+      "published": "2026-12-21",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/204233",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    },
+    {
+      "symbol": "PPH",
+      "id": "VSDC-4a03bbe7953145d964-payment",
+      "kind": "dividend",
+      "start": "2027-01-11",
+      "end": "2027-01-11",
+      "record_date": "2027-01-04",
+      "title": "Chi tạm ứng cổ tức (đợt 1) năm 2026 bằng tiền",
+      "detail": "Ngày ĐKCC 04/01/2027 · 15%/cổ phiếu (1 cổ phiếu được nhận 1.500 đồng).",
+      "status": "confirmed",
+      "published": "2026-12-21",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/204233",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    }
+  ],
+  "holds": []
+}
