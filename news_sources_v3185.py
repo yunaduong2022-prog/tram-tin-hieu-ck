@@ -75,6 +75,7 @@ def local_sources(code,now):
 
 
 def render_article(row, *, phr=False):
+    from research_intelligence_v3199 import news_impact
     from research_final_v3188 import news_tone
     tone=news_tone(row['category']) if phr else '#16846e'
     label=escape(row['category'])+(' · lưu trữ' if row['snapshot'] else ' · nguồn trực tiếp')
@@ -83,7 +84,7 @@ def render_article(row, *, phr=False):
     return (f'<article class="min3186-news-card" style="border:1px solid var(--line,#8994a044);border-left:3px solid {tone};--v3198-news-tone:{tone};border-radius:8px;padding:10px 12px;margin:2px 0;background:var(--min3186-news-card,transparent)">'
             f'<div style="font-size:11px;color:var(--muted);margin-bottom:4px">{label} · {row["date"]:%d/%m/%Y %H:%M} · {source}</div>'
             f'<a href="{link}" target="_blank" rel="noopener noreferrer" style="color:var(--txt);font-weight:700;text-decoration:none">{title}</a>'
-            +(f'<div style="font-size:13px;line-height:1.45;margin-top:4px">{desc}</div>' if desc else '')+'</article>')
+            +(f'<div style="font-size:13px;line-height:1.45;margin-top:4px">{desc}</div>' if desc else '')+(news_impact(row) if phr else '')+'</article>')
 
 
 def filter_articles(rows,selected):
@@ -107,7 +108,8 @@ def render(st,code,name):
         st.markdown('**Tin tức doanh nghiệp · '+code+'**')
         if code=='PHR':
             from research_ui_v3198 import NEWS_CSS
-            st.html(NEWS_CSS)
+            from research_intelligence_v3199 import NEWS_CSS as INTEL_CSS
+            st.html(NEWS_CSS+INTEL_CSS)
         st.html('<style>.min3186-news-card{--min3186-news-card:#1D2432}html body .stApp .min3186-news-card a:hover{text-decoration:underline!important}</style>')
         if code=='PHR':
             c1,type_ui,c2=st.columns([3,3,1])
@@ -147,6 +149,10 @@ def render(st,code,name):
                     dt=datetime.strptime(d,'%d/%m/%Y').date()
                     if now.date()-timedelta(days=days-1)<=dt<=now.date():st.markdown('**'+d+' · HOSE** — '+t)
 
+        if code=='PHR':
+            from research_intelligence_v3199 import event_watch
+            with st.expander('Sự kiện cần theo dõi · chưa có lịch xác nhận',expanded=False):
+                st.caption(event_watch())
         if not rows:st.info('Chưa tìm thấy tin có ngày đăng và liên kết hợp lệ trong các nguồn đã tải; không kết luận doanh nghiệp không có tin.')
         else:
             labels=['Tin chính','Tất cả']+sorted({x['category'] for x in rows})

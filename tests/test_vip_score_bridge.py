@@ -20,6 +20,20 @@ sys.path.insert(0, str(ROOT))
 from vip_score_bridge import compute_vip_scores, _panel_html, _finite, _daily_for, render_vip_scores
 
 
+
+
+def load_real_vip():
+    """Import real VIP functions with only Streamlit cache decorators stubbed."""
+    st = types.ModuleType('streamlit')
+    st.cache_data = lambda *a, **kw: (lambda fn: fn)
+    spec = importlib.util.spec_from_file_location('_vip_score_test_real', ROOT/'vip_picks.py')
+    module = importlib.util.module_from_spec(spec)
+    with patch.dict(sys.modules, {'streamlit': st}):
+        spec.loader.exec_module(module)
+    return module
+
+REAL_VIP = load_real_vip()
+
 class FakeVIP:
     FRAMES = ('Trung hạn','Dài hạn')
     WEIGHTS = {'Trung hạn':(0.35,0.35,0.30), 'Dài hạn':(0.5,0.2,0.3)}
@@ -29,6 +43,20 @@ class FakeVIP:
     def fa_score_fd(cls, fd):
         cls.calls.append(('fa',fd))
         return (70, ['ROE 18.0%']) if fd else (None,[])
+
+    @classmethod
+    def fa_score_for_symbol(cls, code, fd=None, *, price_k=None, price_date=None, asof=None):
+        cls.symbol_args = (code, price_k, price_date, asof)
+        score, tags = cls.fa_score_fd(fd)
+        return score, tags, None
+
+    @classmethod
+    def total_score_for_symbol(cls, fa, ta, sys_pts, frame, bank=None):
+        if bank is not None and (fa is None or bank['risk']):
+            return None
+        return cls.total_score(fa, ta, sys_pts, frame)
+
+    component_grade_badge = staticmethod(REAL_VIP.component_grade_badge)
 
     @classmethod
     def ta_score(cls, g):
@@ -53,7 +81,7 @@ class FakeVIP:
 
 def fixture_frames():
     dates=pd.bdate_range('2026-10-09',periods=31)
-    return pd.DataFrame({'Mã':['HPG']*31,'Ngày':dates,
+    return pd.DataFrame({'Mã':['ZZZ']*31,'Ngày':dates,
                          'Giá đóng cửa':[20+i/10 for i in range(31)],
                          'Khối lượng khớp lệnh':[1000]*31,
                          'MA20':[19]*31,'MA50':[18]*31,'MA200':[17]*31,'RSI':[57]*31})
@@ -62,13 +90,17 @@ def fixture_frames():
 class TestScores(unittest.TestCase):
     def setUp(self):
         FakeVIP.calls=[]
+        p = patch.dict(sys.modules, {'vip_picks': FakeVIP})
+        p.start(); self.addCleanup(p.stop)
+        import reference_fa
+        self.assertNotIn('ZZZ', reference_fa.SYMBOLS)
         self.d=fixture_frames()
         self.last=self.d['Ngày'].iloc[-1]
-        self.screen=pd.DataFrame({'Mã':['HPG'],'Score':[8.0]})
-        self.fund={'HPG':{'P/E':10, 'ROE':18, 'P/B':1.2}}
+        self.screen=pd.DataFrame({'Mã':['ZZZ'],'Score':[8.0]})
+        self.fund={'ZZZ':{'P/E':10, 'ROE':18, 'P/B':1.2}}
 
     def score(self,frame='Trung hạn',**kwargs):
-        return compute_vip_scores('HPG',self.d,self.screen,self.fund,frame,
+        return compute_vip_scores('ZZZ',self.d,self.screen,self.fund,frame,
                                   asof=self.last,vip_module=FakeVIP,**kwargs)
 
     def test_uses_exact_vip_functions(self):
@@ -79,6 +111,9 @@ class TestScores(unittest.TestCase):
         self.assertAlmostEqual(x['total'],.35*70+.35*60+.3*80)
         self.assertEqual(x['grade'],'B')
         self.assertEqual(FakeVIP.calls[0][0],'fa')
+        self.assertEqual(FakeVIP.symbol_args[0], 'ZZZ')
+        self.assertEqual(FakeVIP.symbol_args[1], 23.0)
+        self.assertEqual(FakeVIP.symbol_args[2], self.last)
         self.assertEqual(FakeVIP.calls[1][0],'ta')
         self.assertEqual(FakeVIP.calls[1][1],30)
         self.assertIn(('total',70,60,80.0,'Trung hạn'),FakeVIP.calls)
@@ -89,14 +124,14 @@ class TestScores(unittest.TestCase):
         self.assertIn(('total',70,60,80.0,'Dài hạn'),FakeVIP.calls)
 
     def test_missing_system_redistributes_weight_same_as_vip(self):
-        self.screen=pd.DataFrame({'Mã':['HPG'],'Score':[float('nan')]})
+        self.screen=pd.DataFrame({'Mã':['ZZZ'],'Score':[float('nan')]})
         x=self.score()
         self.assertEqual(x['system'],None)
         self.assertAlmostEqual(x['total'],(.35*70+.35*60)/(.35+.35))
         self.assertIn('Thiếu Score hệ thống',x['status'])
 
     def test_no_fake_zero_for_missing(self):
-        self.screen=pd.DataFrame({'Mã':['HPG'],'Score':[float('nan')]})
+        self.screen=pd.DataFrame({'Mã':['ZZZ'],'Score':[float('nan')]})
         self.fund={}
         x=self.score()
         self.assertIsNone(x['fa'])
@@ -104,7 +139,7 @@ class TestScores(unittest.TestCase):
         self.assertAlmostEqual(x['total'],60)
 
     def test_stale_symbol_block_total_and_technical(self):
-        x=compute_vip_scores('HPG',self.d,self.screen,self.fund,asof='2026-12-31',vip_module=FakeVIP)
+        x=compute_vip_scores('ZZZ',self.d,self.screen,self.fund,asof='2026-12-31',vip_module=FakeVIP)
         self.assertIsNone(x['ta'])
         self.assertIsNone(x['total'])
         self.assertEqual(x['fa'],70)
@@ -117,16 +152,16 @@ class TestScores(unittest.TestCase):
         self.assertFalse(FakeVIP.calls)
 
     def test_missing_eod_no_made_up_ta(self):
-        x=compute_vip_scores('SSI',self.d,self.screen,{},asof=self.last,vip_module=FakeVIP)
+        x=compute_vip_scores('ZZY',self.d,self.screen,{},asof=self.last,vip_module=FakeVIP)
         self.assertIsNone(x['total'])
         self.assertIsNone(x['ta'])
 
     def test_infinite_score_not_treated_as_zero(self):
-        self.screen=pd.DataFrame({'Mã':['HPG'],'Score':[float('inf')]})
+        self.screen=pd.DataFrame({'Mã':['ZZZ'],'Score':[float('inf')]})
         self.assertIsNone(self.score()['system'])
 
     def test_zero_is_valid_score(self):
-        self.screen=pd.DataFrame({'Mã':['HPG'],'Score':[0]})
+        self.screen=pd.DataFrame({'Mã':['ZZZ'],'Score':[0]})
         self.assertEqual(self.score()['system'],0)
 
     def test_rejected_horizon(self):
@@ -153,18 +188,18 @@ class TestScores(unittest.TestCase):
         self.assertIn('Điểm kỹ thuật (TA)',h)
         self.assertIn('Tổng điểm',h)
         self.assertIn('Hạng B',h)
-        self.assertIn('70.0',h)
+        self.assertIn('70.0/100',h)
         self.assertNotIn('None',h)
         x['total']=None
         self.assertIn('—',_panel_html(x,mode='stock'))
 
     def test_date_only_normalized(self):
-        x=compute_vip_scores('HPG',self.d,self.screen,self.fund,
+        x=compute_vip_scores('ZZZ',self.d,self.screen,self.fund,
                              asof=self.last.strftime('%Y-%m-%d')+' 15:00:00',vip_module=FakeVIP)
         self.assertIsNotNone(x['total'])
 
     def test_component_count(self):
-        self.assertEqual(_daily_for('HPG',self.d)[0].shape[0],30)
+        self.assertEqual(_daily_for('ZZZ',self.d)[0].shape[0],30)
 
     def test_nonfinite(self):
         for bad in ('a',None,False,float('nan'),float('inf')):
@@ -184,8 +219,8 @@ class TestRender(unittest.TestCase):
             def __exit__(self,*args):return False
         st.expander=lambda *a,**kw:Context()
         with patch.dict(sys.modules,{'streamlit':st,'vip_picks':FakeVIP}):
-            render_vip_scores('HPG',fixture_frames(),pd.DataFrame({'Mã':['HPG'],'Score':[8.0]}),
-                              {'HPG':{'ROE':18}},fixture_frames()['Ngày'].iloc[-1],key='test',mode='live')
+            render_vip_scores('ZZZ',fixture_frames(),pd.DataFrame({'Mã':['ZZZ'],'Score':[8.0]}),
+                              {'ZZZ':{'ROE':18}},fixture_frames()['Ngày'].iloc[-1],key='test',mode='live')
         self.assertIn('Tổng điểm',''.join(captured['markup']))
         self.assertIn('50%',''.join(captured['caption']))
         self.assertIn('Điểm hệ thống',''.join(captured['writes']))
@@ -195,44 +230,33 @@ class TestRender(unittest.TestCase):
 
 
 class TestPatch(unittest.TestCase):
-    def test_guarded_integration_lf_crlf_and_idempotence(self):
-        script=ROOT/'patch_vip_scores.py'
-        with tempfile.TemporaryDirectory() as tmp:
-            for eol in ('\n','\r\n'):
-                dir_=Path(tmp)/('lf' if eol=='\n' else 'crlf')
-                dir_.mkdir()
-                text='''import vip_picks as VP
+    def test_current_symbol_api_contract(self):
+        import inspect
+        for name in ('fa_score_for_symbol','total_score_for_symbol','component_grade_badge'):
+            self.assertTrue(callable(getattr(REAL_VIP,name)))
+        self.assertIn('price_date',inspect.signature(REAL_VIP.fa_score_for_symbol).parameters)
+        self.assertIn('bank',inspect.signature(REAL_VIP.total_score_for_symbol).parameters)
 
-def page_stock():
-    tf = c2.selectbox("Khung thời gian", ["1H", "D", "W", "M"], index=1, format_func=TF_LABEL.get)
-    if True:
-        return
-
-def page_livestream():
-    with right:
-        # MA and D/W/M are displayed together, but their scores are NOT mixed.
-        pass
-'''
-                (dir_/'app.py').write_bytes(text.replace('\n',eol).encode('utf8'))
-                completed=subprocess.run([sys.executable,str(script),str(dir_)],capture_output=True,text=True)
-                self.assertEqual(completed.returncode,0,completed.stderr)
-                actual=(dir_/'app.py').read_bytes()
-                self.assertIn(b'MIN_VIP_SCORE_BRIDGE_CHART_LIVE_20261124',actual)
-                self.assertEqual(actual.count(b'MIN_VIP_SCORE_BRIDGE_CHART_LIVE_20261124'),2)
-                self.assertEqual(actual.count(eol.encode()),len(actual.split(eol.encode()))-1)
-                ast.parse(actual.decode('utf8'))
-                again=subprocess.run([sys.executable,str(script),str(dir_)],capture_output=True,text=True)
-                self.assertNotEqual(again.returncode,0)
+    def test_reference_stock_does_not_get_official_total(self):
+        d=fixture_frames().assign(**{'Mã':'HPG'})
+        with patch('market_eod_guard.stale',return_value=False):
+            r=compute_vip_scores('HPG',d,pd.DataFrame({'Mã':['HPG'],'Score':[8.0]}),
+                {'HPG':{'ROE':18}},asof=d['Ngày'].iloc[-1],vip_module=FakeVIP)
+        self.assertIsNone(r['total'])
+        self.assertIsNone(r['grade'])
+        self.assertAlmostEqual(r['port_total_ref'],.35*70+.35*60+.3*80)
 
     def test_real_repo_hook_when_present(self):
-        root=ROOT
-        if not (root/'app.py').exists():
-            self.skipTest('Full repo integration runs in fresh Git clone')
-        app=(root/'app.py').read_text('utf-8-sig')
-        ast.parse(app)
-        self.assertEqual(app.count('MIN_VIP_SCORE_BRIDGE_CHART_LIVE_20261124'),2)
-        self.assertIn('key="vip_scores_stock_chart", mode="stock"',app)
-        self.assertIn('key="vip_scores_livestream", mode="live"',app)
+        app=(ROOT/'app.py').read_text('utf-8-sig')
+        tree=ast.parse(app)
+        for key, alias in [('vip_scores_stock_chart','_render_vip_scores_chart'),
+                           ('vip_scores_livestream','_render_vip_scores_live')]:
+            matches=[n for n in ast.walk(tree) if isinstance(n,ast.Call)
+                     and isinstance(n.func,ast.Name) and n.func.id==alias
+                     and any(k.arg=='key' and isinstance(k.value,ast.Constant) and k.value.value==key for k in n.keywords)]
+            self.assertEqual(len(matches),1,key)
+            self.assertEqual(ast.unparse(matches[0].args[1]),"frames['D']")
+            self.assertTrue(any(k.arg=='mode' for k in matches[0].keywords))
 
 
 if __name__=='__main__':

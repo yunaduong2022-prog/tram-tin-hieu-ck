@@ -312,6 +312,9 @@ def render(code,daily,asof,*,key,dark=True):
                     st.html(flow_kpis(assessment,dark))
             with (table_slot if phr_ui else nullcontext()):
                 st.markdown(card_html(m,dark=dark,assessment=assessment,historical=stale,other_model=(m20 if period==10 else m10) if phr_ui else None),unsafe_allow_html=True)
+                if phr_ui:
+                    from research_intelligence_v3199 import flow_note
+                    st.caption(flow_note(assessment))
             with (chart_slot if phr_ui else nullcontext()):
                 if m['coverage'] or (phr_ui and m['dates']):
                     dates=[d.strftime('%d/%m') for d in m['dates']]

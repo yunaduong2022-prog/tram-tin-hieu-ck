@@ -79,7 +79,8 @@ def broker_detail(body,band):
     body=body.replace('>Khác</td>','>Khác – theo phân loại nguồn</td>')
     for name in ('FPTS','TCBS','BSC'):
         body=re.sub(r'(<td[^>]*>)('+name+r'(?=\s*·))',r'\1<span class="v3188-broker-'+name.lower()+r'">\2</span>',body)
-    return merge_broker_tables(body)+band
+    from research_intelligence_v3199 import broker
+    return broker(merge_broker_tables(body))+band
 
 def missing_markers(fig,dates,net,dark):
     absent=[d for d,v in zip(dates,net) if v is None or not math.isfinite(float(v))]

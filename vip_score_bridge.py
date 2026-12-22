@@ -328,6 +328,9 @@ def _panel_html(result, *, mode):
                      f'<div class="mvs-label" style="color:{muted}">{html.escape(label)}</div>'
                      f'<div style="color:{text_color}">{score_text(val, total=is_total, scale=scale, exact=(is_bds or is_ck or is_port) and not cells)}{cell_badge}</div>'
                      + bar(val*100/scale if _finite(val) is not None else None) + detail + '</div>')
+    if mode == 'stock_side' and str(result.get('code','')).upper() == 'PHR':
+        from research_intelligence_v3199 import score_note
+        live_details.append(score_note(result))
     side_class = ' mvs-side' if mode == 'stock_side' else ''
     return (style + f'<section class="mvs-vip{side_class}" style="background:{bg};border:1px solid {line};color:{text_color}">'
             '<div class="mvs-grid">' + ''.join(cells) + '</div>' + ''.join(live_details) + '</section>')

@@ -53,6 +53,8 @@ def render_summary(st,code,header="",dark=True):
     from valuation_intelligence_v3175 import load_snapshot, R, date
     snapshot=load_snapshot(R.ROOT,date.today())
     summary=compact_summary(summary,snapshot)
+    from research_intelligence_v3199 import summary as intelligence_summary
+    summary=intelligence_summary(summary)
     from research_design_v3180 import CSS as final_css, header_metrics
     header=header_metrics(header,snapshot)
     from emerald_research_v3179 import css as emerald_css, summary_html as emerald_summary
@@ -89,6 +91,12 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
     parts['cash']=compact_cash_panel(cash_html(compact_cash(parts['cash'])))
     parts['quality']=quality_html(parts['quality'])
     parts['risk']=risk_status(risk_html(parts['risk']))
+    import research_intelligence_v3199 as research3199
+    parts['business']=research3199.business(parts['business'])
+    parts['earnings']=research3199.earnings(parts['earnings'])
+    parts['quality']=research3199.quality(parts['quality'])
+    parts['cash']=research3199.cash(parts['cash'])
+    parts['risk']=research3199.risk(parts['risk'])
     anchor(st,'overview');show('business')
     show_glossary(st,'business')
     # Preserve approved company profile and manual source, without the old valuation block.

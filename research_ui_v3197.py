@@ -1,6 +1,7 @@
 """Presentation helpers for PHR. No scoring, provider, signal or backtest changes."""
 from html import escape
 import research_ui_v3198 as ui3198
+import research_intelligence_v3199 as ui3199
 import re
 
 CSS = '''<style>
@@ -43,10 +44,10 @@ FLOW_CSS='''<style>
 [class*='st-key-min3192_foreign_'] [data-testid='stMarkdownContainer'] td,[class*='st-key-min3192_foreign_'] [data-testid='stMarkdownContainer'] th{padding:3px 4px!important}
 </style>'''
 
-CSS += ui3198.CSS
+CSS += ui3198.CSS + ui3199.CSS
 SECTOR_CSS += ui3198.SECTOR_CSS
-FLOW_CSS += ui3198.FLOW_CSS
-VALUATION_CSS += ui3198.VALUATION_CSS
+FLOW_CSS += ui3198.FLOW_CSS + ui3199.FLOW_CSS
+VALUATION_CSS += ui3198.VALUATION_CSS + ui3199.VALUATION_CSS
 
 def merge_broker_tables(body):
     """Merge only matching report identities; retain every cell, notes and missing values."""
