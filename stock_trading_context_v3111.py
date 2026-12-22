@@ -42,9 +42,10 @@ def price_context(rows):
     elif c>res+max(.1*atr,.001*c):
         status='extended' if c-res>2*atr else 'breakout' if ratio is not None and ratio>=1.5 else 'above_unconfirmed'
     elif tested is not None:status='retest'
-    elif c>=res-tol or h>=res:status='near_resistance'
+    elif c<=sup+tol and (c<sup or abs(c-sup)<abs(c-res)):status='near_support'
+    elif c>=res-tol:status='near_resistance'
     elif c<=sup+tol:status='near_support'
-    return dict(status=status,close=c,resistance=res,support=sup,range_low=low,range_high=high,atr=atr,volume_ratio=ratio,retest=tested,near_resistance=(c<=res and (c>=res-tol or h>=res)))
+    return dict(status=status,close=c,resistance=res,support=sup,range_low=low,range_high=high,atr=atr,volume_ratio=ratio,retest=tested,near_resistance=(status!='near_support' and c<=res and c>=res-tol))
 
 def from_daily(g):
     if g is None or getattr(g,'empty',True) or 'Ngày' not in g:return None

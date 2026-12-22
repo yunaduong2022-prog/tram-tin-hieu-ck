@@ -49,7 +49,15 @@ class Technical3178(unittest.TestCase):
         self.assertIn('_min3178_compact = code == "PHR"',s)
         self.assertIn('st.container() if not _min3178_compact else st.container(key="min3178_technical")',s)
         self.assertLess(s.index('st.html(title_html(TH.is_dark()))'),s.index('if _min3178_compact: st.caption(_min3178_price_note)'))
-        self.assertLess(s.index('if _min3178_compact: st.caption(_min3178_price_note)'),s.index('anchor(st,"technical")\n    alert_banner(a, tf)'))
+        # The summary_slot is allocated before controls, then populated later.
+        # Assert the UI anchor precedes the indicator controls while the summary
+        # price note is still rendered before the existing alert banner.
+        anchor = 'anchor(st,"technical")'
+        self.assertEqual(s.count(anchor), 1)
+        self.assertLess(s.index('summary_slot = st.container()'), s.index(anchor))
+        self.assertLess(s.index(anchor), s.index('_preset_cols=st.columns(3)'))
+        self.assertLess(s.index('_preset_cols=st.columns(3)'), s.index('alert_banner(a, tf)'))
+        self.assertLess(s.index('if _min3178_compact: st.caption(_min3178_price_note)'), s.index('alert_banner(a, tf)'))
         self.assertIn('else: render_context(st, _price_ctx, quote=_min3191_quote)',s)
         self.assertIn('_stock_score_panel_below_chart(side=True)',s)
 

@@ -273,7 +273,17 @@ def render(code,daily,asof,*,key,dark=True):
         if GROSS_FILE.is_file():
             stat=GROSS_FILE.stat(); flows=_read(str(GROSS_FILE),stat.st_mtime_ns,stat.st_size)
         else: flows=pd.DataFrame()
-        with st.container(border=True):
+        with st.container(border=True,key='min3192_foreign_'+str(key)):
+            st.html("""<style>
+[class*='st-key-min3192_foreign_'] [data-testid='stVerticalBlock']{gap:5px!important}
+[class*='st-key-min3192_foreign_'] [data-testid='stMarkdownContainer'] p{margin-bottom:3px!important}
+[class*='st-key-min3192_foreign_'] [data-testid='stMarkdownContainer'] td,
+[class*='st-key-min3192_foreign_'] [data-testid='stMarkdownContainer'] th{padding:3px 5px!important}
+[class*='st-key-min3192_foreign_'] [data-testid='stRadio']{min-height:0!important}
+[class*='st-key-min3192_foreign_'] .min3187-flow-grid{margin:0!important;gap:6px!important}
+[class*='st-key-min3192_foreign_'] .min3187-flow-grid>div{padding:5px 9px!important;line-height:1.25!important}
+[class*='st-key-min3192_foreign_'] .min3187-flow-grid b{font-size:17px!important}
+</style>""")
             phr_ui=str(code).upper()=='PHR'
             table_slot=st.container() if phr_ui else None
             period=st.radio('Lũy kế khối ngoại', (10,20), index=0, horizontal=True,
@@ -313,7 +323,7 @@ def render(code,daily,asof,*,key,dark=True):
                 if str(code).upper()=='PHR':
                     from research_final_v3188 import missing_markers
                     missing=missing_markers(fig,dates,net,dark)
-                    fig.update_layout(bargap=.48,barcornerradius=2,height=220)
+                    fig.update_layout(bargap=.48,barcornerradius=2,height=205,margin=dict(l=5,r=5,t=25,b=20))
                     if missing:st.caption('Dấu × màu vàng: phiên thiếu hoặc chưa xác minh; không phải giá trị 0.')
                 st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key=f'foreign_session_{key}_{code}')
                 if cum:st.caption('Đường vàng: giá trị ròng tích lũy trong đúng kỳ đang xem (trục phải).')
