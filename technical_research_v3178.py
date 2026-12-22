@@ -24,7 +24,8 @@ def compact_css(dark):
 
 
 def title_html(dark):
-    return compact_css(dark) + f'<h3 class="min3178-title">{escape(TITLE)}</h3>'
+    from technical_visual_v3204 import css
+    return css(dark) + compact_css(dark) + f'<h3 class="min3178-title">{escape(TITLE)}</h3>'
 
 
 def levels_html(items, current=None):

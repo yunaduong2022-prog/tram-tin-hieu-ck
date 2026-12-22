@@ -158,4 +158,5 @@ def score_note(result):
     if fa is not None and ta is not None and scale and scale>0 and fa/scale>=.7 and ta<40:
         note+=' FA và TA đánh giá các khía cạnh khác nhau: điểm cơ bản cao không đồng nghĩa xu hướng giá đang tích cực.'
     if system is None:note+=' Chưa có điểm hệ thống hợp lệ.'
-    return '<div style="margin-top:6px;font-size:12px;line-height:1.45"><b>Điểm hệ thống: '+escape(val)+'</b><div>'+escape(note)+'</div></div>'
+    contrast = '<div class="v3204-score-contrast">FA cao · TA thấp</div>' if fa is not None and ta is not None and scale and scale>0 and fa/scale>=.7 and ta<40 else ''
+    return ('<div class="v3204-score-note">'+contrast+'<details><summary><b>Điểm hệ thống: '+escape(val)+'</b></summary><div>'+escape(note)+'</div></details></div>')

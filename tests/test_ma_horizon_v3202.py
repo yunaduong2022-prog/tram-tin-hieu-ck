@@ -67,4 +67,44 @@ class HorizonMA(unittest.TestCase):
         self.assertIn('Chưa đủ dữ liệu',collect_ma_notes(f,'PHR',27.05)['Dài hạn'])
         self.assertIn('Chưa đủ dữ liệu',collect_ma_notes(f,'XYZ',27.05)['Ngắn hạn'])
 
+class TechnicalVisual3204(unittest.TestCase):
+    def test_scoped_palettes_and_all_statuses(self):
+        from technical_visual_v3204 import css
+        from technical_research_v3178 import title_html
+        for dark in (True,False):
+            h=css(dark)
+            self.assertIn('.st-key-min3178_technical',h)
+            self.assertIn('min3191-price-grid',h)
+            self.assertIn('mvs-side',h)
+            self.assertIn(h,title_html(dark))
+            for tone in ('red','green','amber','gray'):
+                self.assertIn('data-tone="'+tone+'"',h)
+        self.assertNotEqual(css(True),css(False))
+        v={str(i):(tone,tone,'<detail>') for i,tone in enumerate(('red','green','amber','gray'))}
+        h=views_html(v)
+        for tone in ('red','green','amber','gray'):self.assertIn('data-tone="'+tone+'"',h)
+        self.assertEqual(h.count('class="min311-status"'),4)
+        self.assertIn('&lt;detail&gt;',h)
+    def test_scenarios_preserve_content(self):
+        from technical_visual_v3204 import scenarios_html
+        from stock_trading_context_v3111 import context_scenarios
+        from html import escape
+        for status in ('near_support','near_resistance','middle','breakout','above_unconfirmed','retest','extended','breakdown'):
+            c=dict(status=status,close=27.05,resistance=28.15,support=27.1,range_low=26.5,atr=1.,retest=27.2,near_resistance=False)
+            rows=context_scenarios(c);h=scenarios_html(rows)
+            for title,detail in rows:
+                self.assertIn(escape(title),h);self.assertIn(escape(detail),h)
+        self.assertNotIn('<script>',scenarios_html([('<script>','x'),('y','z')]))
+    def test_score_note_preserves_missing_and_zero(self):
+        from research_intelligence_v3199 import score_note
+        for val,expected in ((None,'—'),(0,'0/100'),(25,'25/100')):
+            h=score_note(dict(system=val,fa=78,ta=7))
+            self.assertIn('Điểm hệ thống: '+expected,h)
+            self.assertIn('FA cao · TA thấp',h)
+            self.assertIn('FA và TA',h)
+            self.assertIn('<details>',h)
+        self.assertNotIn('FA cao · TA thấp',score_note(dict(system=25,fa=None,ta=7)))
+        self.assertNotIn('FA cao · TA thấp',score_note(dict(system=25,fa=80,ta=80)))
+
+
 if __name__=='__main__':unittest.main()

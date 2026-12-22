@@ -67,7 +67,7 @@ def views_html(views, *, ma_notes=None):
     from ma_horizon_v3202 import note_html
     items=[]
     for name,(label,color,detail) in views.items():
-        items.append(f'<div class="min311-view"><div class="min311-muted">{escape(name.upper())}{note_html((ma_notes or {}).get(name))}</div><b style="color:{COLORS[color]}">{escape(label)}</b><div>{escape(detail)}</div></div>')
+        items.append(f'<div class="min311-view" data-tone="{escape(color,quote=True)}"><div class="min311-muted">{escape(name.upper())}{note_html((ma_notes or {}).get(name))}</div><b class="min311-status" style="color:{COLORS[color]}">{escape(label)}</b><div class="min311-detail">{escape(detail)}</div></div>')
     summary=' · '.join(name+': '+v[0].lower() for name,v in views.items())
     return '''<style>.min311-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px}.min311-view{border:1px solid var(--line,#374253);border-radius:7px;padding:8px;font-size:12px;line-height:1.45}.min311-view b{font-size:14px}.min311-muted{color:var(--muted,#9aa7b6);font-size:11px}.min311-view .min311-muted:has(.min3202-ma-note){color:var(--txt,inherit);font-size:12px;font-weight:700;line-height:1.45}.min311-summary{font-size:13px;margin-top:6px}</style>'''+ '<div class="min311-views">'+''.join(items)+'</div>'
 
