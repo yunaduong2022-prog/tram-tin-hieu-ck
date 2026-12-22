@@ -23,7 +23,7 @@ def example(mobile=False,n=2,theme='plotly_white',price=27.35,color='#ed3444'):
 
 class HeaderTests(unittest.TestCase):
     def test_fallback(self):
-        h=quote_html('PHR','Cao su',27.35,change='-2.84%',color='#ed3444');self.assertIn('font-size:28px',h);self.assertIn('27,35',h);self.assertIn('font-size:14px',h)
+        h=quote_html('PHR','Cao su',27.35,change='-2.84%',color='#ed3444');self.assertIn('font-size:32px',h);self.assertIn('font-size:24px',h);self.assertIn('27,35',h);self.assertIn('font-size:14px',h)
         self.assertNotIn('wrong',quote_html('PHR','Cao su',float('nan'),change='wrong'))
     @unittest.skipUnless(importlib.util.find_spec('plotly'),'requires Plotly')
     def test_size_data_and_panes(self):
@@ -32,8 +32,8 @@ class HeaderTests(unittest.TestCase):
                 heights=[];domains=[]
                 for n in (2,3,4):
                     f,old=example(mobile,n,theme);a=f.layout.annotations[0];txt=a.text
-                    self.assertIn(f'font-size:{a.font.size*2}px',txt);self.assertIn('27,35',txt);self.assertIn('color:#ed3444',txt)
-                    self.assertTrue(txt.endswith(old.split('</b><br>',1)[1]));self.assertIn('CTCP Cao su Phước Hòa',txt)
+                    self.assertIn(f'font-size:{a.font.size+(16 if mobile else 18)}px',txt);self.assertIn('27,35',txt);self.assertIn('color:#ed3444',txt)
+                    self.assertTrue(txt.endswith(old.split('</b><br>',1)[1]));self.assertIn('CTCP Cao su Phước Hòa',' '.join(str(z.text) for z in f.layout.annotations))
                     self.assertEqual(f.layout.meta['vn_code'],'PHR');self.assertEqual(overlay_safe(f,mobile=mobile),not mobile)
                     heights.append(f.layout.height);domains.append(f.layout.yaxis.domain[1]-f.layout.yaxis.domain[0])
                 self.assertEqual(len(set(heights)),1);self.assertGreater(domains[0],domains[1]);self.assertGreater(domains[1],domains[2])
