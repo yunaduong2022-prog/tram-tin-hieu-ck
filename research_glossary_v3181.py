@@ -16,4 +16,8 @@ TERMS = {
 def caption_text(group):
     return ' · '.join('**'+term+':** '+desc for term,desc in TERMS[group])
 def show_glossary(st,group):
-    st.caption('**Giải thích thuật ngữ:** '+caption_text(group))
+    if group == 'technical' and hasattr(st,'expander'):
+        with st.expander('Giải thích thuật ngữ kỹ thuật',expanded=False):
+            st.caption('**Giải thích thuật ngữ:** '+caption_text(group))
+    else:
+        st.caption('**Giải thích thuật ngữ:** '+caption_text(group))

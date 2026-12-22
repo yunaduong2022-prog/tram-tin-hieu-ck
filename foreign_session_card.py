@@ -285,48 +285,55 @@ def render(code,daily,asof,*,key,dark=True):
 [class*='st-key-min3192_foreign_'] .min3187-flow-grid b{font-size:17px!important}
 </style>""")
             phr_ui=str(code).upper()=='PHR'
-            table_slot=st.container() if phr_ui else None
-            period=st.radio('Lũy kế khối ngoại', (10,20), index=0, horizontal=True,
+            from research_ui_v3197 import FLOW_CSS
+            if phr_ui:st.html(FLOW_CSS)
+            header_slot=st.container() if phr_ui else None
+            if phr_ui:
+                table_slot,chart_slot=st.columns([5,6],gap="small")
+            else:table_slot=chart_slot=None
+            period=(chart_slot if phr_ui else st).radio('Lũy kế khối ngoại', (10,20), index=0, horizontal=True,
                             format_func=lambda n:f'{n} phiên', key=f'foreign_period_v3_{key}',
                             label_visibility='collapsed')
             sessions=calendar_sessions(daily,asof,period=20)
             m10,m20,stale=choose_snapshot(flows,code,asof,daily,sessions=sessions)
             m=m10 if period==10 else m20
             from contextlib import nullcontext
-            with (table_slot if phr_ui else nullcontext()):
+            with (header_slot if phr_ui else nullcontext()):
                 if stale:
                     st.caption(f"Cập nhật đến {m['day']:%d/%m/%Y}; phiên {pd.Timestamp(asof):%d/%m/%Y} chưa có dữ liệu. Đánh giá chỉ áp dụng đến ngày dữ liệu gần nhất.")
                 assessment=multi_horizon(m10,m20)
                 if str(code).upper()=='PHR':
                     from research_layout_v3187 import flow_kpis
                     st.html(flow_kpis(assessment,dark))
+            with (table_slot if phr_ui else nullcontext()):
                 st.markdown(card_html(m,dark=dark,assessment=assessment,historical=stale),unsafe_allow_html=True)
-            if m['coverage'] or (phr_ui and m['dates']):
-                dates=[d.strftime('%d/%m') for d in m['dates']]
-                net=[r['net_val']/1e9 if r is not None else None for r in m['rows']]
-                fig=go.Figure(go.Bar(x=dates,y=net,marker_color=[_tone(v) for v in net],hovertemplate='%{x}<br>Ròng: %{y:,.2f} tỷ<extra></extra>'))
-                from stock_company_research_v312 import cumulative_net
-                cum=cumulative_net(net)
-                if phr_ui and (m['coverage']!=period or len(net)!=period or any(v is None or not math.isfinite(float(v)) for v in net)):
-                    cum=[]
-                if cum:
-                    fig.add_scatter(x=dates,y=cum,name='Ròng tích lũy',mode='lines+markers',line=dict(color='#d7b675',width=1.5),yaxis='y2',hovertemplate='%{x}<br>Tích lũy: %{y:,.2f} tỷ<extra></extra>')
-                    fig.update_layout(yaxis2=dict(overlaying='y',side='right',showgrid=False,tickfont=dict(size=9),title='Tích lũy'))
-                fig.add_hline(y=0,line_color='#8794a4',line_width=1)
-                fig.update_layout(separators=',.',title=dict(text=f'Giá trị ròng {period} phiên · tỷ đồng',font=dict(size=12)),height=165,showlegend=False,template='plotly_dark' if dark else 'plotly_white',paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',margin=dict(l=5,r=5,t=30,b=20),xaxis=dict(type='category',categoryorder='array',categoryarray=dates,tickfont=dict(size=10),tickmode='array',tickvals=dates if period==10 else dates[::2]+[dates[-1]]),yaxis=dict(tickfont=dict(size=10)))
-                if not dark:
-                    fig.update_layout(paper_bgcolor='#FFFFFF',plot_bgcolor='#FFFFFF',font=dict(color='#101820'))
-                    fig.update_xaxes(gridcolor='#DCE4E1')
-                    fig.update_yaxes(gridcolor='#DCE4E1')
-                    fig.data[0].marker.color=['#00804B' if v is not None and v>0 else '#D71920' if v is not None and v<0 else '#65717D' for v in net]
-                    if cum:fig.data[1].line.color='#AC7900'
-                if str(code).upper()=='PHR':
-                    from research_final_v3188 import missing_markers
-                    missing=missing_markers(fig,dates,net,dark)
-                    fig.update_layout(bargap=.48,barcornerradius=2,height=205,margin=dict(l=5,r=5,t=25,b=20))
-                    if missing:st.caption('Dấu × màu vàng: phiên thiếu hoặc chưa xác minh; không phải giá trị 0.')
-                st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key=f'foreign_session_{key}_{code}')
-                if cum:st.caption('Đường vàng: giá trị ròng tích lũy trong đúng kỳ đang xem (trục phải).')
+            with (chart_slot if phr_ui else nullcontext()):
+                if m['coverage'] or (phr_ui and m['dates']):
+                    dates=[d.strftime('%d/%m') for d in m['dates']]
+                    net=[r['net_val']/1e9 if r is not None else None for r in m['rows']]
+                    fig=go.Figure(go.Bar(x=dates,y=net,marker_color=[_tone(v) for v in net],hovertemplate='%{x}<br>Ròng: %{y:,.2f} tỷ<extra></extra>'))
+                    from stock_company_research_v312 import cumulative_net
+                    cum=cumulative_net(net)
+                    if phr_ui and (m['coverage']!=period or len(net)!=period or any(v is None or not math.isfinite(float(v)) for v in net)):
+                        cum=[]
+                    if cum:
+                        fig.add_scatter(x=dates,y=cum,name='Ròng tích lũy',mode='lines+markers',line=dict(color='#d7b675',width=1.5),yaxis='y2',hovertemplate='%{x}<br>Tích lũy: %{y:,.2f} tỷ<extra></extra>')
+                        fig.update_layout(yaxis2=dict(overlaying='y',side='right',showgrid=False,tickfont=dict(size=9),title='Tích lũy'))
+                    fig.add_hline(y=0,line_color='#8794a4',line_width=1)
+                    fig.update_layout(separators=',.',title=dict(text=f'Giá trị ròng {period} phiên · tỷ đồng',font=dict(size=12)),height=165,showlegend=False,template='plotly_dark' if dark else 'plotly_white',paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',margin=dict(l=5,r=5,t=30,b=20),xaxis=dict(type='category',categoryorder='array',categoryarray=dates,tickfont=dict(size=10),tickmode='array',tickvals=dates if period==10 else dates[::2]+[dates[-1]]),yaxis=dict(tickfont=dict(size=10)))
+                    if not dark:
+                        fig.update_layout(paper_bgcolor='#FFFFFF',plot_bgcolor='#FFFFFF',font=dict(color='#101820'))
+                        fig.update_xaxes(gridcolor='#DCE4E1')
+                        fig.update_yaxes(gridcolor='#DCE4E1')
+                        fig.data[0].marker.color=['#00804B' if v is not None and v>0 else '#D71920' if v is not None and v<0 else '#65717D' for v in net]
+                        if cum:fig.data[1].line.color='#AC7900'
+                    if str(code).upper()=='PHR':
+                        from research_final_v3188 import missing_markers
+                        missing=missing_markers(fig,dates,net,dark)
+                        fig.update_layout(bargap=.56,barcornerradius=2,height=300,margin=dict(l=8,r=12,t=35,b=28))
+                        if missing:st.caption('Dấu × màu vàng: phiên thiếu hoặc chưa xác minh; không phải giá trị 0.')
+                    st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key=f'foreign_session_{key}_{code}')
+                    if cum:st.caption('Đường vàng: giá trị ròng tích lũy trong đúng kỳ đang xem (trục phải).')
     except Exception:
         # Optional display must not interrupt charts or signals.
         st.caption('Chưa đọc được dữ liệu khối ngoại đã xác minh; không hiển thị số liệu suy đoán.')
