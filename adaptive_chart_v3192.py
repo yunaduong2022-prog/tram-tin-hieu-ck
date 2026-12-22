@@ -1,5 +1,5 @@
 """Stock EOD presentation only. Preserve trace data, shared axes and draw metadata."""
-from html import escape
+from html import escape, unescape
 from math import isfinite
 
 
@@ -41,11 +41,26 @@ def adaptive_rebalance(fig, *, mobile=False, code='', price=None, change='', col
                 base=int(a.font.size or (12 if mobile else 14))
                 large=base*2
                 quote=f'<b><span style="font-size:{large}px">{label} | <span style="color:{tone}">{escape(fmt_vn(p,2))}</span></span></b>'
-                delta=f'<br><span style="color:{tone};font-size:{base}px">{escape(str(change))}</span>' if change and not mobile else ''
-                company_line=f'<br>{company}' if company else ''
-                a.text=quote+delta+company_line+'<br>'+details
-                # Reserve physical header space before allocating adaptive chart panes.
-                extra=round((large-base)*1.45 + base*1.45*(bool(delta)+bool(company_line)))+4
+                # V3196: the quote stays at the left; company occupies the unused
+                # middle of the same header row. Keep Plotly export identity intact.
+                company_plain=unescape(re.sub(r'<[^>]+>', '', company))
+                inline=(not mobile and '<br' not in company.lower()
+                        and len(company_plain)<=42 and len(str(code))<=8 and len(str(change))<=32)
+                delta_text=f'<span style="color:{tone};font-size:{base}px">{escape(str(change))}</span>' if change and not mobile else ''
+                if inline:
+                    # Nonbreaking gaps are supported by Plotly's SVG text renderer.
+                    # Shrink the gap for longer names; narrow/mobile use the old stack.
+                    gap='&nbsp;' * (26 if len(company_plain)<=28 else 12)
+                    delta=('&nbsp;'*3+delta_text) if delta_text else ''
+                    company_line=(gap+f'<span style="font-size:{base+6}px"><b>{company}</b></span>') if company else ''
+                    a.text=quote+delta+company_line+'<br>'+details
+                    extra=round((large-base)*1.45)+4
+                else:
+                    delta='<br>'+delta_text if delta_text else ''
+                    company_line=f'<br>{company}' if company else ''
+                    a.text=quote+delta+company_line+'<br>'+details
+                    extra=round((large-base)*1.45 + base*1.45*(bool(delta)+bool(company_line)))+4
+                # Reserve only the necessary header height before allocating panes.
                 fig.update_layout(margin=dict(t=int(fig.layout.margin.t or 0)+extra))
                 break
     # Fixed total height in each viewport mode, regardless of number of indicators.
