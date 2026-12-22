@@ -1,6 +1,7 @@
 """Read-only price/MA captions for the stock research horizon cards."""
 from html import escape
 from math import isfinite
+import re
 
 HORIZONS = (('Ngắn hạn', 'D'), ('Trung hạn', 'W'), ('Dài hạn', 'M'))
 
@@ -16,7 +17,7 @@ def positive(value):
 
 
 def fmt(value):
-    return f'{value:,.2f}'.translate(str.maketrans(',.', '.,'))
+    return f'{value:.2f}'
 
 
 def ma_note(price, tf, ma20, ma50):
@@ -30,18 +31,18 @@ def ma_note(price, tf, ma20, ma50):
         if v is None:
             pairs.append((None, label + ' chưa có dữ liệu'))
             continue
-        relation = 'bằng' if p == v else 'xấp xỉ' if fmt(p) == fmt(v) else 'trên' if p > v else 'dưới'
+        relation = '=' if p == v else '≈' if fmt(p) == fmt(v) else '>' if p > v else '<'
         pairs.append((relation, label + ' ' + fmt(v)))
     (r1, a), (r2, b) = pairs
     if r1 is None and r2 is None:
         return f'Chưa đủ dữ liệu MA20/50({tf})'
     if r1 == r2:
-        return f'Giá {r1} {a} và {b}'
+        return f'P {r1} {a} và {b}'
     if r1 is None:
-        return f'Giá {r2} {b}; {a}'
+        return f'P {r2} {b}; {a}'
     if r2 is None:
-        return f'Giá {r1} {a}; {b}'
-    return f'Giá {r1} {a}, {r2} {b}'
+        return f'P {r1} {a}; {b}'
+    return f'P {r1} {a}, P {r2} {b}'
 
 
 def collect_ma_notes(frames, code, price, *, fresh=True):
@@ -71,5 +72,15 @@ def collect_ma_notes(frames, code, price, *, fresh=True):
 def note_html(note):
     if not note:
         return ''
-    return (' <span class="min3202-ma-note" style="font-size:.94em;font-weight:400;'
-            'color:inherit;overflow-wrap:anywhere">(' + escape(str(note)) + ')</span>')
+    # Escape all data, including comparison operators, before inserting markup.
+    parts = re.split(r'(P [<>=≈](?= MA(?:20|50)\([DWM]\)))', str(note))
+    colors = {'<': 'var(--red,#d14343)', '>': 'var(--green,#08785e)'}
+    for i in range(1, len(parts), 2):
+        token = parts[i]
+        color = colors.get(token[-1], 'inherit')
+        parts[i] = f'<span style="color:{color};font-weight:700">{escape(token)}</span>'
+    for i in range(0, len(parts), 2):
+        parts[i] = escape(parts[i])
+    return (' <span class="min3202-ma-note" style="font-size:12px;font-weight:500;'
+            'color:var(--txt,inherit);overflow-wrap:anywhere;'
+            'font-variant-numeric:tabular-nums;text-transform:none">(' + ''.join(parts) + ')</span>')
