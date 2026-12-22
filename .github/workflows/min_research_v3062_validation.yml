@@ -33,7 +33,7 @@ jobs:
               assert len(a.subheader)==6,(code,a.subheader)
               from stock_onepage_v3060 import livestream_note
               if livestream_note(code):
-                  assert any('Nhận định MIN Trading' in x.value for x in a.caption),code
+                  assert any('Nhận định MIN Chứng Khoán' in x.value for x in a.caption),code
               else:
                   assert any('Chưa có nhận định được cập nhật' in x.value for x in a.caption) or any('Cập nhật nhận định' in x.value for x in a.caption),code
               assert not any('Không gian phân tích' in x.label for x in a.radio),code
