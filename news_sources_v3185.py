@@ -80,7 +80,7 @@ def render_article(row, *, phr=False):
     label=escape(row['category'])+(' · lưu trữ' if row['snapshot'] else ' · nguồn trực tiếp')
     desc=escape(re.sub(r'<[^>]*>',' ',unescape(row['desc'])).strip())
     title=escape(row['title']);link=escape(row['link'],quote=True);source=escape(row['source'])
-    return (f'<article class="min3186-news-card" style="border:1px solid var(--line,#8994a044);border-left:3px solid {tone};border-radius:8px;padding:10px 12px;margin:2px 0;background:var(--min3186-news-card,transparent)">'
+    return (f'<article class="min3186-news-card" style="border:1px solid var(--line,#8994a044);border-left:3px solid {tone};--v3198-news-tone:{tone};border-radius:8px;padding:10px 12px;margin:2px 0;background:var(--min3186-news-card,transparent)">'
             f'<div style="font-size:11px;color:var(--muted);margin-bottom:4px">{label} · {row["date"]:%d/%m/%Y %H:%M} · {source}</div>'
             f'<a href="{link}" target="_blank" rel="noopener noreferrer" style="color:var(--txt);font-weight:700;text-decoration:none">{title}</a>'
             +(f'<div style="font-size:13px;line-height:1.45;margin-top:4px">{desc}</div>' if desc else '')+'</article>')
@@ -105,6 +105,9 @@ def render(st,code,name):
         return items,errors,'đã tải' if items else 'lỗi hoặc chưa có tin'
     with st.container(border=True,key='min3185_news_'+code):
         st.markdown('**Tin tức doanh nghiệp · '+code+'**')
+        if code=='PHR':
+            from research_ui_v3198 import NEWS_CSS
+            st.html(NEWS_CSS)
         st.html('<style>.min3186-news-card{--min3186-news-card:#1D2432}html body .stApp .min3186-news-card a:hover{text-decoration:underline!important}</style>')
         if code=='PHR':
             c1,type_ui,c2=st.columns([3,3,1])
@@ -126,15 +129,28 @@ def render(st,code,name):
         valid=enrich(items+previous,90,now)[:300]
         st.session_state[key]=valid
         rows=enrich(valid,days,now)
-        st.caption(f'{len(rows)} tin trong {days} ngày · RSS {ok}/{total} nguồn · vnstock theo mã: {remote} · truy vấn {now:%d/%m/%Y %H:%M} (giờ VN).')
-        for state in states:st.caption(state)
+        source_note=f'{len(rows)} tin trong {days} ngày · RSS {ok}/{total} nguồn · vnstock theo mã: {remote} · truy vấn {now:%d/%m/%Y %H:%M} (giờ VN).'
+        if code=='PHR':st.caption(f'{len(rows)} tin / {days} ngày · RSS {ok}/{total} nguồn · Truy vấn {now:%d/%m/%Y %H:%M} (giờ VN)')
+        else:
+            st.caption(source_note)
+            for state in states:st.caption(state)
         with st.expander('Nguồn & phạm vi dữ liệu'):
+            if code=='PHR':
+                st.caption(source_note)
+                for state in states:st.caption(state)
             st.caption('WiData qua ChatGPT không phải API trực tiếp trên Streamlit. Kho lưu trữ không tự cập nhật. Tin chưa đọc toàn văn được xếp Chưa phân loại. Cache phiên không bảo đảm lịch sử đầy đủ.')
         if errors:st.warning('Một số nguồn chưa truy cập được; kết quả có thể thiếu.')
+        if code=='PHR':
+            with st.expander('Công bố thông tin HOSE · metadata lưu trữ',expanded=True):
+                st.caption('WiData · tra cứu 18/12/2026; chưa có liên kết tài liệu gốc. Không phải lịch sự kiện tương lai.')
+                for d,t in [('04/12/2026','Thông báo công văn của UBCKNN về hồ sơ thông báo tỷ lệ SHNN tối đa của PHR'),('25/11/2026','Giấy chứng nhận đăng ký doanh nghiệp thay đổi lần thứ 9 và bổ sung ngành, nghề kinh doanh')]:
+                    dt=datetime.strptime(d,'%d/%m/%Y').date()
+                    if now.date()-timedelta(days=days-1)<=dt<=now.date():st.markdown('**'+d+' · HOSE** — '+t)
+
         if not rows:st.info('Chưa tìm thấy tin có ngày đăng và liên kết hợp lệ trong các nguồn đã tải; không kết luận doanh nghiệp không có tin.')
         else:
             labels=['Tin chính','Tất cả']+sorted({x['category'] for x in rows})
-            selected=type_ui.selectbox('Loại tin',labels,index=0,key=('min3188_news_type_' if code=='PHR' else 'min3185_news_type_')+code)
+            selected=type_ui.selectbox('Loại tin',labels,index=0,key=('min3188_news_type_' if code=='PHR' else 'min3185_news_type_')+code,label_visibility='collapsed' if code=='PHR' else 'visible')
             shown=filter_articles(rows,selected)
             st.caption(f'Hiển thị {len(shown)} / {len(rows)} tin. Tin chính không gồm tin gián tiếp hoặc chưa phân loại.')
             if not shown:st.info('Chưa có tin chính được phân loại; chọn Tất cả để xem các tin ứng viên.')
@@ -144,12 +160,5 @@ def render(st,code,name):
             else:
                 for row in shown[:40]:st.html(render_article(row))
             if len(shown)>40:st.caption('Hiển thị 40 tin mới nhất.')
-        if code=='PHR':
-            with st.expander('Công bố thông tin HOSE · metadata lưu trữ'):
-                st.caption('WiData · tra cứu 18/12/2026; chưa có liên kết tài liệu gốc. Không phải lịch sự kiện tương lai.')
-                for d,t in [('04/12/2026','Thông báo công văn của UBCKNN về hồ sơ thông báo tỷ lệ SHNN tối đa của PHR'),('25/11/2026','Giấy chứng nhận đăng ký doanh nghiệp thay đổi lần thứ 9 và bổ sung ngành, nghề kinh doanh')]:
-                    dt=datetime.strptime(d,'%d/%m/%Y').date()
-                    if now.date()-timedelta(days=days-1)<=dt<=now.date():st.markdown('**'+d+' · HOSE** — '+t)
-
         from research_glossary_v3181 import show_glossary
         show_glossary(st,'news')

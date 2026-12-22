@@ -1,5 +1,6 @@
 """Presentation helpers for PHR. No scoring, provider, signal or backtest changes."""
 from html import escape
+import research_ui_v3198 as ui3198
 import re
 
 CSS = '''<style>
@@ -41,6 +42,11 @@ FLOW_CSS='''<style>
 [class*='st-key-min3192_foreign_'] [data-testid='stMarkdownContainer'] td b{font-size:13px!important}
 [class*='st-key-min3192_foreign_'] [data-testid='stMarkdownContainer'] td,[class*='st-key-min3192_foreign_'] [data-testid='stMarkdownContainer'] th{padding:3px 4px!important}
 </style>'''
+
+CSS += ui3198.CSS
+SECTOR_CSS += ui3198.SECTOR_CSS
+FLOW_CSS += ui3198.FLOW_CSS
+VALUATION_CSS += ui3198.VALUATION_CSS
 
 def merge_broker_tables(body):
     """Merge only matching report identities; retain every cell, notes and missing values."""
@@ -89,7 +95,7 @@ def risk_status(s):
     t=s[start:end];t=t.replace('<th>Yếu tố</th><th>Cần kiểm chứng</th>','<th>Yếu tố</th><th>Trạng thái kiểm chứng</th><th>Cần kiểm chứng</th>',1)
     if '<th>Yếu tố</th><th>Cần kiểm chứng</th>' not in s[start:end]:return s
     t=re.sub(r'<tr><td>(.*?)</td><td>',r'<tr><td>\1</td><td class="v3197-risk-status">Cần xác nhận</td><td>',t)
-    return s[:start]+t+s[end:]
+    return ui3198.risk_refinement(s[:start]+t+s[end:])
 
 
 def valuation_details(markup):

@@ -44,7 +44,7 @@ class Strength(unittest.TestCase):
             for dark in (False,True):
                 h=render_html(rows,cur,n,4,'ABC','Cao su',p,'2026-12-18',dark,'VN-Index')
                 t=Table();t.feed(h)
-                self.assertEqual(t.heads,['Hạng','Mã CP','Giá','% phiên','Vốn hóa (tỷ)','FA','TA¹','RS20','RS kỳ (đpt)','Vol/MA20','Xu hướng','Trạng thái'])
+                self.assertEqual(t.heads,['Hạng','Mã CP','Giá','% phiên','Vốn hóa (tỷ)','FA','Score KT¹','RS20','RS '+PERIODS[p]+' (đpt)','Vol/MA20','Xu hướng','Trạng thái'])
                 self.assertNotIn('9,88',h);self.assertNotIn('RS60',h);self.assertNotIn('RS20/60',h)
                 self.assertEqual(h.count('<td>'),12*len(rows))
                 self.assertEqual(t.prices,['28,15','39,20','25,00','—'])
