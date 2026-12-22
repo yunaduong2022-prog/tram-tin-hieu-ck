@@ -7,7 +7,7 @@ with sync_playwright() as p:
             rows,cur,n=select_rows([{'Mã':c,f'RS {period}':v,'RS20':1+v/100,'RS60':9.876,'FA':'78 A','Điểm kỹ thuật':4,'Giá':28.15 if c=='PHR' else 35.2 if c=='DRI' else None,'% phiên':v} for c,v in [('HRC',6),('DRI',4),('PHR',-2)]],'PHR',period,5)
             page.set_viewport_size({'width':1440,'height':900});page.set_content(render_html(rows,cur,n,3,'PHR','Cao su',period,'2026-12-18',dark,'VN-Index',openable=['DRI']))
             expect(page.locator('.vme')).to_have_count(1);expect(page.locator('.v3189 tbody tr')).to_have_count(3);expect(page.locator('a[href="?min3155_code=DRI"]')).to_have_count(1)
-            expect(page.locator('.v3189 thead th')).to_have_text(['Hạng','Mã CP','Giá','% phiên','Vốn hóa (tỷ)','FA','TA¹','RS20','RS kỳ (đpt)','Vol/MA20','Xu hướng','Trạng thái'])
+            expect(page.locator('.v3189 thead th')).to_have_text(['Hạng','Mã CP','Giá','% phiên','Vốn hóa (tỷ)','FA','Score KT¹','RS20','RS '+PERIODS[period]+' (đpt)','Vol/MA20','Xu hướng','Trạng thái'])
             expect(page.locator('.v3189 tbody td')).to_have_count(36)
             expect(page.locator('.v3189')).not_to_contain_text('9,88')
             expect(page.locator('.v3189')).not_to_contain_text('RS20/60')

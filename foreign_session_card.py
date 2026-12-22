@@ -193,7 +193,7 @@ def assessment_html(assessment, dark=True, *, compact=False):
             f'<div>{html.escape(assessment["body"])}</div></div>')
 
 
-def card_html(model, dark=True, *, assessment=None, historical=False):
+def card_html(model, dark=True, *, assessment=None, historical=False, other_model=None):
     """Compact two-row table, using the same values and coverage rules."""
     bg,tile,fg,muted,border = ('#1D2432','#252E3E','#E6EDF5','#94A3B8','#303B4D') if dark else ('#FFFFFF','#F0F5F3','#101820','#65717D','#DCE4E1')
     period=model.get('period',10)
@@ -214,6 +214,11 @@ def card_html(model, dark=True, *, assessment=None, historical=False):
         from research_design_v3180 import coverage_html
         coverage=coverage_html(count,period,dark)
     detail=f'{date(days[0])[:5]} – {date(days[-1])} · {count}/{period} phiên' if days else 'Chưa có lịch phiên khớp EOD'
+    extra=''
+    if other_model is not None:
+        odays=other_model['dates']; op=other_model['period']; oc=other_model['coverage']
+        o_detail=f'{oc}/{op} phiên · '+('Đủ dữ liệu' if oc==op and len(odays)==op else 'Chưa đủ dữ liệu')
+        extra=row(f'LŨY KẾ {op} PHIÊN LIỀN KỀ',other_model['totals'],o_detail)
     warnings=[]
     if model['today'] is None: warnings.append(f'Chưa có số liệu đúng phiên; gần nhất: {date(model["latest"])}.')
     if count!=period or len(days)!=period: warnings.append(f'Chưa đủ {period} phiên liền kề; không tính lũy kế.')
@@ -234,7 +239,7 @@ def card_html(model, dark=True, *, assessment=None, historical=False):
             f'<div style="font-size:14px;font-weight:800;margin-bottom:3px">🌐 GIAO DỊCH KHỐI NGOẠI · {html.escape(model["code"])}</div>'
             f'<div style="overflow-x:auto"><table aria-label="Giao dịch khối ngoại" style="width:100%;min-width:420px;border-collapse:collapse">'+header
             +row('Phiên gần nhất có dữ liệu' if historical else 'Phiên hiện tại',model['today'],date(model['day']))
-            +row(f'LŨY KẾ {period} PHIÊN LIỀN KỀ',model['totals'],detail)+'</table></div>'+coverage
+            +row(f'LŨY KẾ {period} PHIÊN LIỀN KỀ',model['totals'],detail)+extra+'</table></div>'+coverage
             + (f'<div style="font-size:11px;color:{muted};margin-top:4px">'+html.escape(' '.join(warnings))+'</div>' if warnings else '')
             +note+(assessment_html(assessment,dark,compact=str(model.get('code','')).upper()=='PHR') if assessment is not None else '')+'</div>')
 
@@ -306,7 +311,7 @@ def render(code,daily,asof,*,key,dark=True):
                     from research_layout_v3187 import flow_kpis
                     st.html(flow_kpis(assessment,dark))
             with (table_slot if phr_ui else nullcontext()):
-                st.markdown(card_html(m,dark=dark,assessment=assessment,historical=stale),unsafe_allow_html=True)
+                st.markdown(card_html(m,dark=dark,assessment=assessment,historical=stale,other_model=(m20 if period==10 else m10) if phr_ui else None),unsafe_allow_html=True)
             with (chart_slot if phr_ui else nullcontext()):
                 if m['coverage'] or (phr_ui and m['dates']):
                     dates=[d.strftime('%d/%m') for d in m['dates']]
@@ -330,7 +335,8 @@ def render(code,daily,asof,*,key,dark=True):
                     if str(code).upper()=='PHR':
                         from research_final_v3188 import missing_markers
                         missing=missing_markers(fig,dates,net,dark)
-                        fig.update_layout(bargap=.56,barcornerradius=2,height=300,margin=dict(l=8,r=12,t=35,b=28))
+                        fig.data[0].update(name='Ròng theo phiên')
+                        fig.update_layout(bargap=.56,barcornerradius=2,height=310,margin=dict(l=8,r=12,t=35,b=44),showlegend=True,legend=dict(orientation='h',y=-.16,x=0))
                         if missing:st.caption('Dấu × màu vàng: phiên thiếu hoặc chưa xác minh; không phải giá trị 0.')
                     st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key=f'foreign_session_{key}_{code}')
                     if cum:st.caption('Đường vàng: giá trị ròng tích lũy trong đúng kỳ đang xem (trục phải).')

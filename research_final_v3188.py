@@ -37,7 +37,7 @@ def quality_html(s):
         a=a.replace('var(--blue)','var(--phr-blue)').replace('var(--amber)','var(--phr-gold)')
     if a not in s: return s
     b=a
-    b=b.replace('></div>',' class="v3188-profit-share"></div>',1)
+    b=b.replace('></div>',' class="v3188-profit-share v3198-profit-core">12,0%</div>',1)
     # Only place labels in existing segment geometry; preserve original values/notes.
     b=re.sub(r'(<div style="width:87\.96%;[^\"]+")></div>',r'\1 class="v3188-profit-share">88,0%</div>',b)
     return once(s,a,b)

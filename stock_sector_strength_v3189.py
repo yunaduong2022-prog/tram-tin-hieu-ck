@@ -54,10 +54,10 @@ def render_html(rows, current, count, total, code, sector, period, day, dark, be
         return f'<span class="vprice" style="color:{c}">{value(x)}</span>'
     def tone(r):
         n=num(r.get('RS20')); return green if n is not None and n>=1.05 else red if n is not None and n<.95 else amber if n is not None else muted
-    kpis=[('Hạng trong ngành',f'{rank}/{count}' if rank is not None else '—',f'{count}/{total} mã đủ RS kỳ chọn'),('RS20 · tỷ số',value(cur.get('RS20'),2),'Mốc tham chiếu 1,00'),('Điểm FA',str(cur.get('FA') or '—'),'Điểm engine hiện có')]
+    kpis=[('Hạng trong ngành',f'{rank}/{count}' if rank is not None else '—',f'{count}/{total} đủ RS · {max(0,total-count)} thiếu'),('RS20 · tỷ số',value(cur.get('RS20'),2),'Mốc tham chiếu 1,00'),('Điểm FA',str(cur.get('FA') or '—'),'Điểm engine hiện có')]
     kpis.insert(2,("RS "+PERIODS[period]+" · đpt",value(cur.get(rskey),2,True),"So với chuẩn kỳ chọn"))
     kp=''.join(f'<div class="vk"><small>{e(a)}</small><strong>{e(b)}</strong><small>{e(c)}</small></div>' for a,b,c in kpis)
-    heads=['Hạng','Mã CP','Giá','% phiên','Vốn hóa (tỷ)','FA','TA¹','RS20','RS kỳ (đpt)','Vol/MA20','Xu hướng','Trạng thái']
+    heads=['Hạng','Mã CP','Giá','% phiên','Vốn hóa (tỷ)','FA','Score KT¹','RS20','RS '+PERIODS[period]+' (đpt)','Vol/MA20','Xu hướng','Trạng thái']
     tr=[]; bars=[]
     import re
     from urllib.parse import urlencode
@@ -77,7 +77,7 @@ def render_html(rows, current, count, total, code, sector, period, day, dark, be
     note=(f'{code} xếp hạng {rank}/{count} theo thứ tự bảng Sức mạnh ngành.' if rank else f'{code}: chưa đủ dữ liệu xếp hạng kỳ chọn.')
     if num(cur.get(rskey)) is not None: note+=f' RS kỳ {value(cur[rskey],2,True)} điểm phần trăm so với chuẩn so sánh.'
     from research_ui_v3197 import SECTOR_CSS
-    return css+SECTOR_CSS+'<style>.v3189 .vkpis{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:650px){.v3189 .vkpis{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>'+f'<section class="v3189"><div class="vtitle">TOP CỔ PHIẾU MẠNH · {e(sector.upper())}</div><p class="vnote">EOD {e(day)} · {e(PERIODS[period])} ({period} phiên) · {e(benchmark)}</p><div class="vkpis">{kp}</div><div class="vgrid"><div class="vp"><b>Xếp hạng sức mạnh ngành</b><div class="vscroll"><table><thead><tr>'+''.join('<th>'+e(h)+'</th>' for h in heads)+'</tr></thead><tbody>'+''.join(tr)+'</tbody></table></div></div><div class="vp"><b>RS kỳ · điểm phần trăm</b>'+(''.join(bars) or '<p>Chưa có dữ liệu.</p>')+'<small>Vạch giữa = 0; bên trái yếu hơn chuẩn, bên phải mạnh hơn chuẩn.</small></div></div><p class="vnote">'+e(note)+'</p><p class="vnote">¹ TA là Score gốc của bộ lọc, không phải điểm TA /100. RS kỳ = chênh lệch hiệu suất (đpt); RS20 là tỷ số, &gt;1 là mạnh hơn VN-Index khi có chỉ số thật. FA * là tham khảo/khác EOD; — thiếu dữ liệu. Giá: đóng cửa EOD (nghìn đồng/CP), cùng phiên xếp hạng. Vốn hóa từ Stock Master. Không phải tín hiệu mua/bán.</p></section>'
+    return css+SECTOR_CSS+'<style>.v3189 .vkpis{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:650px){.v3189 .vkpis{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>'+f'<section class="v3189"><div class="vtitle">TOP CỔ PHIẾU MẠNH · {e(sector.upper())}</div><p class="vnote">EOD {e(day)} · {e(PERIODS[period])} ({period} phiên) · {e(benchmark)}</p><div class="vkpis">{kp}</div><div class="vgrid"><div class="vp"><b>Xếp hạng sức mạnh ngành</b><div class="vscroll"><table><thead><tr>'+''.join('<th>'+e(h)+'</th>' for h in heads)+'</tr></thead><tbody>'+''.join(tr)+'</tbody></table></div></div><div class="vp"><b>RS kỳ · điểm phần trăm</b>'+(''.join(bars) or '<p>Chưa có dữ liệu.</p>')+'<small>Vạch giữa = 0; bên trái yếu hơn chuẩn, bên phải mạnh hơn chuẩn.</small></div></div><p class="vnote">'+e(note)+'</p><p class="vnote">¹ Score KT là Score gốc của bộ lọc, không phải điểm TA /100. RS kỳ = chênh lệch hiệu suất (đpt); RS20 là tỷ số, &gt;1 là mạnh hơn VN-Index khi có chỉ số thật. FA * là tham khảo/khác EOD; — thiếu dữ liệu. Giá: đóng cửa EOD (nghìn đồng/CP), cùng phiên xếp hạng. Vốn hóa từ Stock Master. Không phải tín hiệu mua/bán.</p></section>'
 
 def render(st, code, groups, raw, mkt, benchmark, screener, frames_d, day, caps, fa_lookup, dark, open_symbol=None):
     import pandas as pd
