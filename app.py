@@ -5022,6 +5022,7 @@ def page_stock():
     _chart_opts=[x for x in LAYER_OPTS if x != MA_LAYER]
     _chart_defaults=[x for x in STOCK_EOD_LAYER_DEFAULT if x != MA_LAYER]
     _presets={k:[x for x in v if x != MA_LAYER] for k,v in presets(LAYER_OPTS).items()}
+    anchor(st,"technical")
     _preset_cols=st.columns(3)
     _selected_layers=set(st.session_state.get("min302_layers_eod",_chart_defaults) or []) & set(_chart_opts)
     _active_preset=preset_label(_presets,_selected_layers)
@@ -5128,7 +5129,6 @@ def page_stock():
             if _min3178_compact: st.caption(_min3178_price_note)
     from research_glossary_v3181 import show_glossary
     show_glossary(st,"score")
-    anchor(st,"technical")
     alert_banner(a, tf)
     with st.container():
         if not a["enough"]:
@@ -5150,6 +5150,9 @@ def page_stock():
             _bars = range_bars(tf, len(a["g"]))
         _fig = make_chart(a, code, tf, layers, None, _mob, _bars, _drag, sub_hdr_right=not _mob)
         _fig=chart_identity(rebalance(SC.responsive_figure(_fig, _brand_tag()),mobile=_mob),code,_chart_name(code),tf,pd.Timestamp(a["g"]["Ngày"].iat[-1]).strftime("%d/%m/%Y"),mobile=_mob,ma_html=_ma_row_html(code, localized=True))
+        from adaptive_chart_v3192 import adaptive_rebalance
+        _quote3192 = next((m for m in chart_metrics if m.get("label") == "Giá"), {})
+        _fig = adaptive_rebalance(_fig,mobile=_mob,code=code,price=info["Giá"],change=_quote3192.get("px_chg",""),color=_quote3192.get("px_color",""))
         st.plotly_chart(_fig, config=chart_config(_cfg,code,tf), **_STRETCH)
         if not _mob:
             st.caption("Lăn chuột để thu/phóng vùng thời gian; kéo ngang để di chuyển. Chọn khoảng dài hơn để tải thêm nến.")
