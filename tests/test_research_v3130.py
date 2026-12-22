@@ -20,6 +20,6 @@ class Reading313(unittest.TestCase):
         self.assertEqual(peer_readout({},{}),'')
     def test_summary_and_detail(self):
         tree=ast.parse((ROOT/'app.py').read_text());f=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='page_stock');s=ast.unparse(f)
-        self.assertIn('neutral_conclusion(_conc, A)',s);self.assertIn('dict(a, fc=None)',s);self.assertIn('render_context(st, _price_ctx)',s)
+        self.assertIn('neutral_conclusion(_conc, A)',s);self.assertIn('dict(a, fc=None)',s);self.assertTrue(any(isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == 'render_context' and [ast.unparse(arg) for arg in call.args] == ['st', '_price_ctx'] and {kw.arg: ast.unparse(kw.value) for kw in call.keywords} == {'quote': '_min3191_quote'} for call in ast.walk(f)))
         self.assertIn('backtest_card(',s);self.assertIn('Mô hình ATR · số liệu nghiên cứu',s)
 if __name__=='__main__':unittest.main()

@@ -41,7 +41,7 @@ class Research312(unittest.TestCase):
     def test_preset_and_routes(self):
         p=presets(list(STANDARD));self.assertEqual(preset_label(p,COMPACT),'Gọn');self.assertEqual(preset_label(p,STANDARD),'Chuẩn');self.assertEqual(preset_label(p,[]),'Tùy chỉnh')
         t=ast.parse((ROOT/'app.py').read_text());f=next(n for n in t.body if isinstance(n,ast.FunctionDef) and n.name=='page_stock');s=ast.unparse(f)
-        self.assertIn('show_context=False',s);self.assertIn('rebalance(',s);self.assertIn('render_context(st, _price_ctx)',s)
+        self.assertIn('show_context=False',s);self.assertIn('rebalance(',s);self.assertTrue(any(isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == 'render_context' and [ast.unparse(arg) for arg in call.args] == ['st', '_price_ctx'] and {kw.arg: ast.unparse(kw.value) for kw in call.keywords} == {'quote': '_min3191_quote'} for call in ast.walk(f)))
     @unittest.skipUnless(importlib.util.find_spec('plotly'),'requires plotly')
     def test_figure_layout_preserves_traces(self):
         from plotly.subplots import make_subplots

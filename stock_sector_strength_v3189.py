@@ -56,7 +56,7 @@ def render_html(rows, current, count, total, code, sector, period, day, dark, be
         n=num(r.get('RS20')); return green if n is not None and n>=1.05 else red if n is not None and n<.95 else amber if n is not None else muted
     kpis=[('Hạng trong ngành',f'{rank}/{count}' if rank is not None else '—',f'{count}/{total} mã đủ RS kỳ chọn'),('RS20 · tỷ số',value(cur.get('RS20'),2),'Mốc tham chiếu 1,00'),('Điểm FA',str(cur.get('FA') or '—'),'Điểm engine hiện có')]
     kp=''.join(f'<div class="vk"><small>{e(a)}</small><strong>{e(b)}</strong><small>{e(c)}</small></div>' for a,b,c in kpis)
-    heads=['Hạng','Mã CP','Giá','% phiên','Vốn hóa (tỷ)','FA','TA¹','RS20','RS60','RS kỳ (đpt)','Vol/MA20','Xu hướng','Trạng thái']
+    heads=['Hạng','Mã CP','Giá','% phiên','Vốn hóa (tỷ)','FA','TA¹','RS20','RS kỳ (đpt)','Vol/MA20','Xu hướng','Trạng thái']
     tr=[]; bars=[]
     import re
     from urllib.parse import urlencode
@@ -68,14 +68,14 @@ def render_html(rows, current, count, total, code, sector, period, day, dark, be
         if not me and c in openable and re.fullmatch(r'[A-Z0-9]{3}',c):
             ticker=f'<a style="color:{blue};font-weight:650" href="?{urlencode({"min3155_code":c})}">{ticker}</a>'
         fa=str(r.get('FA') or '—'); fa_grade=re.search(r' ([ABCD])\*?$',fa); fa_color={'A':green,'B':green,'C':amber,'D':red}.get(fa_grade.group(1),fg) if fa_grade else fg
-        vals=[e(r.get('rank') or '—'),ticker,price_cell(r),colored(r.get('% phiên'),2,'%'),value(r.get('Vốn hóa (tỷ)'),0),f'<span style="color:{fa_color}">{e(fa)}</span>',value(r.get('Điểm kỹ thuật'),1),value(r.get('RS20')),value(r.get('RS60')),colored(n),value(r.get('Vol/MA20'),2,suffix='x'),e(r.get('Xu hướng') or '—'),f'<span style="color:{tone(r)}">{e(status)}</span>']
+        vals=[e(r.get('rank') or '—'),ticker,price_cell(r),colored(r.get('% phiên'),2,'%'),value(r.get('Vốn hóa (tỷ)'),0),f'<span style="color:{fa_color}">{e(fa)}</span>',value(r.get('Điểm kỹ thuật'),1),value(r.get('RS20')),colored(n),value(r.get('Vol/MA20'),2,suffix='x'),e(r.get('Xu hướng') or '—'),f'<span style="color:{tone(r)}">{e(status)}</span>']
         tr.append('<tr'+(' class="vme"' if me else '')+'>'+''.join('<td>'+v+'</td>' for v in vals)+'</tr>')
         w=abs(n)/bound*50 if n is not None else 0; left=50-w if n is not None and n<0 else 50
         color=blue if me else green if n is not None and n>=0 else red
         bars.append(f'<div class="vbar"><b>{e(c)}</b><div class="vtrack"><div class="vfill" style="left:{left:.4f}%;width:{w:.4f}%;background:{color}"></div></div><span>{colored(n)}</span></div>')
     note=(f'{code} xếp hạng {rank}/{count} theo thứ tự bảng Sức mạnh ngành.' if rank else f'{code}: chưa đủ dữ liệu xếp hạng kỳ chọn.')
     if num(cur.get(rskey)) is not None: note+=f' RS kỳ {value(cur[rskey],2,True)} điểm phần trăm so với chuẩn so sánh.'
-    return css+f'<section class="v3189"><div class="vtitle">TOP CỔ PHIẾU MẠNH · {e(sector.upper())}</div><p class="vnote">EOD {e(day)} · {e(PERIODS[period])} ({period} phiên) · {e(benchmark)}</p><div class="vkpis">{kp}</div><div class="vgrid"><div class="vp"><b>Xếp hạng sức mạnh ngành</b><div class="vscroll"><table><thead><tr>'+''.join('<th>'+e(h)+'</th>' for h in heads)+'</tr></thead><tbody>'+''.join(tr)+'</tbody></table></div></div><div class="vp"><b>RS kỳ · điểm phần trăm</b>'+(''.join(bars) or '<p>Chưa có dữ liệu.</p>')+'<small>Vạch giữa = 0; bên trái yếu hơn chuẩn, bên phải mạnh hơn chuẩn.</small></div></div><p class="vnote">'+e(note)+'</p><p class="vnote">¹ TA là Score gốc của bộ lọc, không phải điểm TA /100. RS kỳ = chênh lệch hiệu suất (đpt); RS20/60 là tỷ số, &gt;1 là mạnh hơn VN-Index khi có chỉ số thật. FA * là tham khảo/khác EOD; — thiếu dữ liệu. Giá: đóng cửa EOD (nghìn đồng/CP), cùng phiên xếp hạng. Vốn hóa từ Stock Master. Không phải tín hiệu mua/bán.</p></section>'
+    return css+f'<section class="v3189"><div class="vtitle">TOP CỔ PHIẾU MẠNH · {e(sector.upper())}</div><p class="vnote">EOD {e(day)} · {e(PERIODS[period])} ({period} phiên) · {e(benchmark)}</p><div class="vkpis">{kp}</div><div class="vgrid"><div class="vp"><b>Xếp hạng sức mạnh ngành</b><div class="vscroll"><table><thead><tr>'+''.join('<th>'+e(h)+'</th>' for h in heads)+'</tr></thead><tbody>'+''.join(tr)+'</tbody></table></div></div><div class="vp"><b>RS kỳ · điểm phần trăm</b>'+(''.join(bars) or '<p>Chưa có dữ liệu.</p>')+'<small>Vạch giữa = 0; bên trái yếu hơn chuẩn, bên phải mạnh hơn chuẩn.</small></div></div><p class="vnote">'+e(note)+'</p><p class="vnote">¹ TA là Score gốc của bộ lọc, không phải điểm TA /100. RS kỳ = chênh lệch hiệu suất (đpt); RS20 là tỷ số, &gt;1 là mạnh hơn VN-Index khi có chỉ số thật. FA * là tham khảo/khác EOD; — thiếu dữ liệu. Giá: đóng cửa EOD (nghìn đồng/CP), cùng phiên xếp hạng. Vốn hóa từ Stock Master. Không phải tín hiệu mua/bán.</p></section>'
 
 def render(st, code, groups, raw, mkt, benchmark, screener, frames_d, day, caps, fa_lookup, dark, open_symbol=None):
     import pandas as pd

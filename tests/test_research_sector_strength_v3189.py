@@ -20,7 +20,7 @@ class Strength(unittest.TestCase):
         rows,cur,n=select_rows(self.sample(20),'PHR',20,5)
         for dark in (True,False):
             h=render_html(rows,cur,n,8,'PHR','Cao su',20,'2026-12-18',dark,'VN-Index',openable=['DRI'])
-            self.assertEqual(h.count('class="vme"'),1);self.assertIn('min3155_code=DRI',h);self.assertIn('6/6',h);self.assertIn('6/8',h);self.assertIn('Vol/MA20',h);self.assertIn('RS60',h);self.assertIn('đpt',h)
+            self.assertEqual(h.count('class="vme"'),1);self.assertIn('min3155_code=DRI',h);self.assertIn('6/6',h);self.assertIn('6/8',h);self.assertIn('Vol/MA20',h);self.assertNotIn('RS60',h);self.assertNotIn('RS20/60',h);self.assertIn('đpt',h)
             self.assertIn('#e6eef6' if dark else '#182c42',h)
     def test_price_and_rank_display_v3190(self):
         from html.parser import HTMLParser
@@ -35,7 +35,7 @@ class Strength(unittest.TestCase):
                 if self.tag=='th':self.heads.append(data)
                 elif self.tag=='price':self.prices.append(data)
         for p in PERIODS:
-            records=[{'Mã':'DRI',f'RS {p}':2,'Giá':28.15,'% phiên':1.62},
+            records=[{'Mã':'DRI',f'RS {p}':2,'Giá':28.15,'% phiên':1.62,'RS60':9.876},
                      {'Mã':'GVR',f'RS {p}':8,'Giá':39.2,'% phiên':-1},
                      {'Mã':'PHR',f'RS {p}':0,'Giá':25,'% phiên':0},
                      {'Mã':'ABC',f'RS {p}':None,'Giá':None}]
@@ -44,7 +44,9 @@ class Strength(unittest.TestCase):
             for dark in (False,True):
                 h=render_html(rows,cur,n,4,'ABC','Cao su',p,'2026-12-18',dark,'VN-Index')
                 t=Table();t.feed(h)
-                self.assertEqual(t.heads[:5],['Hạng','Mã CP','Giá','% phiên','Vốn hóa (tỷ)'])
+                self.assertEqual(t.heads,['Hạng','Mã CP','Giá','% phiên','Vốn hóa (tỷ)','FA','TA¹','RS20','RS kỳ (đpt)','Vol/MA20','Xu hướng','Trạng thái'])
+                self.assertNotIn('9,88',h);self.assertNotIn('RS60',h);self.assertNotIn('RS20/60',h)
+                self.assertEqual(h.count('<td>'),12*len(rows))
                 self.assertEqual(t.prices,['28,15','39,20','25,00','—'])
                 self.assertIn('nghìn đồng/CP',h)
                 for color,value in zip(('#6bd5b1','#ff8493','#e6eef6') if dark else ('#00794c','#bf2036','#182c42'),t.prices):
