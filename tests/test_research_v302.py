@@ -45,7 +45,7 @@ class Research302(unittest.TestCase):
             doc['unit']='million VND';f.write_text(json.dumps(doc));self.assertRaises(ValueError,W.quarterly,'AAA',tmp)
     def test_routing_and_chart_features(self):
         src=(ROOT/'app.py').read_text();tree=ast.parse(src);f=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='page_stock');s=ast.get_source_segment(src,f)
-        for name in ['make_chart','pick_layers','backtest_card','rsi_card','wyckoff_card','zones_card','signals_card','mtf_card','forecast_card','setup_card','DT.inject','CH.inject','_ma_row_html','foreign_session_card','dnse_online_private','_render_vip_scores_chart']:
+        for name in ['make_chart','render_layer_controls','backtest_card','rsi_card','wyckoff_card','zones_card','signals_card','mtf_card','forecast_card','setup_card','DT.inject','CH.inject','_ma_row_html','foreign_session_card','dnse_online_private','_render_vip_scores_chart']:
             self.assertIn(name,s)
         self.assertNotIn('st.radio("Không gian phân tích"',s);self.assertGreater(s.rindex('_company_profile_below_chart()'),s.index('tf = c2.selectbox'));self.assertIn('mode="stock_compact"',s);self.assertIn('min302_technical_detail',s)
     def test_actual_read_all_pilot(self):
