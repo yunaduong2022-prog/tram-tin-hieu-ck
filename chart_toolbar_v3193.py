@@ -22,9 +22,9 @@ def quote_html(code, name, price, *, change='', color='', source=''):
     except (ValueError, TypeError, OverflowError):
         value = '—'
     tone = color if re.fullmatch(r'#[0-9a-fA-F]{6}', str(color)) else 'inherit'
-    delta = f' <span style="font-size:11px;color:{tone}">{escape(str(change))}</span>' if change and value != '—' else ''
+    delta = f'<div style="font-size:14px;color:{tone}">{escape(str(change))}</div>' if change and value != '—' else ''
     return ('<div style="line-height:1.25;min-width:0;overflow-wrap:anywhere">'
-            f'<b>{escape(str(code))} | <span style="color:{tone}">{value}</span></b>{delta}'
+            f'<b style="font-size:28px">{escape(str(code))} | <span style="color:{tone}">{value}</span></b>{delta}'
             f'<div style="font-size:11px;opacity:.78">{escape(str(name))} · {escape(str(source))}</div></div>')
 
 

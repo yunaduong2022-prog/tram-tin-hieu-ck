@@ -25,6 +25,29 @@ def adaptive_rebalance(fig, *, mobile=False, code='', price=None, change='', col
     vol_ref=next((t.yaxis or 'y' for t in fig.data if t.type=='bar' and t.name=='Khối lượng'),None)
     vol_key='yaxis'+vol_ref[1:] if vol_ref else None
     names=['volume' if k==vol_key else 'price' if i==0 else 'indicator' for i,(k,_) in enumerate(axes)]
+    # V3195: enlarge only the export-aware identity, not the MA or indicator labels.
+    p=number(price)
+    if p is not None and p>0:
+        label=escape(str(code)); tone=color if re.fullmatch(r'#[0-9a-fA-F]{6}',str(color)) else 'inherit'
+        for a in fig.layout.annotations:
+            txt=str(a.text or '')
+            if a.xref=='paper' and a.yref=='paper' and a.y==1 and txt.startswith('<b>'+label) and 'MIN TRADING' in txt:
+                # Keep existing escaped company name, data date, timeframe and MA fragments.
+                tail=txt[len('<b>'+label):]
+                company,sep,details=tail.partition('</b><br>')
+                if not sep:
+                    break  # unknown identity format: preserve it untouched
+                company=company.removeprefix(' · ')
+                base=int(a.font.size or (12 if mobile else 14))
+                large=base*2
+                quote=f'<b><span style="font-size:{large}px">{label} | <span style="color:{tone}">{escape(fmt_vn(p,2))}</span></span></b>'
+                delta=f'<br><span style="color:{tone};font-size:{base}px">{escape(str(change))}</span>' if change and not mobile else ''
+                company_line=f'<br>{company}' if company else ''
+                a.text=quote+delta+company_line+'<br>'+details
+                # Reserve physical header space before allocating adaptive chart panes.
+                extra=round((large-base)*1.45 + base*1.45*(bool(delta)+bool(company_line)))+4
+                fig.update_layout(margin=dict(t=int(fig.layout.margin.t or 0)+extra))
+                break
     # Fixed total height in each viewport mode, regardless of number of indicators.
     total=550 if mobile else 690
     top=int(fig.layout.margin.t or 0);bottom=int(fig.layout.margin.b or 0)
@@ -44,16 +67,5 @@ def adaptive_rebalance(fig, *, mobile=False, code='', price=None, change='', col
             for (lo,hi),(nl,nh) in old:
                 if lo-1e-9<=a.y<=hi+1e-9 and hi>lo:
                     a.y=nl+(a.y-lo)/(hi-lo)*(nh-nl);break
-    # Identity annotation already created by the existing export-aware helper.
-    p=number(price)
-    if p is not None and p>0:
-        label=escape(str(code)); tone=color if re.fullmatch(r'#[0-9a-fA-F]{6}',str(color)) else 'inherit'
-        for a in fig.layout.annotations:
-            txt=str(a.text or '')
-            if a.xref=='paper' and a.yref=='paper' and a.y==1 and txt.startswith('<b>'+label) and 'MIN TRADING' in txt:
-                prefix=f'<b>{label} | <span style="color:{tone}">{escape(fmt_vn(p,2))}</span>'
-                if change and not mobile:prefix+=f' <span style="color:{tone}">{escape(str(change))}</span>'
-                a.text=prefix+txt[len('<b>'+label):]
-                break
     fig.update_layout(height=total,showlegend=False,legend=dict(y=-max(.045,40/budget)))
     return fig
