@@ -1,0 +1,40 @@
+{
+  "symbol": "SHB",
+  "events": [
+    {
+      "symbol": "SHB",
+      "id": "VSDC-376e97151c55603d7d-record",
+      "kind": "record_date",
+      "start": "2026-12-30",
+      "end": "2026-12-30",
+      "record_date": "2026-12-30",
+      "title": "Thực hiện quyền nhận cổ tức năm 2025 bằng tiền",
+      "detail": "Ngày ĐKCC 30/12/2026 · 6%/cổ phiếu (01 cổ phiếu được nhận 600 đồng)",
+      "status": "confirmed",
+      "published": "2026-12-22",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/204240",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    },
+    {
+      "symbol": "SHB",
+      "id": "VSDC-376e97151c55603d7d-payment",
+      "kind": "dividend",
+      "start": "2027-01-06",
+      "end": "2027-01-06",
+      "record_date": "2026-12-30",
+      "title": "Thực hiện quyền nhận cổ tức năm 2025 bằng tiền",
+      "detail": "Ngày ĐKCC 30/12/2026 · 6%/cổ phiếu (01 cổ phiếu được nhận 600 đồng)",
+      "status": "confirmed",
+      "published": "2026-12-22",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/204240",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    }
+  ],
+  "holds": []
+}
