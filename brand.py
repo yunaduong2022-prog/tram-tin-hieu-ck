@@ -1,11 +1,11 @@
-"""Thanh thương hiệu "Trạm Tín Hiệu | Min Trading" (ảnh đại diện nhúng sẵn, không cần file ảnh riêng)."""
+"""Thanh thương hiệu "Trạm Tín Hiệu | Min Chứng Khoán" (ảnh đại diện nhúng sẵn, không cần file ảnh riêng)."""
 import base64
 import io
 
 import streamlit as st
 
 TITLE = "Trạm Tín Hiệu"
-BRAND = "Min Trading"
+BRAND = "MIN CHỨNG KHOÁN"
 TAGLINE = "Lọc tín hiệu kỹ thuật cổ phiếu Việt Nam · cập nhật cuối phiên"
 
 _AVATAR_B64 = (

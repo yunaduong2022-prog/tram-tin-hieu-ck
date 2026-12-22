@@ -372,7 +372,7 @@ def render(international_render, sector_prices=None) -> None:
         del st.session_state["mvn_section_v1"]
     MVN_MAP.consume_navigation(SECTIONS, widget_key="mvn_section_v1")
     st.markdown(CSS, unsafe_allow_html=True)
-    st.markdown("<div class='mvn-head'><div class='mvn-kicker'>TRẠM TÍN HIỆU · MIN TRADING</div>"
+    st.markdown("<div class='mvn-head'><div class='mvn-kicker'>TRẠM TÍN HIỆU · MIN CHỨNG KHOÁN</div>"
                 "<div class='mvn-title'>VĨ MÔ VIỆT NAM & THẾ GIỚI</div>"
                 "<div class='mvn-sub'>Chu kỳ kinh tế · Lạm phát · Tiền tệ · Tài khóa "
                 "→ bối cảnh VNINDEX và ngành. Dữ liệu trong nước có nguồn và kỳ công bố riêng.</div></div>",

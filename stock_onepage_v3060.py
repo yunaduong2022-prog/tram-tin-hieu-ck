@@ -104,7 +104,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         anchor(st,"research")
         # The single research jump bar is placed above the summary in page_stock.
     else:st.divider()
-    st.caption("MIN TRADING · NGHIÊN CỨU CỔ PHIẾU "+("V3.1.4.1" if navigation else "V3.1.0" if foundation else "V3.0.6.8"))
+    st.caption("MIN CHỨNG KHOÁN · NGHIÊN CỨU CỔ PHIẾU "+("V3.1.4.1" if navigation else "V3.1.0" if foundation else "V3.0.6.8"))
     left,right=st.columns([1,1.2]) if navigation else (st.container(),st.container())
     with left:
         heading('overview','Tổng quan doanh nghiệp')
@@ -119,7 +119,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         # Only approved company-profile descriptions, not automatic thesis/risk narratives.
         if manual.get('profile'):
             st.markdown(compact_markdown(manual['profile']))
-            st.caption('Nguồn: MIN Trading.')
+            st.caption('Nguồn: MIN Chứng Khoán.')
         else:
             for item in notes.get('profile',[]):
                 st.markdown(item['text']);st.caption(item['source']+' · '+item['date'])
@@ -181,7 +181,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
             fig=go.Figure(go.Bar(x=[k for k,_ in growth],y=[v for _,v in growth],marker_color=['#299e85' if v>=0 else '#c36c70' for _,v in growth],text=[fmt(v)+'%' for _,v in growth],textposition='auto'))
             fig.update_layout(height=185,margin=dict(l=5,r=5,t=8,b=5),showlegend=False,yaxis=dict(ticksuffix='%'),xaxis=dict(categoryorder='array',categoryarray=[k for k,_ in growth]))
             st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key='onepage_growth_'+code)
-            st.caption('Nguồn: Dữ liệu tài chính MIN Trading'+(' · '+' · '.join(s+' ('+d+')' for s,d in refs) if refs else '')+' · không phải LNST tuyệt đối.')
+            st.caption('Nguồn: Dữ liệu tài chính MIN Chứng Khoán'+(' · '+' · '.join(s+' ('+d+')' for s,d in refs) if refs else '')+' · không phải LNST tuyệt đối.')
     # Existing explicitly sourced forecasts are quantitative reference data, not manual opinions.
     try: forecasts=forecast_rows([x for x in public_context(code,root,asof) if public_allowed(code,x)])
     except (OSError,ValueError,TypeError,KeyError):forecasts=[]
@@ -197,7 +197,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
             st.markdown('**Hiệu quả hoạt động & sức khỏe tài chính · '+(b['period'] or 'Kỳ chưa xác định')+'**')
             data=[(k if k not in ('Tăng trưởng LNST TTM YoY (%)','Tăng trưởng LNST TTM (%)','LNST TTM (tỷ)') else k+' · phạm vi theo nguồn',v) for k,v in visible]
             if data:st.html(facts_html([(k,fmt(v)) for k,v in data]))
-            source_label=b['source'] or 'MIN Trading · tổng hợp'
+            source_label=b['source'] or 'MIN Chứng Khoán · tổng hợp'
             if source_label.startswith('ZIP financials-industry_2020-2026 (Vietcap; lịch sử chỉ số có SSI bổ sung)'):
                 source_label='Vietcap · SSI (lịch sử chỉ số)'
             st.caption('Nguồn: '+source_label+(' · '+b['updated'] if b['updated'] else '')+' · Chưa đối chiếu độc lập.')
@@ -230,10 +230,10 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
                 with st.expander('Rà soát nhận định · chi tiết',expanded=False):
                     for flag in flags:st.write(flag)
             if has_thesis:
-                with st.expander('Đọc bài nhận định MIN Trading · nội dung gốc',expanded=False):
+                with st.expander('Đọc bài nhận định MIN Chứng Khoán · nội dung gốc',expanded=False):
                     render_thesis(st,code,manual,root,asof,quarter_yoy if imported else None,hide_empty=foundation)
         else:render_thesis(st,code,manual,root,asof,quarter_yoy if imported else None,hide_empty=foundation)
-        if shared:st.caption('Nhận định MIN Trading')
+        if shared:st.caption('Nhận định MIN Chứng Khoán')
     if manual['thesis'] or manual['risks']:
         # Export only the manual content; never export historic AI or unapproved notes.
         def plain(s):return re.sub(r'^\s*#{1,6}\s*|\*\*|__','',s,flags=re.M)
@@ -242,7 +242,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
             # The existing exporter caps each item and reports overflow beyond 10 items.
             rows=[]
             for paragraph in plain(s).splitlines():
-                if paragraph.strip():rows.extend(('',v,'MIN Trading') for v in textwrap.wrap(paragraph,800,break_long_words=True,break_on_hyphens=False))
+                if paragraph.strip():rows.extend(('',v,'MIN Chứng Khoán') for v in textwrap.wrap(paragraph,800,break_long_words=True,break_on_hyphens=False))
             return rows
         export=dict(code=code,name=p['name'],asof=str(asof),subtitle='Nhận định đầu tư'+(' · '+manual['updated'] if manual['updated'] else ''),sections=[(h,export_rows(manual[k])) for h,k in [('LUẬN ĐIỂM ĐẦU TƯ','thesis'),('RỦI RO','risks')]],metrics=[],metric_date='',sources=[plain(manual['sources'])] if manual['sources'] else [],forecasts=[],growth=[])
         from stock_research_export_v3064 import download_research
@@ -263,7 +263,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         st.dataframe([{'CTCK':t['broker'],'Ngày':t['date'],'Khuyến nghị':t.get('rating') or '—','Giá mục tiêu (đ)':fmt(t['target_vnd']),'So với EOD':pct(t['gap'])} for t in s['rows']],hide_index=True,use_container_width=True)
         if s['median'] is not None:
             st.html(facts_html([('Trung vị mẫu (đ)',fmt(s['median'])),('Chênh lệch so với EOD',pct(s['gap']))]))
-        st.caption('Báo cáo đã đối chiếu trong 180 ngày · giá EOD '+str(day or 'chưa có')+' · không phải giá mục tiêu của MIN Trading.')
+        st.caption('Báo cáo đã đối chiếu trong 180 ngày · giá EOD '+str(day or 'chưa có')+' · không phải giá mục tiêu của MIN Chứng Khoán.')
         st.markdown('Nguồn: '+' · '.join(f"[{t['broker']} ({t['date']})]({t['url']})" for t in s['rows']))
     elif not foundation:st.caption('Chưa có giá mục tiêu CTCK được đối chiếu trong 180 ngày gần nhất.')
     try:

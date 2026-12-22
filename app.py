@@ -68,7 +68,7 @@ import stock_map as SM
 import crosshair as CH
 import draw_tools as DT
 
-st.set_page_config(layout="wide", page_title="Trạm Tín Hiệu | Min Trading", page_icon=BR.page_icon())
+st.set_page_config(layout="wide", page_title="Trạm Tín Hiệu | Min Chứng Khoán", page_icon=BR.page_icon())
 # Private R2 mirror (only when [market_sync] is configured in Streamlit Secrets).
 import r2_bridge as R2B
 _R2_SYNC_STATUS = R2B.sync_for_streamlit()
@@ -1022,7 +1022,7 @@ def _personal_filter_panel(all_groups):
             st.button("Áp dụng", key="fp_load_button", on_click=load, args=(selected,))
             st.button("Xóa", key="fp_delete_button", on_click=delete, args=(selected,))
             st.download_button("Tải cấu hình JSON", FPL.encode(selected, saved[selected]), "min_trading_filter.json", "application/json", key="fp_export_json")
-        st.file_uploader("Nhập bộ lọc JSON", type=["json"], key="fp_import_file", help="Chọn file đã tải từ MIN Trading.")
+        st.file_uploader("Nhập bộ lọc JSON", type=["json"], key="fp_import_file", help="Chọn file đã tải từ MIN Chứng Khoán.")
         st.button("Nhập", key="fp_import_button", on_click=import_file)
         notice = ss.pop("_personal_filter_notice", None)
         if notice:
@@ -1596,8 +1596,8 @@ def mtf_cached(_frames: dict, code: str, key: str) -> dict:
 
 
 def _min_trading() -> str:
-    """Dòng 'Min Trading dd/mm/yyyy' cuối khung Vùng mua: ngày cập nhật dữ liệu + 1 ngày (dữ liệu cập nhật chiều, hôm sau mới gửi khách)."""
-    return f"Min Trading {(pd.Timestamp(latest_date) + pd.Timedelta(days=1)):%d/%m/%Y}"
+    """Dòng 'Min Chứng Khoán dd/mm/yyyy' cuối khung Vùng mua: ngày cập nhật dữ liệu + 1 ngày (dữ liệu cập nhật chiều, hôm sau mới gửi khách)."""
+    return f"Min Chứng Khoán {(pd.Timestamp(latest_date) + pd.Timedelta(days=1)):%d/%m/%Y}"
 
 
 def mtf_strategy_box(s: dict, code: str = "") -> str:
@@ -4026,7 +4026,7 @@ def _code_px(code: str) -> int:
 
 
 def _brand_tag() -> str:
-    """Dòng thương hiệu trên biểu đồ: TRẠM TÍN HIỆU | MIN TRADING (tên lấy từ brand.py)."""
+    """Dòng thương hiệu trên biểu đồ: TRẠM TÍN HIỆU | MIN CHỨNG KHOÁN (tên lấy từ brand.py)."""
     return (f'<b style="color:{TH.palette()["txt"]}">{BR.TITLE.upper()}</b> <span style="color:#6B7686">|</span> '
             f'<b style="color:#E8C47C">{BR.BRAND.upper()}</b>')
 
@@ -5594,7 +5594,7 @@ def page_livestream():
     </style>
     """, unsafe_allow_html=True)
     st.markdown(
-        '<div class="live-shell"><div class="live-eyebrow">MIN TRADING · ON AIR DASHBOARD</div>'
+        '<div class="live-shell"><div class="live-eyebrow">MIN CHỨNG KHOÁN · ON AIR DASHBOARD</div>'
         '<div class="live-title">TRẠM TÍN HIỆU <span style="color:#39d6a0">/ LIVESTREAM</span></div>'
         '<div class="live-sub">Phân tích đa khung thời gian · Dữ liệu cuối phiên theo nguồn đang chọn · '
         'Thông tin chỉ phục vụ tham khảo, không phải khuyến nghị đầu tư</div></div>',

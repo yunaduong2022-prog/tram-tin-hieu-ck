@@ -112,7 +112,7 @@ def render_macro(st,root,asof,sector):
     if data:
         from stock_profile_ui_v3062 import facts_html
         st.html(facts_html([(r['label'],fmt_vn(r['value'])+' '+r['unit']+' · '+r['day'].strftime('%d/%m/%Y')+(' · Cần cập nhật' if r['stale'] else '')) for r in data]))
-        st.caption('Nguồn dữ liệu vĩ mô sẵn có trong MIN Trading; ngày quan sát, không phải ngày công bố. Không suy ra lãi suất vay riêng doanh nghiệp.')
+        st.caption('Nguồn dữ liệu vĩ mô sẵn có trong MIN Chứng Khoán; ngày quan sát, không phải ngày công bố. Không suy ra lãi suất vay riêng doanh nghiệp.')
         with st.expander('Nguồn vĩ mô'):
             for r in data:st.markdown(f"[{r['source']} · {r['period']}]({r['url']})")
     else:st.caption('Chưa có dữ liệu vĩ mô phù hợp; chỉ hiển thị kênh tác động định tính.')

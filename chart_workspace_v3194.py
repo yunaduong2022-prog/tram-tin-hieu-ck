@@ -51,7 +51,7 @@ def overlay_safe(fig, *, mobile=False):
     if top < 95:
         return False
     headers = [a for a in fig.layout.annotations if a.xref == 'paper' and a.yref == 'paper' and a.y == 1]
-    identity = [a for a in headers if 'MIN TRADING' in str(a.text or '') and (a.x or 0) <= .02]
+    identity = [a for a in headers if ('MIN TRADING' in str(a.text or '') or 'MIN CHỨNG KHOÁN' in str(a.text or '')) and (a.x or 0) <= .02]
     if len(identity) != 1:
         return False
     # Long company names / MA labels use the normal flow fallback, not an overlapping toolbar.

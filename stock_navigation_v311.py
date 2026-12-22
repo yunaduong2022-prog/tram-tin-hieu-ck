@@ -119,7 +119,7 @@ def chart_identity(fig,code,name,tf,date,*,mobile=False,ma_html=""):
     margin=fig.layout.margin;old_top=int(margin.t or 0);extra=35+17*len(lines)+18*len(ma_lines)
     shifts=[int(a.yshift or 0) for a in fig.layout.annotations if a.xref=='paper' and a.yref=='paper' and a.y==1]
     yshift=max([0]+shifts+[old_top-24])+12
-    fig.add_annotation(xref='paper',yref='paper',x=0,y=1,xanchor='left',yanchor='bottom',yshift=yshift,showarrow=False,align='left',text='<b>'+'<br>'.join(escape(x) for x in lines)+'</b><br>'+escape({'D':'1D','W':'1W','M':'1M'}.get(str(tf),str(tf))+' · Dữ liệu '+str(date)+' · MIN TRADING')+suffix,font=dict(size=12 if mobile else 14))
+    fig.add_annotation(xref='paper',yref='paper',x=0,y=1,xanchor='left',yanchor='bottom',yshift=yshift,showarrow=False,align='left',text='<b>'+'<br>'.join(escape(x) for x in lines)+'</b><br>'+escape({'D':'1D','W':'1W','M':'1M'}.get(str(tf),str(tf))+' · Dữ liệu '+str(date)+' · MIN CHỨNG KHOÁN')+suffix,font=dict(size=12 if mobile else 14))
     fig.update_layout(height=int(fig.layout.height or 500)+extra,margin=dict(t=old_top+extra,autoexpand=True))
     return fig
 

@@ -85,10 +85,10 @@ def source_footer(model,notes,linked=False):
             dates=list(dict.fromkeys(date_label(d) or 'Báo cáo' for d,_ in entries))
             parts.append(name+' ('+', '.join(dates)+')')
     if periods:
-        fa='Dữ liệu tài chính MIN Trading ('+', '.join(date_label(d) for d in periods)+')'
+        fa='Dữ liệu tài chính MIN Chứng Khoán ('+', '.join(date_label(d) for d in periods)+')'
         parts.append(md(fa) if linked else fa)
     elif model.get('sector'):
-        parts.append('Dữ liệu tài chính MIN Trading')
+        parts.append('Dữ liệu tài chính MIN Chứng Khoán')
     return parts
 
 
@@ -182,7 +182,7 @@ def png(model,logo=None):
         for line in wrap(t,style,width):ops.append(('text',(x,y),line,style,color));y+=step
         return y
     def rect(x1,y1,x2,y2,c):ops.append(('rect',(x1,y1,x2,y2),c))
-    y=32; y=text(114 if logo else 40,y,'TRẠM TÍN HIỆU | MIN TRADING','brand',gold,1020);y+=5
+    y=32; y=text(114 if logo else 40,y,'TRẠM TÍN HIỆU | MIN CHỨNG KHOÁN','brand',gold,1020);y+=5
     y=text(40,max(y,100 if logo else y),model['code']+' · '+model['name'],'title',fg,1120)+6
     y=text(40,y,model['subtitle']+' · Ngày xem '+date_label(model['asof']),'small',muted,1120)+18
     if 'events' in model:
@@ -191,7 +191,7 @@ def png(model,logo=None):
             start=y; y=text(45,y,dates,'head',gold,1110);y=text(45,y,title,'head',fg,1110);y=text(45,y,detail,'body',fg,1110);y=text(45,y,status,'small',muted,1110)+18
             rect(40,y-8,1160,y-7,'#384455')
         if not rows:y=text(45,y,'Chưa có lịch sự kiện được xác nhận.','body',muted)+8
-        if len(rows)>n:y=text(45,y,f'Ảnh hiển thị {n}/{len(rows)} sự kiện. Xem đầy đủ trên MIN Trading.','small',muted)+8
+        if len(rows)>n:y=text(45,y,f'Ảnh hiển thị {n}/{len(rows)} sự kiện. Xem đầy đủ trên MIN Chứng Khoán.','small',muted)+8
         y=text(40,y,'Lịch sự kiện có thể được điều chỉnh theo thông báo mới.','small',muted)+8
     else:
         for i,(label,val) in enumerate(model['metrics']):

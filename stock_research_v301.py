@@ -10,7 +10,7 @@ def fmt(v):
 
 
 def source_line(block):
-    st.caption(f"Dữ liệu tài chính MIN Trading · Kỳ: {block['period'] or 'chưa xác định'} · Cập nhật/công bố: {block['updated'] or 'chưa có'}")
+    st.caption(f"Dữ liệu tài chính MIN Chứng Khoán · Kỳ: {block['period'] or 'chưa xác định'} · Cập nhật/công bố: {block['updated'] or 'chưa có'}")
     if block['source']: st.caption('Nguồn: '+block['source'])
     if block['caution']: st.caption(block['caution'])
 
@@ -96,7 +96,7 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
                 d=pd.DataFrame(q).rename(columns={'period':'Quý','growth':'YoY (%)'})
                 st.bar_chart(d,x='Quý',y='YoY (%)',height=235)
                 st.dataframe(d,hide_index=True,use_container_width=True)
-                st.caption('Nguồn: Dữ liệu tài chính MIN Trading · % so với cùng kỳ, không phải lợi nhuận tuyệt đối.')
+                st.caption('Nguồn: Dữ liệu tài chính MIN Chứng Khoán · % so với cùng kỳ, không phải lợi nhuận tuyệt đối.')
             else: st.caption('Chưa có chuỗi tăng trưởng quý của mã này.')
         from stock_workspace_v302 import render_quarterly
         render_quarterly(code)
@@ -138,14 +138,14 @@ def render(code, groups, meta=None, eod_price_vnd=None, eod_date=None, *, sectio
                     else:
                         st.caption(k+' · chưa đủ điểm biến động độc lập để vẽ biểu đồ hữu ích.')
                 st.dataframe(d.reset_index(),hide_index=True,use_container_width=True)
-                st.caption(f'Dữ liệu tài chính MIN Trading · {len(hist)} mốc dữ liệu.')
+                st.caption(f'Dữ liệu tài chính MIN Chứng Khoán · {len(hist)} mốc dữ liệu.')
             else: st.caption('Chưa có lịch sử định giá.')
     elif section=='So sánh ngành':
         label,stamp,ps=R.peers(code,groups)
         st.markdown('**'+label+'**')
         if len(ps)>1:
             st.dataframe(ps,hide_index=True,use_container_width=True)
-            st.caption('Nguồn: Dữ liệu tài chính MIN Trading · cùng ngày '+stamp+' · rổ tham khảo, chưa đảm bảo tương đồng mọi mô hình kinh doanh.')
+            st.caption('Nguồn: Dữ liệu tài chính MIN Chứng Khoán · cùng ngày '+stamp+' · rổ tham khảo, chưa đảm bảo tương đồng mọi mô hình kinh doanh.')
         else: st.info('Chưa có nhóm doanh nghiệp đối chiếu phù hợp cùng ngày chụp. Không tự ghép các mô hình khác nhau.')
     else:
         st.markdown('**Sự kiện và chất xúc tác**')

@@ -170,13 +170,13 @@ def render_thesis(st,code,manual,root,asof,latest_metrics=None,*,hide_empty=Fals
     from stock_profile_ui_v3062 import compact_markdown, facts_html
     thesis=manual.get('thesis','');risks=manual.get('risks','')
     if hide_empty and not (thesis or risks):return
-    st.caption('MIN TRADING · '+code+(' · Cập nhật nhận định: '+manual['updated'] if manual.get('updated') else ''))
+    st.caption('MIN CHỨNG KHOÁN · '+code+(' · Cập nhật nhận định: '+manual['updated'] if manual.get('updated') else ''))
     if not thesis and not hide_empty:st.caption('Chưa có nhận định được cập nhật.')
     if thesis:
         hi=named_highlights(thesis)
         if hi:
             st.html(facts_html([('Quỹ đất mới dự kiến' if k=='Quỹ đất mới' else k, v+' đồng' if v.endswith(' tỷ') else v) for k,v,_ in hi]))
-            st.caption('Nguồn: Nhận định MIN Trading; số liệu chưa đối chiếu độc lập.')
+            st.caption('Nguồn: Nhận định MIN Chứng Khoán; số liệu chưa đối chiếu độc lập.')
         with st.container(border=True):
             st.markdown(emphasized_note(thesis))
     if risks:quote_card(st,'RỦI RO ĐẦU TƯ',plain(risks),'#e27d86')
