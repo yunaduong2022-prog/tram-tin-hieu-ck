@@ -2410,7 +2410,7 @@ def _fp26_results(_p, quality):
                         f'<div class="stock-header"><div><div class="stock-title"><span class="stock-code">{code}</span>'
                         f'<span class="badge-forecast" style="background:{bg};color:{fg}">{forecast}</span></div>'
                         f'<div class="stock-company" title="{name_text}" style="margin-top:6px">{name_text}</div>{lean_html}</div>{status_html}</div>'
-                        f'<div class="price-box" style="flex-wrap:wrap"><span class="price-val" style="color:{_min_price_text_color(PC.display(code, r['Giá'], chg))}">{r["Giá"]:,.2f}</span>'
+                        f'<div class="price-box" style="flex-wrap:wrap"><span class="price-val" style="color:{_min_price_text_color(PC.display(code, r["Giá"], chg))}">{r["Giá"]:,.2f}</span>'
                         f'<span class="price-chg" style="color:{price_color}" title="{htmllib.escape(chg_tip)}">{chg_text}</span></div>'
                         + (f'<div class="muted" style="font-size:12px;margin:-4px 0 8px">{htmllib.escape(chg_sub).replace(chr(10), "<br>")}</div>' if chg_sub else "") +
                         filter_reason +
