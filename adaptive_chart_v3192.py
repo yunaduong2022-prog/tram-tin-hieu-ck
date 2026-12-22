@@ -31,7 +31,7 @@ def adaptive_rebalance(fig, *, mobile=False, code='', price=None, change='', col
         label=escape(str(code)); tone=color if re.fullmatch(r'#[0-9a-fA-F]{6}',str(color)) else 'inherit'
         for a in fig.layout.annotations:
             txt=str(a.text or '')
-            if a.xref=='paper' and a.yref=='paper' and a.y==1 and txt.startswith('<b>'+label) and 'MIN TRADING' in txt:
+            if a.xref=='paper' and a.yref=='paper' and a.y==1 and txt.startswith('<b>'+label) and ('MIN TRADING' in txt or 'MIN CHỨNG KHOÁN' in txt):
                 # Keep existing escaped company name, data date, timeframe and MA fragments.
                 tail=txt[len('<b>'+label):]
                 company,sep,details=tail.partition('</b><br>')

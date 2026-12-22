@@ -264,7 +264,7 @@ def _live_dashboard() -> None:
     st.markdown(CSS, unsafe_allow_html=True)
     st.markdown(
         '<div class="usn-headline">'
-        '<div class="usn-kicker">TRẠM TÍN HIỆU · MIN TRADING</div>'
+        '<div class="usn-kicker">TRẠM TÍN HIỆU · MIN CHỨNG KHOÁN</div>'
         '<div class="usn-title">THỊ TRƯỜNG MỸ &amp; HÀNG HÓA ĐÊM QUA</div>'
         '<div class="usn-subtitle">Bấm Phân tích chi tiết tại từng chỉ số để xem lũy kế '
         '5/10/20/60/120/252 phiên, vị trí vùng giá và tác động tới chứng khoán Việt Nam.</div>'

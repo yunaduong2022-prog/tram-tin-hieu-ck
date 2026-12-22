@@ -117,7 +117,7 @@ def render(code,groups,root=R.ROOT,frames_d=None,asof=None):
                 if rows2:
                     rows2.sort(key=lambda x:(x['Mã CP']!=code,x['Xếp hạng'] is None,x['Xếp hạng'] or 0))
                     with st.expander('Bảng xếp hạng cao su lưu trữ'):
-                        st.caption('Nguồn: Bảng xếp hạng ngành MIN Trading.')
+                        st.caption('Nguồn: Bảng xếp hạng ngành MIN Chứng Khoán.')
                         st.dataframe(rows2,hide_index=True,use_container_width=True)
         return
     name,label,m,universe=info

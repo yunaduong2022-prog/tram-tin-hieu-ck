@@ -36,7 +36,7 @@ class Navigation311(unittest.TestCase):
     def test_title_is_part_of_export_and_preserves_data(self):
         import plotly.graph_objects as go
         fig=go.Figure(go.Scatter(x=[1,2],y=[3,4]));fig.update_layout(height=420,margin=dict(t=35,b=30));old=fig.to_dict()['data'];chart_identity(fig,'KBC','Tên công ty <x>','D','11/12/2026')
-        self.assertEqual(old,fig.to_dict()['data']);self.assertIn('KBC',fig.layout.annotations[-1].text);self.assertIn('&lt;x&gt;',fig.layout.annotations[-1].text);self.assertIn('MIN TRADING',fig.layout.annotations[-1].text);self.assertGreater(fig.layout.margin.t,35)
+        self.assertEqual(old,fig.to_dict()['data']);self.assertIn('KBC',fig.layout.annotations[-1].text);self.assertIn('&lt;x&gt;',fig.layout.annotations[-1].text);self.assertIn('MIN CHỨNG KHOÁN',fig.layout.annotations[-1].text);self.assertGreater(fig.layout.margin.t,35)
     @unittest.skipUnless(importlib.util.find_spec('streamlit'),'requires Streamlit')
     def test_runtime_presets_and_view(self):
         from streamlit.testing.v1 import AppTest

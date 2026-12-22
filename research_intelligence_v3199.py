@@ -17,6 +17,15 @@ CSS = '''<style>
 .phr-research section[id]{scroll-margin-top:110px}
 @media(max-width:900px){.phr-research .v3199-earnings-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:650px){.phr-research .v3199-drivers,.phr-research .v3199-earnings-grid{grid-template-columns:1fr!important}}
+.phr-research .v3199-drivers{align-items:start;gap:10px}
+.phr-research .v3199-driver{padding:12px 14px;line-height:1.45}
+.phr-research .v3199-driver h3{margin:4px 0 6px}
+.phr-research .v3200-driver-metric{display:block;font-size:21px;line-height:1.25;color:var(--phr-text);margin:3px 0 6px;overflow-wrap:anywhere}
+.phr-research .v3200-caveat{color:var(--phr-gold);font-size:12px!important}
+.phr-research .v3200-driver-detail{margin-top:8px;border-top:1px solid var(--phr-line);padding-top:7px}
+.phr-research .v3200-driver-detail summary{cursor:pointer;color:var(--phr-blue);font-weight:650;font-size:12px;min-height:24px;line-height:24px}
+.phr-research .v3200-driver-detail summary:focus-visible{outline:2px solid var(--phr-blue);outline-offset:2px;border-radius:3px}
+.phr-research .v3200-driver-detail>div{padding-top:4px}
 </style>'''
 VALUATION_CSS='''<style>.vi3175.min3179-valuation .vi3175-kpi:nth-child(n+5){padding:5px 9px!important;min-height:0!important}.vi3175.min3179-valuation .vi3175-kpi:nth-child(n+5) b{font-size:17px!important}.vi3175.min3179-valuation .v3188-annual-grid{align-items:start!important}</style>'''
 FLOW_CSS='''<style>[class*="st-key-min3192_foreign_"] .min3187-flow-grid b{font-size:26px!important;line-height:1.25!important}</style>'''
@@ -30,12 +39,25 @@ DRIVERS = (
 ('Năng lượng và nông nghiệp công nghệ cao','Kỳ vọng · chưa xác nhận đóng góp', 'Mở rộng lĩnh vực có thể đa dạng hóa nguồn thu và khai thác nguồn lực, giảm phụ thuộc vào khoản thu chuyển đổi đất khi các dự án thực sự vận hành.', 'Chỉ có thể đánh giá doanh thu, lợi nhuận và dòng tiền khi biết quy mô, vốn, công suất và hiệu quả dự án. Kỳ vọng từ 2027 của FPTS chưa phải kết quả thực tế.', 'Xác minh phê duyệt, nguồn vốn, tiến độ, thời điểm vận hành và hợp đồng đầu ra.','Rủi ro đầu tư lớn, chậm vận hành hoặc hiệu quả thấp hơn dự kiến.'),
 )
 
+def display_brand(s):
+    """Rebrand rendered text only; no mutation of research sources or keys."""
+    return s.replace('MIN TRADING','MIN CHỨNG KHOÁN').replace('MIN Trading','MIN Chứng Khoán').replace('Min Trading','Min Chứng Khoán')
+
+# Short summaries are editorial paraphrases of DRIVERS, not new data.
+DRIVER_SUMMARIES = (
+    ('Động lực 2026–2027 · hữu hạn','3.550 tỷ dự báo','Bồi thường VSIP III và Bắc Tân Uyên 1 có thể tạo lợi nhuận và dòng tiền lớn, tùy tiến độ thực hiện.','Không phải số phải thu đã xác minh.'),
+    ('Tiềm năng dài hạn · có điều kiện','32,85% vốn NTC','Khai thác đất công nghiệp, dịch vụ và lợi nhuận liên kết có thể tạo nguồn thu sau giai đoạn bồi thường.','Phụ thuộc pháp lý, khách thuê và quyền lợi dự án.'),
+    ('Kinh doanh cốt lõi · có điều kiện','15,31% biên gộp Q3','Giá bán, sản lượng và kiểm soát chi phí quyết định khả năng phục hồi lợi nhuận thường xuyên.','Biên gộp toàn doanh nghiệp, không phải riêng cao su.'),
+    ('Kỳ vọng mới · chưa xác nhận','Từ 2027 theo FPTS','Năng lượng và nông nghiệp công nghệ cao có thể đa dạng hóa nguồn thu nếu đi vào vận hành.','Chưa xác nhận quy mô đóng góp.'),
+)
+
 def growth_html(code):
     if str(code).strip().upper()!='PHR': return ''
     cards=[]
-    for name,kind,why,impact,condition,risk in DRIVERS:
-        cards.append('<div class="v3199-driver"><span class="v3199-kind">'+escape(kind)+'</span><h3>'+escape(name)+'</h3>'+''.join('<p><b>'+escape(k)+'</b> '+escape(v)+'</p>' for k,v in [('Vì sao tăng trưởng:',why),('Tác động tài chính:',impact),('Điều kiện & thời điểm:',condition),('Rủi ro:',risk)])+'</div>')
-    return '<div class="v3199-growth"><h3>Phân tích chuyên sâu động lực tăng trưởng</h3><div class="v3199-drivers">'+''.join(cards)+'</div><p class="mini">Nhận định MIN Trading dựa trên snapshot WiData 16/12/2026, metadata FPTS 14/12/2026, VDSC và Vietcap đã lưu trên trang. Chưa đối chiếu đầy đủ báo cáo gốc; các dự báo không phải kết quả đã xác nhận.</p></div>'
+    for (name,kind,why,impact,condition,risk),(horizon,metric,brief,caveat) in zip(DRIVERS,DRIVER_SUMMARIES):
+        detail=''.join('<p><b>'+escape(k)+'</b> '+escape(v)+'</p>' for k,v in [('Vì sao tăng trưởng:',why),('Tác động tài chính:',impact),('Điều kiện & thời điểm:',condition),('Rủi ro:',risk)])
+        cards.append('<div class="v3199-driver"><span class="v3199-kind">'+escape(horizon)+'</span><h3>'+escape(name)+'</h3><strong class="v3200-driver-metric">'+escape(metric)+'</strong><p>'+escape(brief)+'</p><p class="v3200-caveat">'+escape(caveat)+'</p><details class="v3200-driver-detail"><summary>Xem phân tích chi tiết</summary><div><p class="v3199-kind">'+escape(kind)+'</p>'+detail+'</div></details></div>')
+    return '<div class="v3199-growth"><h3>Phân tích chuyên sâu động lực tăng trưởng</h3><div class="v3199-drivers">'+''.join(cards)+'</div><p class="mini">Nhận định MIN Chứng Khoán dựa trên snapshot WiData 16/12/2026, metadata FPTS 14/12/2026, VDSC và Vietcap đã lưu trên trang. Chưa đối chiếu đầy đủ báo cáo gốc; các dự báo không phải kết quả đã xác nhận.</p></div>'
 
 def append_section(s, marker, body):
     if marker not in s or not s.rstrip().endswith('</section>'): return s
