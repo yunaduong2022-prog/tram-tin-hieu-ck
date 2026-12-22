@@ -6,9 +6,9 @@ class CompactGrowth(unittest.TestCase):
     def test_all_details_preserved(self):
         s=r.growth_html('PHR')
         self.assertEqual(s.count('class="v3199-driver"'),4)
-        self.assertEqual(s.count('<details class="v3200-driver-detail">'),4)
-        self.assertNotIn('<details open',s)
-        self.assertEqual(s.count('Xem phân tích chi tiết'),4)
+        self.assertEqual(s.count('class="v3201-driver-row"'),16)
+        self.assertNotIn('<details',s)
+        self.assertNotIn('Xem phân tích chi tiết',s)
         for name,kind,*details in r.DRIVERS:
             self.assertIn(escape(name),s)
             self.assertIn(escape(kind),s)
@@ -32,6 +32,6 @@ class CompactGrowth(unittest.TestCase):
         self.assertIn('VSIP III Bắc Tân Uyên 1 3.550 tỷ 32,85%',t)
     def test_css(self):
         self.assertIn('grid-template-columns:1fr!important',r.CSS)
-        self.assertIn('summary:focus-visible',r.CSS)
+        self.assertIn('align-items:stretch',r.CSS)
         self.assertIn('var(--phr-text)',r.CSS)
 if __name__=='__main__':unittest.main()

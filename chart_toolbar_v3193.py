@@ -25,8 +25,8 @@ def quote_html(code, name, price, *, change='', color='', source=''):
     delta = f'<span style="font-size:14px;color:{tone}">{escape(str(change))}</span>' if change and value != '—' else ''
     return ('<div style="line-height:1.25;min-width:0;overflow-wrap:anywhere">'
             '<div style="display:flex;flex-wrap:wrap;align-items:baseline;column-gap:18px;row-gap:3px">'
-            f'<b style="font-size:28px">{escape(str(code))} | <span style="color:{tone}">{value}</span></b>{delta}'
-            f'<b style="font-size:17px">{escape(str(name))}</b></div>'
+            f'<b style="font-size:32px">{escape(str(code))} <span style="font-size:24px;color:{tone}">{value}</span></b>{delta}'
+            f'<b style="font-size:20px;flex:1;min-width: min(220px,100%);text-align:center">{escape(str(name))}</b></div>'
             f'<div style="font-size:11px;opacity:.78">{escape(str(source))}</div></div>')
 
 

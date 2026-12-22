@@ -39,27 +39,31 @@ def adaptive_rebalance(fig, *, mobile=False, code='', price=None, change='', col
                     break  # unknown identity format: preserve it untouched
                 company=company.removeprefix(' · ')
                 base=int(a.font.size or (12 if mobile else 14))
-                large=base*2
-                quote=f'<b><span style="font-size:{large}px">{label} | <span style="color:{tone}">{escape(fmt_vn(p,2))}</span></span></b>'
-                # V3196: the quote stays at the left; company occupies the unused
-                # middle of the same header row. Keep Plotly export identity intact.
+                ticker_size=base+18 if not mobile else base+16
+                price_size=base+10 if not mobile else base+8
+                quote=(f'<b><span style="font-size:{ticker_size}px">{label}</span>'
+                       f' <span style="font-size:{price_size}px;color:{tone}">{escape(fmt_vn(p,2))}</span></b>')
                 company_plain=unescape(re.sub(r'<[^>]+>', '', company))
-                inline=(not mobile and '<br' not in company.lower()
-                        and len(company_plain)<=42 and len(str(code))<=8 and len(str(change))<=32)
+                centered=(not mobile and company and '<br' not in company.lower()
+                          and len(company_plain)<=32 and len(str(code))<=8 and len(str(change))<=32
+                          and a.yanchor=='bottom')
                 delta_text=f'<span style="color:{tone};font-size:{base}px">{escape(str(change))}</span>' if change and not mobile else ''
-                if inline:
-                    # Nonbreaking gaps are supported by Plotly's SVG text renderer.
-                    # Shrink the gap for longer names; narrow/mobile use the old stack.
-                    gap='&nbsp;' * (26 if len(company_plain)<=28 else 12)
+                if centered:
                     delta=('&nbsp;'*3+delta_text) if delta_text else ''
-                    company_line=(gap+f'<span style="font-size:{base+3}px"><b>{company}</b></span>') if company else ''
-                    a.text=quote+delta+company_line+'<br>'+details
-                    extra=round((large-base)*1.45)+4
+                    a.text=quote+delta+'<br>'+details
+                    # Independent paper-coordinate annotation: true horizontal center,
+                    # not a variable-length string of spaces. Kept in PNG exports.
+                    detail_lines=len(re.split(r'<br\s*/?>',details,flags=re.I))
+                    fig.add_annotation(name='min3201-company',xref='paper',yref='paper',x=.5,y=1,
+                        xanchor='center',yanchor='bottom',showarrow=False,
+                        yshift=int(a.yshift or 0)+round(base*1.3*detail_lines)+2,
+                        text=f'<b>{company}</b>',font=dict(size=base+6,color=a.font.color))
+                    extra=round((ticker_size-base)*1.45)+4
                 else:
                     delta='<br>'+delta_text if delta_text else ''
                     company_line=f'<br>{company}' if company else ''
                     a.text=quote+delta+company_line+'<br>'+details
-                    extra=round((large-base)*1.45 + base*1.45*(bool(delta)+bool(company_line)))+4
+                    extra=round((ticker_size-base)*1.45 + base*1.45*(bool(delta)+bool(company_line)))+4
                 # Reserve only the necessary header height before allocating panes.
                 fig.update_layout(margin=dict(t=int(fig.layout.margin.t or 0)+extra))
                 break

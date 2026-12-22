@@ -61,6 +61,8 @@ def overlay_safe(fig, *, mobile=False):
     for a in headers:
         if a is identity[0]:
             continue
+        if a.name == 'min3201-company' and a.x == .5 and a.xanchor == 'center' and len(_plain(a.text)) <= 32:
+            continue
         if (a.x or 0) < .23:
             continue
         height = (int(a.font.size or 14) + 5) * max(1, len(re.split(r'<br\s*/?>', str(a.text or ''), flags=re.I)))
