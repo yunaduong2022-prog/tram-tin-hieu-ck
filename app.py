@@ -5165,7 +5165,9 @@ def page_stock():
                     st.html(title_html(TH.is_dark()))
                 else:
                     st.markdown("**Góc nhìn đa khung thời gian**")
-                _price_ctx=render_views(st,A,{h.split(" ·")[0]:v for h,v,_ in _ma_states},_plan,fresh=_fresh,valuation=_stock_meta,fa=_score_result,show_context=False)
+                from ma_horizon_v3202 import collect_ma_notes
+                _ma_notes=collect_ma_notes(frames,code,info["Giá"],fresh=_fresh)
+                _price_ctx=render_views(st,A,{h.split(" ·")[0]:v for h,v,_ in _ma_states},_plan,fresh=_fresh,valuation=_stock_meta,fa=_score_result,show_context=False,ma_notes=_ma_notes)
                 from stock_trading_context_v3111 import render_context
                 if _price_ctx:
                     _min3191_quote = (code, info["Giá"], next((m for m in chart_metrics if m.get("label") == "Giá"), {}), TH.is_dark())
