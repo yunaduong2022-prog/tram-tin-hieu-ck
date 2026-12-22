@@ -134,11 +134,15 @@ def render_context(st,ctx,*,compact=False,quote=None):
         st.warning('Không mua đuổi khi giá sát đỉnh cũ hoặc kháng cự, chưa xác nhận vượt và giữ được vùng giá. CÓ THỂ TRADING không đồng nghĩa mua ngay.')
     elif ctx['status']=='breakdown':
         st.warning('Giá dưới hỗ trợ; chưa có xác nhận phục hồi.')
-    a,b=st.columns(2)
-    for col,(title,detail) in zip((a,b),context_scenarios(ctx)):
-        with col:
-            st.markdown('**'+title+'**')
-            st.write(detail)
+    if compact and quote is not None:
+        from technical_visual_v3204 import scenarios_html
+        st.html(scenarios_html(context_scenarios(ctx)))
+    else:
+        a,b=st.columns(2)
+        for col,(title,detail) in zip((a,b),context_scenarios(ctx)):
+            with col:
+                st.markdown('**'+title+'**')
+                st.write(detail)
     st.caption('Đang nắm giữ: theo dõi phản ứng giá tại các mốc. Chưa có vị thế: chờ xác nhận, tránh mua đuổi. Kịch bản tham khảo, không phải tín hiệu vào lệnh.')
     with st.expander('Phương pháp xác định vùng giá',expanded=False):
         st.caption('Đỉnh/đáy 20 phiên trước và swing đã xác nhận; nghìn đồng/CP (chỉ số: điểm). Ngưỡng ATR và khối lượng mang tính thử nghiệm; không phải dự báo chắc chắn.')
