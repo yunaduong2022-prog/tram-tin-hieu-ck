@@ -30,13 +30,27 @@ class Technical3178(unittest.TestCase):
             self.assertEqual([x for x in a.log if x[0]!='html'],[x for x in b.log if x[0]!='html'])
             h=next(x[1][0] for x in b.log if x[0]=='html');self.assertIn('min3178-levels',h)
             for val in ('28,15','27,10','26,50'):self.assertIn(val,h)
+    def test_current_quote(self):
+        for dark in (False,True):
+            for color in ('#CF2030','#008653','#95600F','#A33DDB','#1596B7'):
+                ctx=dict(status='near_support',close=27.35,resistance=28.15,support=27.4,range_low=26.5,atr=1.,retest=None,near_resistance=False)
+                for compact in (True,False):
+                    st=Fake();render_context(st,ctx,compact=compact,quote=('PHR',27.35,{'px_color':color,'px_chg':'-0,80 (-2,84%)'},dark))
+                    h=next(x[1][0] for x in st.log if x[0]=='html')
+                    self.assertIn('PHR | 27,35',h);self.assertIn('Giá hiện tại',h);self.assertIn('style="color:'+color+'"',h);self.assertIn('-0,80 (-2,84%)',h)
+                    self.assertEqual(h.count('<div class="min3178-level'),5)
+                    self.assertLess(h.index('PHR | 27,35'),h.index('Kháng cự tham chiếu'))
+            h=levels_html([('A',1),('B',2),('C',3)],current=('HPG',25.4,26.0,{'px_color':'#CF2030','px_chg':'wrong'},dark))
+            self.assertIn('HPG | 25,40',h);self.assertIn('Giá đóng cửa Ngày',h);self.assertNotIn('wrong',h)
+            h=levels_html([('A',1),('B',2),('C',3)],current=('<X>',None,None,{},dark))
+            self.assertIn('&lt;X&gt; | —',h);self.assertNotIn('<X>',h)
     def test_scope_and_order(self):
         s=(ROOT/'app.py').read_text(encoding='utf-8-sig');p=next(n for n in ast.parse(s).body if isinstance(n,ast.FunctionDef) and n.name=='page_stock');s=ast.get_source_segment(s,p)
         self.assertIn('_min3178_compact = code == "PHR"',s)
         self.assertIn('st.container() if not _min3178_compact else st.container(key="min3178_technical")',s)
         self.assertLess(s.index('st.html(title_html(TH.is_dark()))'),s.index('if _min3178_compact: st.caption(_min3178_price_note)'))
         self.assertLess(s.index('if _min3178_compact: st.caption(_min3178_price_note)'),s.index('anchor(st,"technical")\n    alert_banner(a, tf)'))
-        self.assertIn('else: render_context(st, _price_ctx)',s)
+        self.assertIn('else: render_context(st, _price_ctx, quote=_min3191_quote)',s)
         self.assertIn('_stock_score_panel_below_chart(side=True)',s)
 
 if __name__=='__main__':unittest.main()

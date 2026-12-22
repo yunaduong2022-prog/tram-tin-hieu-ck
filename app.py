@@ -5121,8 +5121,9 @@ def page_stock():
                 _price_ctx=render_views(st,A,{h.split(" ·")[0]:v for h,v,_ in _ma_states},_plan,fresh=_fresh,valuation=_stock_meta,fa=_score_result,show_context=False)
                 from stock_trading_context_v3111 import render_context
                 if _price_ctx:
-                    if _min3178_compact: render_context(st, _price_ctx, compact=True)
-                    else: render_context(st, _price_ctx)
+                    _min3191_quote = (code, info["Giá"], next((m for m in chart_metrics if m.get("label") == "Giá"), {}), TH.is_dark())
+                    if _min3178_compact: render_context(st, _price_ctx, compact=True, quote=_min3191_quote)
+                    else: render_context(st, _price_ctx, quote=_min3191_quote)
                 else:st.caption("Vị trí giá: chưa đủ dữ liệu Ngày cập nhật.")
             if _min3178_compact: st.caption(_min3178_price_note)
     from research_glossary_v3181 import show_glossary
