@@ -1,5 +1,6 @@
 """PHR presentation helpers. Inputs are existing archived data; no provider/scoring changes."""
 from html import escape
+from research_ui_v3197 import CSS as refinement_css, compact_cash_panel, merge_broker_tables, risk_status
 import re, math
 
 CSS='''<style>
@@ -22,6 +23,8 @@ CSS='''<style>
 .vi3175.min3179-valuation .v3188-annual-grid .min3180-annual{margin:0;border:0;padding:0}
 @media(max-width:620px){.phr-research .v3188-cfo-row{grid-template-columns:54px minmax(0,1fr) 64px;gap:5px}.phr-research .v3187-donut{min-width:0}}
 </style>'''
+
+CSS += refinement_css
 
 def once(s,a,b):
     if s.count(a)!=1: raise ValueError('V3188 source markup mismatch: '+a[:100])
@@ -67,7 +70,7 @@ def risk_html(s):
 
 def chart_labels(fig):
     # Plotly hide mode suppresses values in half-width charts. No y/x edits.
-    fig.update_layout(uniformtext_minsize=9,uniformtext_mode='show',margin=dict(l=53,r=22,t=55,b=65))
+    fig.update_layout(uniformtext_minsize=9,uniformtext_mode='show',bargap=.46,bargroupgap=.25,margin=dict(l=48,r=18,t=45,b=55))
     for t in fig.data:
         if t.type=='bar':t.update(textfont=dict(size=10),cliponaxis=False)
     return fig
@@ -76,7 +79,7 @@ def broker_detail(body,band):
     body=body.replace('>Khác</td>','>Khác – theo phân loại nguồn</td>')
     for name in ('FPTS','TCBS','BSC'):
         body=re.sub(r'(<td[^>]*>)('+name+r'(?=\s*·))',r'\1<span class="v3188-broker-'+name.lower()+r'">\2</span>',body)
-    return body+band
+    return merge_broker_tables(body)+band
 
 def missing_markers(fig,dates,net,dark):
     absent=[d for d,v in zip(dates,net) if v is None or not math.isfinite(float(v))]

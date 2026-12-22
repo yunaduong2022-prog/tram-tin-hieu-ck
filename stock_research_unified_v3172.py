@@ -85,9 +85,10 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
     if show_summary:render_summary(st,code,dark=dark)
     parts['business']=business_layout(land_labels(business_html(project_tracker(parts['business']))))
     if not interactive:parts['broker']=broker_chart(parts['broker'])
-    parts['cash']=cash_html(compact_cash(parts['cash']))
+    from research_ui_v3197 import compact_cash_panel, risk_status
+    parts['cash']=compact_cash_panel(cash_html(compact_cash(parts['cash'])))
     parts['quality']=quality_html(parts['quality'])
-    parts['risk']=risk_html(parts['risk'])
+    parts['risk']=risk_status(risk_html(parts['risk']))
     anchor(st,'overview');show('business')
     show_glossary(st,'business')
     # Preserve approved company profile and manual source, without the old valuation block.

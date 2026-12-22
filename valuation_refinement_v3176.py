@@ -100,7 +100,8 @@ def render_html(code,years,d,archives,peer_label,peer_day,peers,dark,scope="all"
             if not s:continue
             left+=band(k,s)
         left+=table(['Chỉ số','Hiện tại','TB','Trung vị','So TB','±1 SD'],[[LABELS[k],fmt(s['current'],k),fmt(s['mean'],k),fmt(s['median'],k),gapfmt(gap(s['current'],s['mean'])),f'{s["mean"]-s["sd"]:.2f} – {s["mean"]+s["sd"]:.2f}'] for k,s in stats.items()])
-        left+=table(['Chỉ số','Min','P10','P25','P50','P75','P90','Max'],[[LABELS[k]]+[fmt(s[q],k) for q in ('min','p10','p25','median','p75','p90','max')] for k,s in stats.items()])
+        from research_ui_v3197 import valuation_details
+        left+=valuation_details(table(['Chỉ số','Min','P10','P25','P50','P75','P90','Max'],[[LABELS[k]]+[fmt(s[q],k) for q in ('min','p10','p25','median','p75','p90','max')] for k,s in stats.items()])) if code=="PHR" else table(['Chỉ số','Min','P10','P25','P50','P75','P90','Max'],[[LABELS[k]]+[fmt(s[q],k) for q in ('min','p10','p25','median','p75','p90','max')] for k,s in stats.items()])
     else:
         left+='<div class="vi3175-meta">Chưa có chuỗi WiData theo phiên cho mã này. Dữ liệu lưu trữ theo quý, tách riêng nguồn, không so chéo với thị giá hôm nay.</div>'
         if archives:
@@ -139,6 +140,9 @@ def render_html(code,years,d,archives,peer_label,peer_day,peers,dark,scope="all"
         from research_final_v3188 import CSS as refine_css
         from research_design_v3180 import CSS as final_css
         html=valuation_html(html.replace(" · V3.1.7.7</h3>","</h3>",1),dark)+final_css+refine_css
+    if code=="PHR":
+        from research_ui_v3197 import VALUATION_CSS
+        html += VALUATION_CSS
     return html
 
 def render(st,code,groups,root=R.ROOT,day=None,dark=True,interactive=True):
