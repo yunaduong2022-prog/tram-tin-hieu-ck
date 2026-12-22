@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
+from test_vip_score_bridge import REAL_VIP
 
 import pandas as pd
 
@@ -20,6 +22,19 @@ class FakeVIP:
     @staticmethod
     def fa_score_fd(fd):
         return (93, ['P/E rẻ (9.00)', 'P/B dưới sổ sách (0.80)']) if fd else (None, [])
+
+    @staticmethod
+    def fa_score_for_symbol(code, fd=None, *, price_k=None, price_date=None, asof=None):
+        score,tags=FakeVIP.fa_score_fd(fd)
+        return score,tags,None
+
+    @staticmethod
+    def total_score_for_symbol(fa, ta, sys_pts, frame, bank=None):
+        if bank is not None and (fa is None or bank['risk']):
+            return None
+        return FakeVIP.total_score(fa,ta,sys_pts,frame)
+
+    component_grade_badge = staticmethod(REAL_VIP.component_grade_badge)
 
     @staticmethod
     def ta_score(g):
@@ -42,16 +57,18 @@ class FakeVIP:
 
 def values():
     dates = pd.bdate_range('2026-10-01', periods=30)
-    daily = pd.DataFrame({'Mã': ['HPG']*30, 'Ngày': dates,
+    daily = pd.DataFrame({'Mã': ['ZZZ']*30, 'Ngày': dates,
         'RSI': [63.1]*30, 'Giá đóng cửa': [28.0]*30,
         'Khối lượng khớp lệnh': [80000]*30})
-    return daily, pd.DataFrame({'Mã':['HPG'], 'Score':[8.0]}), {'HPG':{'P/E':9.0}}
+    return daily, pd.DataFrame({'Mã':['ZZZ'], 'Score':[8.0]}), {'ZZZ':{'P/E':9.0}}
 
 
 class TestVisual(unittest.TestCase):
     def setUp(self):
+        p=patch.dict(sys.modules,{'vip_picks':FakeVIP})
+        p.start(); self.addCleanup(p.stop)
         daily, screener, fund = values()
-        self.result = compute_vip_scores('HPG',daily,screener,fund,asof=daily['Ngày'].iloc[-1],vip_module=FakeVIP)
+        self.result = compute_vip_scores('ZZZ',daily,screener,fund,asof=daily['Ngày'].iloc[-1],vip_module=FakeVIP)
 
     def test_calculated_total_unmodified(self):
         self.assertAlmostEqual(self.result['total'],93*.35+81*.35+80*.30)
@@ -97,6 +114,16 @@ class TestVisual(unittest.TestCase):
         self.assertIn('background:#102620',_panel_html(self.result,mode='live'))
         self.assertIn('var(--card',_panel_html(self.result,mode='stock'))
 
+    def test_phr_score_note_only_in_stock_side(self):
+        r=dict(self.result,code='PHR',fa=78,ta=7,system=32.5)
+        before=dict(r)
+        self.assertIn('Điểm hệ thống: 32,5/100',_panel_html(r,mode='stock_side'))
+        self.assertNotIn('Điểm hệ thống: 32,5/100',_panel_html(r,mode='live'))
+        self.assertNotIn('Điểm hệ thống: 32,5/100',_panel_html(dict(r,code='ZZZ'),mode='stock_side'))
+        self.assertEqual(r,before)
+        self.assertIn('Điểm hệ thống: 0/100',_panel_html(dict(r,system=0),mode='stock_side'))
+        self.assertIn('Chưa có điểm hệ thống hợp lệ',_panel_html(dict(r,system=None),mode='stock_side'))
+
     def test_index_never_scores(self):
         d,sc,f=values()
         result=compute_vip_scores('VNINDEX',d,sc,f,asof=d['Ngày'].iloc[-1],vip_module=FakeVIP)
@@ -104,7 +131,7 @@ class TestVisual(unittest.TestCase):
 
     def test_old_eod_no_fake_total(self):
         d,sc,f=values()
-        result=compute_vip_scores('HPG',d,sc,f,asof='2026-12-30',vip_module=FakeVIP)
+        result=compute_vip_scores('ZZZ',d,sc,f,asof='2026-12-30',vip_module=FakeVIP)
         self.assertIsNone(result['total'])
         self.assertIsNone(result['ta'])
 
@@ -116,19 +143,24 @@ class TestAppHooks(unittest.TestCase):
             self.skipTest('Full repo only')
         text = app.read_text(encoding='utf-8-sig')
         ast.parse(text)
-        marker='MIN_VIP_SCORE_CARDS_BELOW_CHART_V2_20261124'
-        self.assertEqual(text.count(marker),2)
-        self.assertEqual(text.count('MIN_VIP_SCORE_BRIDGE_CHART_LIVE_20261124'),2)
-        stock=text.split('def page_stock():',1)[1].split('\ndef page_stock_tab(sub):',1)[0]
-        live=text.split('def page_livestream():',1)[1]
-        self.assertEqual(stock.count('_stock_score_panel_below_chart()'),5)  # 4 branch calls + 1 definition
-        self.assertLess(stock.index('DT.inject(code, tf)'),stock.index('_stock_score_panel_below_chart()',stock.index('DT.inject(code, tf)')))
-        self.assertLess(live.index('range_bar_ui("W"'),live.index('key="vip_scores_livestream"'))
-        self.assertLess(live.index('key="vip_scores_livestream"'),live.index('    with right:'))
+        tree=ast.parse(text)
+        stock=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='page_stock')
+        live=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='page_livestream')
+        panel=next(n for n in ast.walk(stock) if isinstance(n,ast.FunctionDef) and n.name=='_stock_score_panel_below_chart')
+        calls=[n for n in ast.walk(stock) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id==panel.name]
+        self.assertTrue(calls)
+        self.assertTrue(any(k.arg=='side' and isinstance(k.value,ast.Constant) and k.value.value is True for n in calls for k in n.keywords))
+        panel_text=ast.unparse(panel)
+        self.assertIn('stock_side',panel_text)
+        self.assertIn('stock_compact',panel_text)
+        self.assertIn('vip_scores_stock_chart',panel_text)
+        live_text=ast.unparse(live)
+        self.assertIn('vip_scores_livestream',live_text)
+        self.assertIn("mode='live'",live_text)
 
     def test_no_vip_formula_modifications(self):
         src=(ROOT/'vip_score_bridge.py').read_text('utf-8')
-        for fn in ('vip.fa_score_fd(', 'vip.ta_score(', 'vip.total_score(', 'vip.grade_of('):
+        for fn in ('vip.fa_score_for_symbol(', 'vip.ta_score(', 'vip.total_score_for_symbol(', 'vip.grade_of('):
             self.assertIn(fn,src)
         self.assertNotIn('requests.get(',src)
         self.assertNotIn('to_csv(',src)

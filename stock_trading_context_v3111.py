@@ -124,6 +124,10 @@ def render_context(st,ctx,*,compact=False,quote=None):
         st.html(levels_html(levels))
     else:
         st.html(facts_html(levels))
+    if compact and ctx.get('status')=='near_support':
+        close,support=(number(ctx.get(k)) for k in ('close','support'))
+        if close is not None and support is not None and close<support:
+            st.caption('Giá đóng cửa dưới mốc hỗ trợ tham chiếu, nhưng còn trong vùng dung sai của hệ thống; chưa xác nhận mất hỗ trợ.')
     if ctx['status']=='retest' and number(ctx.get('retest')) is not None:
         st.caption('Mốc breakout trước đó đang kiểm định: '+fmt_vn(ctx['retest'],2)+'. Khác với kháng cự hiện tại.')
     if caution_at_resistance(ctx) or ctx['status'] in ('extended','above_unconfirmed'):
