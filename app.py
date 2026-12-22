@@ -4069,7 +4069,7 @@ def make_chart(a, code, tf, layers, metrics=None, mobile=False, bars=None, drag=
     sub_hdr_right: chỉ đổi vị trí dòng giá trị các khung chỉ báo phụ (True = góc dưới bên phải, False = góc trên trái); None = theo hdr_right. Trang Cổ phiếu dùng True.
     hdr_right: dòng giá trị của các khung chỉ báo phụ (VOL / MA20, MACD, RSI...) đặt ở góc dưới bên phải khung thay vì góc trên trái (Livestream).
     code_w: phần bề ngang (0-1) dành cho mã + giá ở đầu biểu đồ; tên công ty, O/H/L/C và các chỉ số bắt đầu từ mốc này (cột hẹp như Livestream cần số lớn hơn).
-    title_text: không có metrics thì thay dòng thương hiệu TRẠM TÍN HIỆU | MIN CHỨNG KHOÁN bằng chữ này (Livestream ghi KHUNG TUẦN)."""
+    title_text: không có metrics thì thay dòng thương hiệu TRẠM TÍN HIỆU | MIN TRADING bằng chữ này (Livestream ghi KHUNG TUẦN)."""
     g = a["g"]
     t = g.tail(bars or BARS_SHOWN[tf])
     x = t["Ngày"]
