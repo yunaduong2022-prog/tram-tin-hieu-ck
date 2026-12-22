@@ -4669,7 +4669,7 @@ def page_stock():
     all_eod = _all_eod_symbols_cached(EOD_CSV, os.path.getmtime(EOD_CSV)) if data_mode == MODE_EOD else []
     codes = sorted(set(res_df["Mã"].astype(str).str.upper()) | set(INDEX_LIST) | set(all_eod))
     saved = st.session_state.get("selected_code")
-    c1, c_star, c2, c3 = st.columns([1.2, 0.42, 1.9, 1.8])
+    c1, c_star, c3 = st.columns([1.8, 0.42, 1.8])
     code = c1.selectbox("Mã cổ phiếu", codes, index=codes.index(saved) if saved in codes else 0)
     st.session_state["selected_code"] = code
     with c_star:                                    # ngôi sao: bấm để thêm / bỏ mã khỏi Watchlist
@@ -4767,7 +4767,21 @@ def page_stock():
         if not _events_done:
             _upcoming_events_below_chart()
 
-    tf = c2.selectbox("Khung thời gian", ["1H", "D", "W", "M"], index=1, format_func=TF_LABEL.get, key="min302_tf")
+    _min3178_compact = code == "PHR"
+    summary_slot = st.container() if not _min3178_compact else st.container(key="min3178_technical")
+    anchor(st,"technical")
+    from chart_toolbar_v3193 import tf_label, quote_html, compact_defaults, add_indicator
+    from adaptive_chart_v3192 import adaptive_rebalance as _adapt3193
+    from stock_chart_layout_v312 import rebalance as rebalance3193
+    _min3193_alert = st.container()
+    with st.container(key="min3193_chart_toolbar"):
+        _min3193_qcol, c2, _min3193_icol = st.columns([5,1.15,2],gap="small",vertical_alignment="center")
+        _min3193_quote_slot = _min3193_qcol.empty()
+        tf = c2.selectbox("Khung thời gian", ["1H", "D", "W", "M"], index=1, format_func=tf_label, key="min302_tf", label_visibility="collapsed", help="1h: 1 giờ · D: Ngày · W: Tuần · M: Tháng")
+        _indicator_menu = _min3193_icol.popover("ƒx Chỉ báo",use_container_width=True)
+    def _min3193_quote(value, metric, source):
+        _min3193_quote_slot.html(quote_html(code,_chart_name(code),value,change=metric.get("px_chg",""),color=metric.get("px_color",""),source=source))
+    _min3193_quote(None,{},"Chưa có giá nến")
     # MIN_VIP_SCORE_BRIDGE_CHART_LIVE_20261124
     # MIN_VIP_SCORE_CARDS_BELOW_CHART_V2_20261124
     from vip_score_bridge import render_vip_scores as _render_vip_scores_chart
@@ -4813,10 +4827,13 @@ def page_stock():
             st.caption("Ichimoku dài hạn có thể chưa đủ lịch sử để hiển thị.")
         # Match Livestream: show the D/W MA values row and draw the MA20 curve.
         # MA row values come from confirmed EOD; MA20 curve is native DNSE bars.
-        reset_stock_layers("min302_layers_dnse", LAYER_DEFAULT + ["MA20"])
-        _layers = [x for x in pick_layers(default=LAYER_DEFAULT + ["MA20"], key="min302_layers_dnse") if x in {
-            MA_LAYER, "MA20", "Bollinger", "Dual Ichimoku", "EMA 50/200", "Hull Suite",
-            "Supertrend", "Khối lượng", "MACD", "RSI", "StochRSI"}]
+        with _indicator_menu:
+            _hour_defaults = compact_defaults(LAYER_OPTS)
+            reset_stock_layers("min302_layers_dnse", _hour_defaults)
+            _hour_allowed = {MA_LAYER, "MA20", "Bollinger", "Dual Ichimoku", "EMA 50/200", "Hull Suite", "Supertrend", "Khối lượng", "MACD", "RSI", "StochRSI"}
+            _hour_opts=[x for x in LAYER_OPTS if x in _hour_allowed and x != MA_LAYER]
+            add_indicator(st,"min302_layers_dnse",_hour_opts,_hour_defaults)
+            _layers = render_layer_controls(st,_hour_opts,"min302_layers_dnse",_hour_defaults)
         if len(_g) < 30:
             _layers = [x for x in _layers if x == "Khối lượng"]
         _close = float(_g["Giá đóng cửa"].iat[-1])
@@ -4837,6 +4854,8 @@ def page_stock():
             if _met["label"] == "Vol vs MA10":
                 _r = pd.to_numeric(_g["Vol_vs_MA10"].iat[-1], errors="coerce")
                 _met["value"] = f"{float(_r):.1f}x" if pd.notna(_r) else "—"
+        _min3193_metric = next((m for m in _metrics if m.get("label")=="Giá"),{})
+        _min3193_quote(_close,_min3193_metric,f"DNSE {tf} · {_last:%d/%m/%Y %H:%M}")
         _mob = is_mobile()
         _drag, _plot_cfg = "pan", desktop_chart_opts()
         _n = None
@@ -4857,7 +4876,9 @@ def page_stock():
             _figure = make_chart({"g": _g, "enough": False, "ma_values_source": "EOD"}, code, tf, _layers,
                                  None if _mob else _metrics, _mob, _n, _drag,
                                  sub_hdr_right=not _mob)
-            st.plotly_chart(chart_identity(_figure,code,_chart_name(code),tf,_last.strftime("%d/%m/%Y %H:%M"),mobile=_mob), config=chart_config(_plot_cfg,code,tf), **_STRETCH)
+            _figure=chart_identity(rebalance3193(_figure,mobile=_mob),code,_chart_name(code),tf,_last.strftime("%d/%m/%Y %H:%M"),mobile=_mob)
+            _figure=_adapt3193(_figure,mobile=_mob,code=code,price=_close,change=_min3193_metric.get("px_chg",""),color=_min3193_metric.get("px_color",""))
+            st.plotly_chart(_figure, config=chart_config(_plot_cfg,code,tf), **_STRETCH)
             if not _mob:
                 range_bar_ui(tf, len(_g), ns="dnse_")
                 CH.inject()
@@ -4954,10 +4975,14 @@ def page_stock():
         st.caption(f"Nguồn gốc: VCI · interval=1H · nến cuối {stamp:%H:%M %d/%m/%Y} (giờ VN) "
                    f"· {len(hourly_g)} nến đã lưu · KHÔNG phải nến 15m tổng hợp.")
         st.caption("Dữ liệu 1H là dữ liệu quan sát; không kết hợp giá EOD vào nến hoặc tự sinh tín hiệu giao dịch 1H.")
-        reset_stock_layers("min302_layers_hour")
-        hourly_layers_all = pick_layers(key="min302_layers_hour")
         hourly_allowed = {"MA20", "Bollinger", "Dual Ichimoku", "EMA 50/200",
                           "Hull Suite", "Supertrend", "Khối lượng", "MACD", "RSI", "StochRSI"}
+        with _indicator_menu:
+            _hour_defaults=compact_defaults(LAYER_OPTS)
+            reset_stock_layers("min302_layers_hour",_hour_defaults)
+            _hour_opts=[x for x in LAYER_OPTS if x in hourly_allowed]
+            add_indicator(st,"min302_layers_hour",_hour_opts,_hour_defaults)
+            hourly_layers_all = render_layer_controls(st,_hour_opts,"min302_layers_hour",_hour_defaults)
         hourly_layers = [key for key in hourly_layers_all if key in hourly_allowed]
         if len(hourly_g) < 30:
             hourly_layers = [key for key in hourly_layers if key == "Khối lượng"]
@@ -4979,6 +5004,8 @@ def page_stock():
             if m['label'] == 'Vol vs MA10':
                 r = pd.to_numeric(hourly_g['Vol_vs_MA10'].iat[-1], errors='coerce')
                 m['value'] = f"{float(r):.1f}x" if pd.notna(r) else '—'
+        _min3193_metric=next((m for m in header_metrics if m.get("label")=="Giá"),{})
+        _min3193_quote(close,_min3193_metric,f"VCI 1H · {stamp:%d/%m/%Y %H:%M}")
         mob = is_mobile()
         drag, cfg, bars = 'pan', desktop_chart_opts(), None
         if mob:
@@ -4992,12 +5019,15 @@ def page_stock():
                                  key="mob_bars_native_1H")
         else:
             bars = range_bars('1H', len(hourly_g))
-        main_hour, side_hour = st.columns([2.2, 1])
+        main_hour = st.container()
+        side_hour = st.expander("Chỉ báo tham khảo · 1H",expanded=False)
         with main_hour:
             figure = make_chart({'g': hourly_g, 'enough': False}, code, '1H', hourly_layers,
                                 None if mob else header_metrics, mob, bars, drag,
                                 sub_hdr_right=not mob)
-            st.plotly_chart(chart_identity(figure,code,_chart_name(code),"1H",pd.Timestamp(hourly_g["Ngày"].iat[-1]).strftime("%d/%m/%Y %H:%M"),mobile=mob), config=chart_config(cfg,code,"1H"), **_STRETCH)
+            figure=chart_identity(rebalance3193(figure,mobile=mob),code,_chart_name(code),"1H",pd.Timestamp(hourly_g["Ngày"].iat[-1]).strftime("%d/%m/%Y %H:%M"),mobile=mob)
+            figure=_adapt3193(figure,mobile=mob,code=code,price=close,change=_min3193_metric.get("px_chg",""),color=_min3193_metric.get("px_color",""))
+            st.plotly_chart(figure, config=chart_config(cfg,code,"1H"), **_STRETCH)
             if not mob:
                 range_bar_ui('1H', len(hourly_g))
                 CH.inject()
@@ -5015,22 +5045,21 @@ def page_stock():
         return
     include_short = c3.toggle("Mô phỏng cả lệnh Bán (short)", value=False, key="min302_short",
                               help="Thị trường VN không bán khống được, mặc định chỉ tính lệnh Mua.")
-    _min3178_compact = code == "PHR"
-    summary_slot = st.container() if not _min3178_compact else st.container(key="min3178_technical")
     from stock_chart_layout_v312 import preset_label, rebalance
     # MA values belong to the header; the EOD chart controls only actual traces.
     _chart_opts=[x for x in LAYER_OPTS if x != MA_LAYER]
     _chart_defaults=[x for x in STOCK_EOD_LAYER_DEFAULT if x != MA_LAYER]
+    _chart_defaults=compact_defaults(_chart_defaults)
     _presets={k:[x for x in v if x != MA_LAYER] for k,v in presets(LAYER_OPTS).items()}
-    anchor(st,"technical")
-    _preset_cols=st.columns(3)
-    _selected_layers=set(st.session_state.get("min302_layers_eod",_chart_defaults) or []) & set(_chart_opts)
-    _active_preset=preset_label(_presets,_selected_layers)
-    st.caption("Chế độ biểu đồ: "+_active_preset)
-    for _col,(_label,_values) in zip(_preset_cols,_presets.items()):
-        _col.button(("✓ " if _label==_active_preset else "")+_label,key="stock311_preset_"+_label,on_click=_restore_stock_layers,args=("min302_layers_eod",tuple(_values)),use_container_width=True,type="primary" if _selected_layers==set(_values) else "secondary")
-    with st.expander("Tùy chỉnh chỉ báo",expanded=False):
+    with _indicator_menu:
+        _preset_cols=st.columns(3)
+        _selected_layers=set(st.session_state.get("min302_layers_eod",_chart_defaults) or []) & set(_chart_opts)
+        _active_preset=preset_label(_presets,_selected_layers)
+        st.caption("Chế độ biểu đồ: "+_active_preset)
+        for _col,(_label,_values) in zip(_preset_cols,_presets.items()):
+            _col.button(("✓ " if _label==_active_preset else "")+_label,key="stock311_preset_"+_label,on_click=_restore_stock_layers,args=("min302_layers_eod",tuple(_values)),use_container_width=True,type="primary" if _selected_layers==set(_values) else "secondary")
         reset_stock_layers("min302_layers_eod", _chart_defaults)
+        add_indicator(st,"min302_layers_eod",_chart_opts,_chart_defaults)
         layers = render_layer_controls(st,_chart_opts,"min302_layers_eod",_chart_defaults)
         st.caption("Giá trị MA20/MA50 D/W/M và MA200(D) luôn hiện ở thẻ giá và dưới tên biểu đồ. Các đường MA trên nến chỉ hiện khi bật chỉ báo tương ứng.")
 
@@ -5061,12 +5090,15 @@ def page_stock():
             safe_layers = [layer for layer in safe_layers if layer in ("Khối lượng",)]
         metric = [{"label": "Giá", "value": f"{close:,.2f}", "px_color": col,
                    "px_chg": _px_state.change_text}]
+        _min3193_quote(close,metric[0],f"Nến {tf} · {latest_symbol_date:%d/%m/%Y}")
         mobile = is_mobile()
         if mobile:
             st.markdown(metrics_html(metric, code, _chart_name(code)), unsafe_allow_html=True)
         fig = make_chart({"g": g, "enough": False}, code, tf, safe_layers,
                          None if mobile else metric, mobile=mobile, bars=min(len(g), BARS_SHOWN[tf]))
-        st.plotly_chart(chart_identity(fig,code,_chart_name(code),tf,latest_symbol_date.strftime("%d/%m/%Y"),mobile=mobile,ma_html=_ma_row_html(code, localized=True)), config=chart_config(mobile_chart_opts("Cuộn trang")[1] if mobile else desktop_chart_opts(),code,tf), **_STRETCH)
+        fig=chart_identity(rebalance3193(fig,mobile=mobile),code,_chart_name(code),tf,latest_symbol_date.strftime("%d/%m/%Y"),mobile=mobile,ma_html=_ma_row_html(code, localized=True))
+        fig=_adapt3193(fig,mobile=mobile,code=code,price=close,change=metric[0].get("px_chg",""),color=col)
+        st.plotly_chart(fig, config=chart_config(mobile_chart_opts("Cuộn trang")[1] if mobile else desktop_chart_opts(),code,tf), **_STRETCH)
         _stock_score_panel_below_chart()
         _company_profile_below_chart()
         return
@@ -5081,6 +5113,8 @@ def page_stock():
     d_chg = df[df["Mã"] == code]["Chg_%"].iloc[-1]
     chart_metrics = _phr_header(code, _chart_metrics(code, info, _stock_meta if not _is_index else None))
 
+    _min3193_metric=next((m for m in chart_metrics if m.get("label")=="Giá"),{})
+    _min3193_quote(info["Giá"],_min3193_metric,("Giá EOD · " if data_mode == MODE_EOD else "Nguồn giá đang chọn · ")+str(_day or latest_date)[:10])
     import stock_compact_v3021 as SC
     from stock_foundation_v310 import fmt_vn
     _conc = E.mtf_conclusion(A)
@@ -5129,7 +5163,8 @@ def page_stock():
             if _min3178_compact: st.caption(_min3178_price_note)
     from research_glossary_v3181 import show_glossary
     show_glossary(st,"score")
-    alert_banner(a, tf)
+    with _min3193_alert:
+        alert_banner(a, tf)
     with st.container():
         if not a["enough"]:
             st.warning(f"Khung {E.TF_NAME[tf]} chỉ có {a['n']} nến (< {E.MIN_BARS}): chưa đủ để tính điểm, dự báo "
@@ -5146,7 +5181,6 @@ def page_stock():
                 _bars = st.slider("Số nến hiển thị (ít nến = phóng to)", 30, _nmax, min(90, _nmax), key=f"mob_bars_{tf}")
             _drag, _cfg = mobile_chart_opts(_mode)
         if not _mob:
-            range_bar_ui(tf, len(a["g"]))
             _bars = range_bars(tf, len(a["g"]))
         _fig = make_chart(a, code, tf, layers, None, _mob, _bars, _drag, sub_hdr_right=not _mob)
         _fig=chart_identity(rebalance(SC.responsive_figure(_fig, _brand_tag()),mobile=_mob),code,_chart_name(code),tf,pd.Timestamp(a["g"]["Ngày"].iat[-1]).strftime("%d/%m/%Y"),mobile=_mob,ma_html=_ma_row_html(code, localized=True))
@@ -5154,6 +5188,8 @@ def page_stock():
         _quote3192 = next((m for m in chart_metrics if m.get("label") == "Giá"), {})
         _fig = adaptive_rebalance(_fig,mobile=_mob,code=code,price=info["Giá"],change=_quote3192.get("px_chg",""),color=_quote3192.get("px_color",""))
         st.plotly_chart(_fig, config=chart_config(_cfg,code,tf), **_STRETCH)
+        if not _mob:
+            range_bar_ui(tf, len(a["g"]))
         if not _mob:
             st.caption("Lăn chuột để thu/phóng vùng thời gian; kéo ngang để di chuyển. Chọn khoảng dài hơn để tải thêm nến.")
         if not _mob:
