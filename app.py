@@ -4773,12 +4773,18 @@ def page_stock():
     from chart_toolbar_v3193 import tf_label, quote_html, compact_defaults, add_indicator
     from adaptive_chart_v3192 import adaptive_rebalance as _adapt3193
     from stock_chart_layout_v312 import rebalance as rebalance3193
+    from chart_workspace_v3194 import workspace_css, plot_key
     _min3193_alert = st.container()
-    with st.container(key="min3193_chart_toolbar"):
-        _min3193_qcol, c2, _min3193_icol = st.columns([5,1.15,2],gap="small",vertical_alignment="center")
-        _min3193_quote_slot = _min3193_qcol.empty()
-        tf = c2.selectbox("Khung thời gian", ["1H", "D", "W", "M"], index=1, format_func=tf_label, key="min302_tf", label_visibility="collapsed", help="1h: 1 giờ · D: Ngày · W: Tuần · M: Tháng")
-        _indicator_menu = _min3193_icol.popover("ƒx Chỉ báo",use_container_width=True)
+    _min3194_context = st.container(gap=None)
+    st.html(workspace_css())
+    with st.container(key="min3194_chart_workspace",gap=None):
+        with st.container(key="min3194_quote_fallback",gap=None):
+            _min3193_quote_slot = st.empty()
+        with st.container(key="min3193_chart_toolbar",gap=None):
+            c2, _min3193_icol = st.columns([1,1.9],gap="small",vertical_alignment="center")
+            tf = c2.selectbox("Khung thời gian", ["1H", "D", "W", "M"], index=1, format_func=tf_label, key="min302_tf", label_visibility="collapsed", help="1h: 1 giờ · D: Ngày · W: Tuần · M: Tháng")
+            _indicator_menu = _min3193_icol.popover("ƒx Chỉ báo",use_container_width=True)
+        _min3194_plot = st.container(key="min3194_plot",gap=None)
     def _min3193_quote(value, metric, source):
         _min3193_quote_slot.html(quote_html(code,_chart_name(code),value,change=metric.get("px_chg",""),color=metric.get("px_color",""),source=source))
     _min3193_quote(None,{},"Chưa có giá nến")
@@ -4821,10 +4827,10 @@ def page_stock():
         _g = E.add_indicators(_candles)
         _source = "nến 1D DNSE gộp theo tháng" if tf == "M" else f"nến {tf} DNSE nguyên gốc"
         _last = pd.Timestamp(_g["Ngày"].iat[-1])
-        st.caption(f"Biểu đồ: {_source} · {_last:%d/%m/%Y %H:%M} (giờ VN) · {len(_g)} nến. "
+        _min3194_context.caption(f"Biểu đồ: {_source} · {_last:%d/%m/%Y %H:%M} (giờ VN) · {len(_g)} nến. "
                    "Dữ liệu tài chính và bộ lọc vẫn từ kho EOD/nguồn khác.")
         if len(_g) < 129:
-            st.caption("Ichimoku dài hạn có thể chưa đủ lịch sử để hiển thị.")
+            _min3194_context.caption("Ichimoku dài hạn có thể chưa đủ lịch sử để hiển thị.")
         # Match Livestream: show the D/W MA values row and draw the MA20 curve.
         # MA row values come from confirmed EOD; MA20 curve is native DNSE bars.
         with _indicator_menu:
@@ -4859,26 +4865,28 @@ def page_stock():
         _mob = is_mobile()
         _drag, _plot_cfg = "pan", desktop_chart_opts()
         _n = None
-        if _mob:
-            st.markdown(metrics_html(_metrics, code, _chart_name(code)),
-                        unsafe_allow_html=True)
-            _mode = st.radio("Thao tác trên biểu đồ", MOBILE_MODES, horizontal=True,
-                             key="mob_chart_dnse_mode")
-            _drag, _plot_cfg = mobile_chart_opts(_mode)
-            _max = min(BARS_SHOWN[tf], len(_g))
-            if _max > 30:
-                _n = st.slider("Số nến hiển thị", 30, _max, min(90, _max),
-                               key=f"mob_bars_dnse_{tf}")
-        else:
-            _n = range_bars(tf, len(_g), ns="dnse_")
-        _main = st.container()
+        with _min3194_context:
+            if _mob:
+                st.markdown(metrics_html(_metrics, code, _chart_name(code)),
+                            unsafe_allow_html=True)
+                _mode = st.radio("Thao tác trên biểu đồ", MOBILE_MODES, horizontal=True,
+                                 key="mob_chart_dnse_mode")
+                _drag, _plot_cfg = mobile_chart_opts(_mode)
+                _max = min(BARS_SHOWN[tf], len(_g))
+                if _max > 30:
+                    _n = st.slider("Số nến hiển thị", 30, _max, min(90, _max),
+                                   key=f"mob_bars_dnse_{tf}")
+            else:
+                _n = range_bars(tf, len(_g), ns="dnse_")
+        _main = _min3194_plot
         with _main:
             _figure = make_chart({"g": _g, "enough": False, "ma_values_source": "EOD"}, code, tf, _layers,
                                  None if _mob else _metrics, _mob, _n, _drag,
                                  sub_hdr_right=not _mob)
             _figure=chart_identity(rebalance3193(_figure,mobile=_mob),code,_chart_name(code),tf,_last.strftime("%d/%m/%Y %H:%M"),mobile=_mob)
             _figure=_adapt3193(_figure,mobile=_mob,code=code,price=_close,change=_min3193_metric.get("px_chg",""),color=_min3193_metric.get("px_color",""))
-            st.plotly_chart(_figure, config=chart_config(_plot_cfg,code,tf), **_STRETCH)
+            with st.container(key=plot_key(_figure,mobile=_mob),gap=None):
+                st.plotly_chart(_figure, config=chart_config(_plot_cfg,code,tf), **_STRETCH)
             if not _mob:
                 range_bar_ui(tf, len(_g), ns="dnse_")
                 CH.inject()
@@ -5008,18 +5016,19 @@ def page_stock():
         _min3193_quote(close,_min3193_metric,f"VCI 1H · {stamp:%d/%m/%Y %H:%M}")
         mob = is_mobile()
         drag, cfg, bars = 'pan', desktop_chart_opts(), None
-        if mob:
-            st.markdown(metrics_html(header_metrics, code, _chart_name(code)), unsafe_allow_html=True)
-            mode = st.radio("Thao tác trên biểu đồ", MOBILE_MODES, horizontal=True,
-                            key="mob_chart_mode")
-            drag, cfg = mobile_chart_opts(mode)
-            nmax = min(BARS_SHOWN['1H'], len(hourly_g))
-            if nmax > 30:
-                bars = st.slider("Số nến 1H hiển thị", 30, nmax, min(90, nmax),
-                                 key="mob_bars_native_1H")
-        else:
-            bars = range_bars('1H', len(hourly_g))
-        main_hour = st.container()
+        with _min3194_context:
+            if mob:
+                st.markdown(metrics_html(header_metrics, code, _chart_name(code)), unsafe_allow_html=True)
+                mode = st.radio("Thao tác trên biểu đồ", MOBILE_MODES, horizontal=True,
+                                key="mob_chart_mode")
+                drag, cfg = mobile_chart_opts(mode)
+                nmax = min(BARS_SHOWN['1H'], len(hourly_g))
+                if nmax > 30:
+                    bars = st.slider("Số nến 1H hiển thị", 30, nmax, min(90, nmax),
+                                     key="mob_bars_native_1H")
+            else:
+                bars = range_bars('1H', len(hourly_g))
+        main_hour = _min3194_plot
         side_hour = st.expander("Chỉ báo tham khảo · 1H",expanded=False)
         with main_hour:
             figure = make_chart({'g': hourly_g, 'enough': False}, code, '1H', hourly_layers,
@@ -5027,7 +5036,8 @@ def page_stock():
                                 sub_hdr_right=not mob)
             figure=chart_identity(rebalance3193(figure,mobile=mob),code,_chart_name(code),"1H",pd.Timestamp(hourly_g["Ngày"].iat[-1]).strftime("%d/%m/%Y %H:%M"),mobile=mob)
             figure=_adapt3193(figure,mobile=mob,code=code,price=close,change=_min3193_metric.get("px_chg",""),color=_min3193_metric.get("px_color",""))
-            st.plotly_chart(figure, config=chart_config(cfg,code,"1H"), **_STRETCH)
+            with st.container(key=plot_key(figure,mobile=mob),gap=None):
+                st.plotly_chart(figure, config=chart_config(cfg,code,"1H"), **_STRETCH)
             if not mob:
                 range_bar_ui('1H', len(hourly_g))
                 CH.inject()
@@ -5076,7 +5086,7 @@ def page_stock():
             return
         g = E.add_indicators(E.resample_ohlcv(E.clean_raw(base), tf))
         latest_symbol_date = pd.Timestamp(g["Ngày"].iloc[-1])
-        st.warning(f"{code}: EOD gần nhất {latest_symbol_date:%d/%m/%Y}. "
+        _min3194_context.warning(f"{code}: EOD gần nhất {latest_symbol_date:%d/%m/%Y}. "
                    "Mã không thuộc bảng lọc giao dịch phiên mới nhất; không hiển thị khuyến nghị/backtest.")
         close = float(g["Giá đóng cửa"].iloc[-1])
         prev = float(g["Giá đóng cửa"].iloc[-2]) if len(g) > 1 else close
@@ -5093,12 +5103,14 @@ def page_stock():
         _min3193_quote(close,metric[0],f"Nến {tf} · {latest_symbol_date:%d/%m/%Y}")
         mobile = is_mobile()
         if mobile:
-            st.markdown(metrics_html(metric, code, _chart_name(code)), unsafe_allow_html=True)
+            _min3194_context.markdown(metrics_html(metric, code, _chart_name(code)), unsafe_allow_html=True)
         fig = make_chart({"g": g, "enough": False}, code, tf, safe_layers,
                          None if mobile else metric, mobile=mobile, bars=min(len(g), BARS_SHOWN[tf]))
         fig=chart_identity(rebalance3193(fig,mobile=mobile),code,_chart_name(code),tf,latest_symbol_date.strftime("%d/%m/%Y"),mobile=mobile,ma_html=_ma_row_html(code, localized=True))
         fig=_adapt3193(fig,mobile=mobile,code=code,price=close,change=metric[0].get("px_chg",""),color=col)
-        st.plotly_chart(fig, config=chart_config(mobile_chart_opts("Cuộn trang")[1] if mobile else desktop_chart_opts(),code,tf), **_STRETCH)
+        with _min3194_plot:
+            with st.container(key=plot_key(fig,mobile=mobile),gap=None):
+                st.plotly_chart(fig, config=chart_config(mobile_chart_opts("Cuộn trang")[1] if mobile else desktop_chart_opts(),code,tf), **_STRETCH)
         _stock_score_panel_below_chart()
         _company_profile_below_chart()
         return
@@ -5165,7 +5177,7 @@ def page_stock():
     show_glossary(st,"score")
     with _min3193_alert:
         alert_banner(a, tf)
-    with st.container():
+    with _min3194_context:
         if not a["enough"]:
             st.warning(f"Khung {E.TF_NAME[tf]} chỉ có {a['n']} nến (< {E.MIN_BARS}): chưa đủ để tính điểm, dự báo "
                        "và backtest. Hãy chọn khung nhỏ hơn hoặc tải dữ liệu lịch sử dài hơn.")
@@ -5187,7 +5199,9 @@ def page_stock():
         from adaptive_chart_v3192 import adaptive_rebalance
         _quote3192 = next((m for m in chart_metrics if m.get("label") == "Giá"), {})
         _fig = adaptive_rebalance(_fig,mobile=_mob,code=code,price=info["Giá"],change=_quote3192.get("px_chg",""),color=_quote3192.get("px_color",""))
-        st.plotly_chart(_fig, config=chart_config(_cfg,code,tf), **_STRETCH)
+    with _min3194_plot:
+        with st.container(key=plot_key(_fig,mobile=_mob),gap=None):
+            st.plotly_chart(_fig, config=chart_config(_cfg,code,tf), **_STRETCH)
         if not _mob:
             range_bar_ui(tf, len(a["g"]))
         if not _mob:
@@ -5197,6 +5211,7 @@ def page_stock():
             DT.inject(code, tf)        # thanh công cụ vẽ kiểu TradingView (đường, mũi tên, hình, đo giá/ngày, chữ...), lưu theo mã + khung
 
     show_glossary(st,"technical")
+
     # MIN_RESEARCH_V3021: reuse existing computed frames; presentation only.
     _bt_stats = E.backtest_stats(a["trades"], a["n"], include_short)
     _last = a["g"].iloc[-1] if not a["g"].empty else {}

@@ -1,0 +1,24 @@
+name: MIN Research V3.1.9.4 Integrated Chart Workspace
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chart-workspace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'streamlit>=1.51,<2' 'pandas>=2,<3' 'plotly>=5.24,<7' numpy openpyxl playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python -X utf8 -m unittest discover -s tests -p test_chart_workspace_v3194.py -v
+      - run: python -X utf8 -m unittest discover -s tests -p test_chart_toolbar_v3193.py -v
+      - run: python -X utf8 -m unittest discover -s tests -p test_adaptive_chart_v3192.py -v
+      - run: python -X utf8 -m unittest discover -s tests -p test_technical_research_v3178.py -v
+      - run: PYTHONPATH=. python tests/chart_workspace_browser_v3194.py
