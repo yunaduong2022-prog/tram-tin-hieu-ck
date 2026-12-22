@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "date": "2026-12-21",
+  "market": "HOSE",
+  "foreign": {
+    "source": "CafeF GDNuocNgoai",
+    "buy": 0,
+    "sell": 0,
+    "net": 0,
+    "trade_value": 14704464364000,
+    "trade_volume": 732705176,
+    "detail_count": 0,
+    "detail_buy": 0,
+    "detail_sell": 0,
+    "detail_valid": false,
+    "detail_reconciled": false
+  }
+}
