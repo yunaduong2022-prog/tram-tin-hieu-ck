@@ -7,6 +7,7 @@ import investor_data_v3305 as source_data
 import investor_integration_v3306 as integration
 import investor_compact_v3307 as compact
 import investor_final_v3308 as final
+import hose_market_v3309 as hs
 from datetime import datetime
 
 PERIODS={'1T':21,'3T':63,'6T':126,'1N':252}
@@ -108,7 +109,7 @@ def sector_rows(table):
         if len(result)==5:break
     return result
 
-def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=None,heatmap=None,sector_loader=None,compact_heatmap=None,international_loader=None):
+def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=None,heatmap=None,sector_loader=None,compact_heatmap=None,international_loader=None,hose_scope=None):
     st.markdown(CSS,unsafe_allow_html=True)
     colors={'weak':'#ef7885' if dark else '#b52d43','neutral':'#e5b86a' if dark else '#895c00','strong':'#63d2af' if dark else '#087d52','muted':'var(--muted,inherit)'}
     def head(t):st.markdown('<div class="min3title">'+esc(t)+'</div>',unsafe_allow_html=True)
@@ -134,11 +135,15 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
         canonical=history(ix if not h._clean(ix).empty else raw,asof,'1N')
     market=final.official_market(canonical,asof)
     official=market.get('breadth')
+    if hose_scope is not None:
+        d.update({k:hose_scope['stats'][k] for k in ('ma','extremes')})
+        e=d['extremes']; l=None
+        b=(official['up'],official['flat'],official['down'],official['up']+official['flat']+official['down']) if official else None
     dist=final.distribution(canonical,final.canonical_volume(index_frame,canonical)) if len(canonical) and canonical.index[-1]==d['date'] else None
     left,right=st.columns([1.55,1],gap='small')
     with left:
         st.markdown('### Thị trường hôm nay')
-        st.caption(f"EOD {d['date']:%d/%m/%Y} · {d['coverage']}/{d['universe']} mã có giá trong rổ MIN")
+        st.caption(f"EOD {d['date']:%d/%m/%Y} · "+(hs.scope_caption(hose_scope) if hose_scope is not None else f"{d['coverage']}/{d['universe']} mã có giá trong rổ MIN"))
     with right:
         sel,action=st.columns([2,1],gap='small')
         with sel: choice=st.selectbox('Mã cổ phiếu',sorted(set(codes)),index=None,placeholder='Nhập mã cổ phiếu',key='min3300_symbol',label_visibility='collapsed')
@@ -165,14 +170,20 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
         ks.append((label,h._fmt(v),desc,sign(p)))
     if market.get('matched') is not None:
         p=market.get('matched_pct');ks.append(('Khớp lệnh HOSE · SSI',h._fmt(market['matched'],1)+' tỷ',h._pct(p)+' so TB20' if p is not None else 'Chưa đủ 20 phiên trước',sign(p)))
+    elif hose_scope is not None:
+        ks.append(('Khớp lệnh HOSE','—','Chưa có tổng khớp lệnh xác minh cùng phiên',colors['muted']))
     else:
         ks.append(('Khớp lệnh ước tính · mẫu',h._fmt(l[0],1)+' tỷ' if l else '—',h._pct(l[2])+' so TB20' if l and l[2] is not None else 'Chưa đủ dữ liệu',sign(l[2]) if l else colors['muted']))
     label,tone=health(d['ma'])
-    ks.append(('Sức khỏe · mẫu MIN',label, f'{b[0]} tăng / {b[2]} giảm' if b else 'Chưa đủ độ rộng',colors[tone]))
+    if hose_scope is not None and (not hose_scope['catalog_complete'] or any(total < .8*len(hose_scope['codes']) for above,total in d['ma'].values())):
+        label,tone='Chưa đủ dữ liệu','muted'
+    ks.append(('Sức khỏe HOSE' if hose_scope is not None else 'Sức khỏe · mẫu MIN',label, f'{b[0]} tăng / {b[2]} giảm' if b else 'Chưa đủ độ rộng',colors[tone]))
     for col,(name,val,desc,c) in zip(st.columns(len(ks),gap='small'),ks):
         col.markdown(f'<div class="min3kpi"><small>{esc(name)}</small><b style="color:{c}">{esc(val)}</b><small style="color:{c}">{esc(desc)}</small></div>',unsafe_allow_html=True)
     msg='Chưa đủ dữ liệu độ rộng.' if not b else 'Số mã giảm chiếm ưu thế.' if b[2]>b[0] else 'Số mã tăng chiếm ưu thế.' if b[0]>b[2] else 'Số mã tăng và giảm cân bằng.'
-    if l and l[2] is not None:msg+=' Thanh khoản mẫu '+h._pct(l[2])+' so với bình quân 20 phiên trước.'
+    if hose_scope is not None:
+        if market.get('matched_pct') is not None:msg+=' Khớp lệnh HOSE '+h._pct(market['matched_pct'])+' so TB20.'
+    elif l and l[2] is not None:msg+=' Thanh khoản mẫu '+h._pct(l[2])+' so với bình quân 20 phiên trước.'
     st.markdown('<div class="min3note"><b>Đọc nhanh:</b> '+esc(msg)+'</div>',unsafe_allow_html=True)
     a,z,k=st.columns([1.45,1.12,.9],gap='small')
     with a:
@@ -193,14 +204,18 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
                 st.markdown(row('Trần / sàn',f'{official["ceiling"]} / {official["floor"]}') ,unsafe_allow_html=True)
                 st.caption(str(market['breadth_source'])+' · cùng phiên')
             else:st.caption('Độ rộng HOSE: chưa có bản ghi xác minh cùng phiên.')
-            if b:
+            if b and b[3] and hose_scope is not None:
+                st.markdown('<div class="min3track">'+''.join(f'<span style="width:{100*n/b[3]:.4f}%;background:{c}"></span>' for n,c in zip(b[:3],(colors['strong'],colors['neutral'],colors['weak'])))+'</div>',unsafe_allow_html=True)
+            elif b and hose_scope is None:
                 st.markdown(row('Độ rộng mẫu MIN',f'{b[0]} tăng / {b[1]} ngang / {b[2]} giảm')+'<div class="min3track">'+''.join(f'<span style="width:{100*n/b[3]:.4f}%;background:{c}"></span>' for n,c in zip(b[:3],(colors['strong'],colors['neutral'],colors['weak'])))+'</div>',unsafe_allow_html=True)
                 st.caption(f'{b[3]} mã đủ giá 2 phiên liên tiếp')
             else:st.caption('Độ rộng: chưa đủ dữ liệu.')
+            if hose_scope is not None:st.caption(hs.scope_caption(hose_scope)+' · '+hose_scope['basis'])
             for n,(above,total) in d['ma'].items():
                 if total:
                     p=above/total*100; status=band(p); c=colors[status]
                     st.markdown(row(f'Trên MA{n} · {above}/{total}',h._fmt(p,1)+'%',c)+track(p,c),unsafe_allow_html=True)
+                    if hose_scope is not None:st.caption(hose_scope['metric_sources'][n])
                 else:st.caption(f'MA{n}: chưa đủ dữ liệu')
             st.markdown(row('Đỉnh / đáy 252 phiên',f'{e[0]} / {e[1]}' if e else '—',sign(e[0]-e[1]) if e else colors['muted']),unsafe_allow_html=True)
             st.markdown(row('Chênh lệch đỉnh / đáy',str(e[0]-e[1]) if e else '—',sign(e[0]-e[1]) if e else colors['muted']),unsafe_allow_html=True)
@@ -240,7 +255,7 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
             st.button('Xem phân tích quốc tế →',key='min3306_international',on_click=open_international,use_container_width=True)
     with a:
         with st.container(border=True):
-            head('Bản đồ nhiệt thị trường · EOD')
+            head('Bản đồ nhiệt thị trường · EOD' if hose_scope is None else 'Bản đồ nhiệt HOSE · EOD')
             if compact_heatmap is not None:
                 with st.container(key='min3304-heatmap',border=False):
                     compact_heatmap()
@@ -253,6 +268,7 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
     with z:
         with st.container(border=True):
             head('Ngành & cổ phiếu đáng chú ý')
+            if hose_scope is not None:st.caption('Chỉ cổ phiếu HOSE có lịch sử trong kho; xếp hạng theo engine gốc.')
             if sector_loader is not None:
                 window=st.radio('Khung ngành',['Phiên','Tuần','Tháng','Quý'],horizontal=True,key='min3304_sector_period',label_visibility='collapsed')
                 try:
@@ -261,7 +277,7 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
                 if leaders:
                     headers=st.columns([2.2,1,0.9,0.85],gap='small')
                     for col,label in zip(headers,['Ngành','% kỳ','Mã','RS đpt']):col.markdown('<div class="min7group">'+esc(label)+'</div>',unsafe_allow_html=True)
-                    valid_codes=set(codes)
+                    valid_codes=set(codes) if hose_scope is None else set(codes)&set(hose_scope['codes'])
                     for i,(name,change,rs,code,leading) in enumerate(leaders):
                         aa,bb,cc,dd=st.columns([2.2,1,0.9,0.85],gap='small')
                         with aa:
@@ -315,4 +331,5 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
     with a: go('Cổ phiếu theo dõi','Bộ lọc & Backtest','Watchlist','min3303_watch')
     with z: go('Bộ lọc cổ phiếu','Bộ lọc & Backtest','Lọc tất cả CP','min3303_screen')
     with st.expander('Nguồn & phạm vi thống kê',expanded=False):
-        st.caption(f'VN-Index: chuỗi Nhận định VNINDEX khi được kết nối; các chỉ số khác: {source}. Rổ MIN không phải toàn HOSE. Độ rộng: chỉ mã có hai giá liền kề; MA và đỉnh/đáy yêu cầu chuỗi đủ phiên. Khớp lệnh ước tính từ giá đóng cửa × KL, giá nghìn đồng; không phải GTGD chính thức. Độ rộng HOSE và khớp lệnh SSI chỉ xuất hiện khi có bản ghi đúng phiên; thống kê MA, đỉnh/đáy và mẫu MIN giữ riêng. Không ghép phạm vi. HNX-Index và UPCoM chỉ hiển thị khi có giá cùng phiên; dữ liệu bổ sung tạm tính được ghi rõ. Dòng tiền dùng tổng CafeF theo VNINDEX và báo cáo HOSE cổ phiếu (khớp + thỏa thuận), ghi riêng phạm vi; dữ liệu bổ sung chỉ khớp lệnh được ghi riêng. Không ghép nguồn khi tính 20 phiên. Thẻ sức khỏe mô tả tỷ lệ trên MA, không phải điểm rủi ro engine. Không thay thế tín hiệu đầu tư.')
+        if hose_scope is not None:st.caption('Phạm vi HOSE: '+hs.scope_caption(hose_scope)+' · '+hose_scope['basis']+f' · SSI lịch sử {hose_scope["ssi_days"]}/252 phiên. Không lấy rổ MIN thay số liệu HOSE; MA và đỉnh/đáy chỉ tính mã đủ dữ liệu. Dòng tiền ghi rõ nguồn/phương thức; không cộng lẫn phạm vi.')
+        else:st.caption(f'VN-Index: chuỗi Nhận định VNINDEX khi được kết nối; các chỉ số khác: {source}. Rổ MIN không phải toàn HOSE. Độ rộng: chỉ mã có hai giá liền kề; MA và đỉnh/đáy yêu cầu chuỗi đủ phiên. Khớp lệnh ước tính từ giá đóng cửa × KL, giá nghìn đồng; không phải GTGD chính thức. Độ rộng HOSE và khớp lệnh SSI chỉ xuất hiện khi có bản ghi đúng phiên; thống kê MA, đỉnh/đáy và mẫu MIN giữ riêng. Không ghép phạm vi. HNX-Index và UPCoM chỉ hiển thị khi có giá cùng phiên; dữ liệu bổ sung tạm tính được ghi rõ. Dòng tiền dùng tổng CafeF theo VNINDEX và báo cáo HOSE cổ phiếu (khớp + thỏa thuận), ghi riêng phạm vi; dữ liệu bổ sung chỉ khớp lệnh được ghi riêng. Không ghép nguồn khi tính 20 phiên. Thẻ sức khỏe mô tả tỷ lệ trên MA, không phải điểm rủi ro engine. Không thay thế tín hiệu đầu tư.')

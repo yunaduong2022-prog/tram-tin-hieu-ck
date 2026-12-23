@@ -5503,6 +5503,26 @@ def _route_inner():
     main, sub = NAV.render_nav()
     # MIN_INVESTOR_HOME_V3300: V3302 native menu route, no overlay state.
     st.session_state.pop("min3300_home_context", None)
+    # V3309: isolate market scope from all scanner state and strategy inputs.
+    _hose = None
+    if data_mode == MODE_EOD and (main in ("Trang chủ", "Ngành") or (main == "Thị trường" and sub in ("Tổng quan", "Nhận định VNINDEX", "Nhóm ngành"))):
+        import hose_market_v3309 as HS
+        try:
+            _identity = _stock_master_identity()
+        except (ImportError, OSError, ValueError, KeyError, TypeError, AttributeError):
+            _identity = {}
+        _hose = HS.build(raw, latest_date, identity=_identity)
+    def _hose_map(compact=False):
+        caps, _ = _wb_meta_maps(WY_KEY)
+        return HS.heatmap(st, _hose, WL.GROUPS, caps, TH.is_dark(), _cap_open, set(res_df['Mã']), key='min3309_home' if compact else 'min3309_market', compact=compact)
+    if main == "Trang chủ" and _hose is not None:
+        from investor_home_v3300 import render as _render_investor_home
+        with st.container(key="min3300-home"):
+            return _render_investor_home(st, raw, tuple(res_df["Mã"].astype(str).unique()), latest_date,
+                                         _MARKET_EOD_STALE, True, NAV.goto, _cap_open, TH.is_dark(),
+                                         index_loader=lambda: VV.index_daily(raw), compact_heatmap=lambda: _hose_map(True),
+                                         sector_loader=lambda n: _home_sector3304(_hose['frame'], latest_date, n),
+                                         international_loader=UOM._fetch_all, hose_scope=_hose)
     if main == "Trang chủ":
         from investor_home_v3300 import render as _render_investor_home
         with st.container(key="min3300-home"):
@@ -5536,10 +5556,15 @@ def _route_inner():
             _buy_n = int(_buy_overview["Mã"].nunique()) if "Mã" in _buy_overview else len(_buy_overview)
         except Exception:
             _buy_n, _wait_n = None, None
+        if _hose is not None:
+            return MO.render(_hose['frame'], DATA_KEY+'|HOSE3309|'+','.join(_hose['codes']), buy_n=_buy_n, wait_n=_wait_n, stock_heatmap=lambda: _hose_map(False), hose_scope=_hose)
         return MO.render(raw, DATA_KEY, buy_n=_buy_n, wait_n=_wait_n, stock_heatmap=lambda: _fp288_view(res_df, market=True))
     if main == "Thị trường" and sub == "Góc nhìn thị trường":
         return MV.render()
     if main == "Thị trường" and sub == "Nhận định VNINDEX":
+        if _hose is not None:
+            st.caption('Phạm vi phân tích cổ phiếu: '+HS.scope_caption(_hose))
+            return VV.render(_hose['frame'], DATA_KEY+'|HOSE3309|'+','.join(_hose['codes']))
         return VV.render(raw, DATA_KEY)
     if main == "Thị trường" and sub == "Nhóm vốn hóa":
         return CG.render(raw, DATA_KEY, vn30=VN30_LIST, on_open=_cap_open, openable=set(res_df["Mã"]))
@@ -5550,6 +5575,9 @@ def _route_inner():
         return PMD.render_from_index()
     if main == "Thị trường" and sub == "Nhóm ngành":
         _live = data_mode == MODE_LIVE          # giá trực tiếp: đổi khoá cache theo phút để số liệu nhóm luôn mới
+        if _hose is not None:
+            st.caption(HS.scope_caption(_hose))
+            return NNH.render(_hose['frame'], mkt, WL.GROUPS, DATA_KEY+'|HOSE3309|'+','.join(_hose['codes']), live=False, asof=f"{latest_date:%d/%m/%Y}")
         return NNH.render(raw, mkt, WL.GROUPS, DATA_KEY + (pd.Timestamp.now().strftime("|%H%M") if _live else ""), live=_live, asof=f"{latest_date:%d/%m/%Y}")
     if main == "Ngành":
         import min_sector_ui_v3160 as MSI
@@ -5562,6 +5590,10 @@ def _route_inner():
                 st.session_state["sr_sector"] = sector
                 return page_sector_ranking(mode)
             st.info("Nhóm con mới: sử dụng bảng đồng bộ phía trên; bảng cũ chỉ hỗ trợ rổ ngành gốc.")
+        if _hose is not None:
+            st.caption('Phạm vi bảng ngành: '+HS.scope_caption(_hose)+' · các bảng FA cũ giữ phương pháp gốc.')
+            return MSI.render(sub, _hose['frame'], mkt, mkt_src, WL.GROUPS, WY_KEY+'|HOSE3309|'+','.join(_hose['codes']), latest_date, caps, funds, res_df[res_df['Mã'].isin(_hose['codes'])].copy(),
+                          _cap_open, lambda selected: FAF.enrich(selected, frames["D"], funds, latest_date, WY_KEY, st, VP), _sector_legacy)
         return MSI.render(sub, raw, mkt, mkt_src, WL.GROUPS, WY_KEY, latest_date, caps, funds, res_df,
                           _cap_open, lambda selected: FAF.enrich(selected, frames["D"], funds, latest_date, WY_KEY, st, VP), _sector_legacy)
     if main == "Bộ lọc & Backtest" and sub == "Trading T+2":

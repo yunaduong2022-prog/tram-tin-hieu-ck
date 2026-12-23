@@ -234,10 +234,13 @@ def _with_confirmed_index(daily: pd.DataFrame, raw: pd.DataFrame) -> tuple[pd.Da
     except (OSError, KeyError, ValueError, TypeError, pd.errors.ParserError):
         return result, "EOD fallback"
 
-def render(raw, data_key: str, buy_n: int | None = None, wait_n: int | None = None, stock_heatmap=None):
+def render(raw, data_key: str, buy_n: int | None = None, wait_n: int | None = None, stock_heatmap=None, hose_scope=None):
     st.markdown(CSS, unsafe_allow_html=True)
     st.title("🧭 Tổng quan thị trường")
-    st.caption("Mở app là biết ngay thị trường đang thế nào. Nhãn tính theo quy tắc ghi ngay trên từng thẻ; "
+    if hose_scope is not None:
+        from hose_market_v3309 import scope_caption
+        st.caption(scope_caption(hose_scope)+' · độ rộng và GTGD lấy nguồn HOSE cùng phiên; không dùng mẫu MIN.')
+    else:st.caption("Mở app là biết ngay thị trường đang thế nào. Nhãn tính theo quy tắc ghi ngay trên từng thẻ; "
                "thanh khoản và độ rộng chỉ tính trên rổ mã theo dõi của app, không phải toàn thị trường.")
 
     t = MV._daily(raw, data_key)
@@ -247,6 +250,15 @@ def render(raw, data_key: str, buy_n: int | None = None, wait_n: int | None = No
         return
     day = t.index[-1]
     s = MS.stats_for(t, day)
+    if hose_scope is not None:
+        from investor_dashboard_v3303 import canonical_index
+        from investor_final_v3308 import official_market
+        from vnindex_view import index_daily
+        market=official_market(canonical_index(index_daily(raw),day),day)
+        q=market.get('breadth');s={}
+        if q:s.update(up=q['up'],down=q['down'],flat=q['flat'],n=q['up']+q['down']+q['flat'])
+        if market.get('matched') is not None:s.update(value=market['matched'],value_avg20_pct=market.get('matched_pct'),value_prev_pct=None)
+        st.caption('Nguồn độ rộng: '+str(market.get('breadth_source') or 'chưa xác minh')+' · khớp lệnh: SSI DailyIndex nếu có.')
     try:
         fx = MS.foreign_stats(MV._foreign_series(MV.load_entries(MV._stamp())), day)
     except Exception:  # noqa: BLE001  thiếu số khối ngoại thì bỏ qua, không làm hỏng trang
@@ -257,6 +269,12 @@ def render(raw, data_key: str, buy_n: int | None = None, wait_n: int | None = No
     st.markdown(f'<div class="ov-cap">Phiên <b>{day:%d/%m/%Y}</b></div>', unsafe_allow_html=True)
     st.caption("Nguồn VN-Index: " + index_source + " · chỉ dùng giá chỉ số đã có của từng phiên, không điền ngày thiếu.")
     cards = _cards_html(trend, breadth, liq, risk, fx)
+    if hose_scope is not None:
+        cards[1]=cards[1].replace('rổ ', 'HOSE · ')
+        cards[2]=cards[2].replace('(rổ theo dõi)','(HOSE · SSI)')
+        if market.get('matched') is not None and market.get('matched_pct') is None:
+            cards[2]=_card('Dòng tiền (thanh khoản)',f"{MV._n(market['matched'],1)} tỷ",'ov-mid','Khớp lệnh HOSE · SSI','Chưa đủ 20 phiên trước cùng nguồn.')
+        elif market.get('matched') is None:cards[2]=_no_data('Dòng tiền (thanh khoản)','Chưa có tổng khớp lệnh HOSE cùng phiên đã xác minh.')
     for (a, b) in ((0, 1), (2, 3)):
         c1, c2 = st.columns(2, gap="medium")
         c1.markdown(cards[a], unsafe_allow_html=True)

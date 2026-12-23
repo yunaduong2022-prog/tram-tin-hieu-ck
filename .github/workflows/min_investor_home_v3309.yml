@@ -1,0 +1,13 @@
+name: MIN Investor Home V3309 HOSE validation
+on: [pull_request]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'pandas>=2,<3' 'streamlit>=1.51,<2' 'plotly>=5,<7' requests
+      - run: python -m py_compile app.py investor_home_v3300.py investor_dashboard_v3303.py market_overview.py hose_market_v3309.py hose_collect_v3309.py
+      - run: python -m unittest discover -s tests -p 'test_investor_home_v330*.py' -v
