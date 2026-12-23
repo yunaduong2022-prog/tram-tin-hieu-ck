@@ -3,6 +3,7 @@ import html
 import math
 import pandas as pd
 import investor_home_v3300 as h
+import investor_data_v3305 as source_data
 
 PERIODS={'1T':21,'3T':63,'6T':126,'1N':252}
 
@@ -101,6 +102,7 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
         st.info('Trang chủ sử dụng dữ liệu EOD. Chọn nguồn EOD để xem thống kê.');h._links(st,goto);return
     ix,source=h.read_index(raw); d=h.calculate(raw,ix,codes,asof)
     b,l,e=d['breadth'],d['liquidity'],d['extremes']
+    supplemental=source_data.load(asof)
     if index_loader is not None:
         try: canonical=canonical_index(index_loader(),asof)
         except (TypeError,ValueError,KeyError,AttributeError,OSError): canonical=pd.Series(dtype=float)
@@ -120,11 +122,24 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
         with action: st.button('Xem phân tích →',key='min3300_open',disabled=not choice,on_click=lambda:open_symbol(choice),use_container_width=True)
     if stale: st.warning('Dữ liệu EOD có thể đã cũ; xem ngày ghi trên từng thống kê.')
     ks=[]
-    for code,label in [('VNINDEX','VN-Index'),('VN30','VN30'),('HNXINDEX','HNX-Index')]:
+    for code,label in [('VNINDEX','VN-Index'),('VN30','VN30'),('HNXINDEX','HNX-Index'),('UPCOMINDEX','UPCoM')]:
         q=d['index'].get(code)
-        if code=='HNXINDEX' and q is None: continue
+        extra=None
+        if code=='UPCOMINDEX' and q is None:
+            # Existing store may use UPCOM rather than UPCOMINDEX. Never use stock proxies.
+            x=h._clean(ix); x=x[(x[h.CODE]=='UPCOM') & (x[h.DAY]<=d['date'])]
+            if len(x) and x[h.DAY].iloc[-1]==d['date'] and pd.notna(x[h.CLOSE].iloc[-1]):
+                v=float(x[h.CLOSE].iloc[-1]); prev=h._num(x[h.CLOSE].iloc[-2]) if len(x)>1 and len(canonical)>1 and x[h.DAY].iloc[-2]==canonical.index[-2] else None
+                q=(v,100*(v/prev-1) if prev else None)
+        if q is None and code in ('HNXINDEX','UPCOMINDEX'):
+            extra=source_data.index_quote(supplemental,code,asof)
+            if extra is None and code=='UPCOMINDEX':extra=source_data.index_quote(supplemental,'UPCOM',asof)
+            if extra:q=(extra['value'],extra['pct'] if len(canonical)>1 and extra['previous_date']==canonical.index[-2] else None)
+        if q is None and code in ('HNXINDEX','UPCOMINDEX'):continue
         v,p=q if q else (None,None)
-        ks.append((label,h._fmt(v),index_change(v,p),sign(p)))
+        desc=index_change(v,p)
+        if extra:desc+=' · '+extra['source']+(' · Tạm tính' if extra['status']=='provisional' else '')
+        ks.append((label,h._fmt(v),desc,sign(p)))
     ks.append(('Khớp lệnh ước tính · mẫu',h._fmt(l[0],1)+' tỷ' if l else '—',h._pct(l[2])+' so TB20' if l and l[2] is not None else 'Chưa đủ dữ liệu',sign(l[2]) if l else colors['muted']))
     label,tone=health(d['ma'])
     ks.append(('Sức khỏe · mẫu MIN',label, f'{b[0]} tăng / {b[2]} giảm' if b else 'Chưa đủ độ rộng',colors[tone]))
@@ -161,9 +176,12 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
     with k:
         with st.container(border=True):
             head('Dòng tiền giao dịch')
-            for who in ('Khối ngoại','Tự doanh'):
-                st.markdown(row(who+' · phiên','—')+row(who+' · 20 phiên','—'),unsafe_allow_html=True)
-            st.caption('Chưa kết nối số liệu tổng hợp đã kiểm chứng. Mở phân hệ gốc để xem.')
+            for who,metric in [('Khối ngoại','foreign_net'),('Tự doanh','proprietary_net')]:
+                flow=source_data.flow_summary(supplemental,metric,canonical.dropna().index,asof)
+                today,total=(flow['today'],flow['total']) if flow else (None,None)
+                st.markdown(row(who+' · phiên',h._fmt(today,1)+' tỷ' if today is not None else '—',sign(today))+row(who+' · 20 phiên',h._fmt(total,1)+' tỷ' if total is not None else '—',sign(total)),unsafe_allow_html=True)
+                if flow:st.caption(f"{flow['source']} · HOSE cổ phiếu, khớp lệnh · {flow['coverage']}/20 phiên")
+            st.caption('Chỉ hiện tổng hợp có nguồn, đúng ngày và phạm vi. Thiếu dữ liệu: —.')
             go('Khối ngoại','Thị trường','Dòng tiền khối ngoại','min3303_foreign')
             go('Tự doanh','Thị trường','Dòng tiền tự doanh','min3303_prop')
             go('Vĩ mô & chính sách','Vĩ mô',None,'min3303_macro')
@@ -174,9 +192,8 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
             head('Bản đồ nhiệt thị trường · EOD')
             if compact_heatmap is not None:
                 with st.container(key='min3304-heatmap'):
-                    with st.container(height=340,border=False):
-                        compact_heatmap()
-                st.caption('Cuộn trong bản đồ nếu cần · chi tiết và bộ lọc ở Tổng quan thị trường.')
+                    compact_heatmap()
+                st.caption('Chi tiết và bộ lọc ở Tổng quan thị trường.')
             elif heatmap is not None:
                 heatmap()
             else:
@@ -200,8 +217,21 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
                 else: st.caption('Chưa có xếp hạng ngành hợp lệ cùng phiên.')
             else: st.caption('Chưa kết nối engine ngành trong môi trường này.')
             go('Sóng ngành dẫn dắt','Ngành','Dòng dẫn sóng','min3303_sector')
+    global_quotes=[]
+    for code in source_data.GLOBAL_CODES:
+        q=source_data.index_quote(supplemental,code,asof,exact=False)
+        if q:global_quotes.append((code,q))
+    with st.container(border=True):
+        head('Thị trường quốc tế')
+        if global_quotes:
+            cols=st.columns(3,gap='small')
+            for i,(code,q) in enumerate(global_quotes):
+                with cols[i%3]:
+                    st.markdown(row(source_data.INDEX_LABELS[code],h._fmt(q['value']),sign(q['pct']))+row(h._pct(q['pct']),q['date'].strftime('%d/%m/%Y')+' · '+q['source']+(' · Tạm' if q['status']=='provisional' else ''),sign(q['pct'])),unsafe_allow_html=True)
+            st.caption('Ngày dữ liệu riêng theo thị trường; % so với mốc có số trước đó cùng nguồn. Không gán số liệu khác phiên thành EOD Việt Nam.')
+        else:st.caption('Chưa có chuỗi chỉ số quốc tế đã xác minh trong kho bổ sung.')
     a,z=st.columns(2,gap='small')
     with a: go('Cổ phiếu theo dõi','Bộ lọc & Backtest','Watchlist','min3303_watch')
     with z: go('Bộ lọc cổ phiếu','Bộ lọc & Backtest','Lọc tất cả CP','min3303_screen')
     with st.expander('Nguồn & phạm vi thống kê',expanded=False):
-        st.caption(f'VN-Index: chuỗi Nhận định VNINDEX khi được kết nối; các chỉ số khác: {source}. Rổ MIN không phải toàn HOSE. Độ rộng: chỉ mã có hai giá liền kề; MA và đỉnh/đáy yêu cầu chuỗi đủ phiên. Khớp lệnh ước tính từ giá đóng cửa × KL, giá nghìn đồng; không phải GTGD chính thức. Độ rộng và thanh khoản Trang chủ vẫn theo mẫu V3300; chưa đồng nhất với module Thị trường. HNX-Index chỉ hiển thị khi có giá cùng phiên. Thẻ sức khỏe mô tả tỷ lệ trên MA, không phải điểm rủi ro engine. Không thay thế tín hiệu đầu tư.')
+        st.caption(f'VN-Index: chuỗi Nhận định VNINDEX khi được kết nối; các chỉ số khác: {source}. Rổ MIN không phải toàn HOSE. Độ rộng: chỉ mã có hai giá liền kề; MA và đỉnh/đáy yêu cầu chuỗi đủ phiên. Khớp lệnh ước tính từ giá đóng cửa × KL, giá nghìn đồng; không phải GTGD chính thức. Độ rộng và thanh khoản Trang chủ vẫn theo mẫu V3300; chưa đồng nhất với module Thị trường. HNX-Index và UPCoM chỉ hiển thị khi có giá cùng phiên; dữ liệu bổ sung tạm tính được ghi rõ. Dòng tiền chỉ dùng cổ phiếu HOSE, khớp lệnh, số chính thức và không ghép nguồn khi tính 20 phiên. Thẻ sức khỏe mô tả tỷ lệ trên MA, không phải điểm rủi ro engine. Không thay thế tín hiệu đầu tư.')
