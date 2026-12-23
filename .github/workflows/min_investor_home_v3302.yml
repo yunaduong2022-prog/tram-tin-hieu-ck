@@ -1,0 +1,18 @@
+name: MIN Investor Home V3302 validation
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  native-home:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m py_compile app.py nav.py brand.py investor_home_v3300.py
+      - run: python -m unittest discover -s tests -p 'test_investor_home_v330*.py' -v
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/investor_home_browser_v3302.py
