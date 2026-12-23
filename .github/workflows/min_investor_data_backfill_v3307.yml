@@ -1,0 +1,36 @@
+name: MIN V3307 verified data backfill (review branch)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: eod-update
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'pandas>=2,<3' 'PyMuPDF>=1.26,<2'
+      - run: python investor_refresh_v3307.py --repo .
+      - name: Push reviewed data branch only
+        shell: bash
+        run: |
+          set -euo pipefail
+          for p in data/cafef_market_daily data/hose_proprietary_daily data/investor_bls_calendar.json; do
+            if [ -e "$p" ]; then git add -- "$p"; fi
+          done
+          git diff --cached --check
+          if git diff --cached --quiet; then echo 'No verified additions'; exit 0; fi
+          git config user.name 'min-data-bot'
+          git config user.email 'min-data-bot@users.noreply.github.com'
+          branch="min-v3307-data-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git checkout -b "$branch"
+          git commit -m 'MIN verified source archive backfill'
+          git push origin "HEAD:refs/heads/$branch"
+          echo "Review https://github.com/${GITHUB_REPOSITORY}/compare/main...${branch}?expand=1" >> "$GITHUB_STEP_SUMMARY"

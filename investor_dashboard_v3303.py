@@ -5,6 +5,8 @@ import pandas as pd
 import investor_home_v3300 as h
 import investor_data_v3305 as source_data
 import investor_integration_v3306 as integration
+import investor_compact_v3307 as compact
+from datetime import datetime
 
 PERIODS={'1T':21,'3T':63,'6T':126,'1N':252}
 
@@ -46,7 +48,7 @@ def chart(s,dark):
     fg='#B9C7D4' if dark else '#526574'; grid='#34414e' if dark else '#d9e5e2'
     color=('#ee7583' if dark else '#b52d43') if len(vals)>1 and vals.iloc[-1]<vals.iloc[0] else ('#43c4a0' if dark else '#007a55')
     fig=go.Figure(go.Scatter(x=s.index,y=s.values,mode='lines',line=dict(color=color,width=2),connectgaps=False,hovertemplate='%{x|%d/%m/%Y}<br>%{y:,.2f} điểm<extra></extra>'))
-    fig.update_layout(height=190,margin=dict(l=8,r=12,t=8,b=8),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',font=dict(color=fg,size=11),showlegend=False,yaxis=dict(range=axis,gridcolor=grid,zeroline=False,side='right',tickformat=',.0f'),xaxis=dict(showgrid=False,tickformat='%d/%m',nticks=5),hovermode='x',dragmode=False)
+    fig.update_layout(height=218,margin=dict(l=8,r=12,t=8,b=8),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',font=dict(color=fg,size=11),showlegend=False,yaxis=dict(range=axis,gridcolor=grid,zeroline=False,side='right',tickformat=',.0f'),xaxis=dict(showgrid=False,tickformat='%d/%m',nticks=5),hovermode='x',dragmode=False)
     return fig
 
 def esc(x): return html.escape(str(x),quote=True)
@@ -64,6 +66,13 @@ CSS='''<style>
  .st-key-min3304-heatmap [data-testid="stSelectbox"],.st-key-min3304-heatmap [data-testid="stCheckbox"],.st-key-min3304-heatmap [data-testid="stExpander"],.st-key-min3304-heatmap [data-testid="stButton"],.st-key-min3304-heatmap [data-testid="stRadio"],.st-key-min3304-heatmap [data-testid="stSegmentedControl"]{display:none}
 .st-key-min3300-home .min3kpi{background:linear-gradient(115deg,var(--tag-green-bg,#16846a20),var(--card,transparent))}
 .st-key-min3300-home .min3note{padding:6px 9px}
+ .st-key-min3300-home .min7group{font-size:10px;letter-spacing:.035em;text-transform:uppercase;color:var(--muted,inherit);margin:5px 0 1px}
+.st-key-min3300-home .min7quote{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) auto;gap:5px;align-items:center;font-size:11px;line-height:1.35;padding:4px 0;border-bottom:1px solid var(--line,#8883)}
+.st-key-min3300-home .min7quote b{text-align:right;font-variant-numeric:tabular-nums}.min7quote small{display:block;font-size:10px;color:var(--muted,inherit)}
+.st-key-min3300-home .min7flow{padding:5px 0;border-bottom:1px solid var(--line,#8883);font-size:11px;line-height:1.35}.min7flow strong{font-size:16px;font-variant-numeric:tabular-nums}.min7flow small{display:block;color:var(--muted,inherit);font-size:10px}
+.st-key-min3300-home .min7sector{font-size:12px;line-height:1.35;padding:5px 0}.min7sector small{font-size:10px;color:var(--muted,inherit)}
+.st-key-min3300-home .min7event{padding:4px 0;font-size:11px;line-height:1.35;border-bottom:1px solid var(--line,#8883)}.min7event small{color:var(--muted,inherit)}
+.st-key-min3300-home .min7event a{color:var(--accent,inherit)}
 </style>'''
 
 def index_change(value,pct):
@@ -176,34 +185,40 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
             st.caption('Màu MA: <30% yếu · 30–60% trung tính · >60% mạnh (ngưỡng tham khảo).'+(f' Mẫu đỉnh/đáy: {e[2]} mã.' if e else ''))
     with k:
         with st.container(border=True):
-            head('Dòng tiền giao dịch')
-            for who,kind,metric in [('Khối ngoại','foreign','foreign_net'),('Tự doanh','proprietary','proprietary_net')]:
-                flow=integration.flow_window(canonical.dropna().index,asof,kind)
-                # Native archived totals are distinct from matching-only normalized supplement.
-                # Fallback is kept separate, never blend two scopes or sources.
-                if not flow['coverage']:
-                    alt=source_data.flow_summary(supplemental,metric,canonical.dropna().index,asof)
-                    if alt:flow={**flow,**alt,'scope':'HOSE cổ phiếu · chỉ khớp lệnh','history':[]}
-                today,total=flow['today'],flow['total']
-                st.markdown(row(who+' · phiên',h._fmt(today,1)+' tỷ' if today is not None else '—',sign(today))+row(who+' · 20 phiên',h._fmt(total,1)+' tỷ' if total is not None else '—',sign(total)),unsafe_allow_html=True)
-                st.caption(f"{flow['source']} · {flow['scope']} · {flow['coverage']}/20 phiên")
-                if today is None and flow['latest_date'] is not None:
-                    st.caption(f"Gần nhất {flow['latest_date']:%d/%m}: {h._fmt(flow['latest_value'],1)} tỷ (không phải phiên hiện tại).")
-                if flow['history'] and flow['coverage']:
-                    st.plotly_chart(integration.spark(flow['history'],dark,bars=True),use_container_width=True,config={'displayModeBar':False},key='min3306_'+kind)
-            st.caption('Thiếu phiên: —, không điền 0. Lũy kế chỉ khi đủ 20 phiên cùng nguồn và phạm vi.')
-            go('Khối ngoại','Thị trường','Dòng tiền khối ngoại','min3303_foreign')
-            go('Tự doanh','Thị trường','Dòng tiền tự doanh','min3303_prop')
-            go('Vĩ mô & chính sách','Vĩ mô',None,'min3303_macro')
-            st.caption('Số liệu chi tiết tại phân hệ gốc.')
-    hm,sec=st.columns([1.55,1],gap='small')
+            head('Thị trường quốc tế · Mỹ & hàng hóa')
+            quotes=[]
+            if international_loader is not None:
+                try:quotes=integration.global_quotes(international_loader(),asof)
+                except Exception:quotes=[]
+            if quotes:
+                groups=[]
+                for name,items in compact.global_groups(quotes):
+                    if not items:continue
+                    groups.append('<div class="min7group">'+esc(name)+'</div>')
+                    for q in items:
+                        unit={'index':'','yield':'%','oil':' USD/thùng','gold':' USD/oz'}[q['unit']]
+                        age=(pd.Timestamp(asof).normalize()-q['date']).days
+                        tag=' · kiểm tra độ trễ' if age>=2 else ''
+                        groups.append(f'<div class="min7quote"><span>{esc(q["label"])}<small>{q["date"]:%d/%m}{esc(tag)}</small></span><b>{esc(h._fmt(q["value"])+unit)}</b><b style="color:{sign(q["pct"])}">{esc(h._pct(q["pct"]))}</b></div>')
+                st.markdown(''.join(groups),unsafe_allow_html=True)
+                st.caption('Yahoo Finance · có thể tạm tính/trễ · truy vấn '+quotes[0]['fetched']+' giờ VN. Màu theo biến động phiên, không theo xu hướng dài hạn.')
+            else:
+                global_extra=[(code,source_data.index_quote(supplemental,code,asof,exact=False)) for code in source_data.GLOBAL_CODES]
+                for code,q in global_extra:
+                    if q:st.markdown(row(source_data.INDEX_LABELS[code],h._fmt(q['value'])+' · '+h._pct(q['pct']),sign(q['pct'])),unsafe_allow_html=True);st.caption(q['date'].strftime('%d/%m/%Y')+' · '+q['source'])
+                if not any(q for _,q in global_extra):st.caption('Nguồn quốc tế chưa trả dữ liệu. Không thay bằng số giả.')
+            def open_international():
+                st.query_params['mvn_section']='Quốc tế'
+                h.navigation(st,goto,'Vĩ mô',None)
+            st.button('Xem phân tích quốc tế →',key='min3306_international',on_click=open_international,use_container_width=True)
+    hm,sec,flows=st.columns([1.45,1.05,1],gap='small')
     with hm:
         with st.container(border=True):
             head('Bản đồ nhiệt thị trường · EOD')
             if compact_heatmap is not None:
-                with st.container(key='min3304-heatmap'):
+                with st.container(key='min3304-heatmap',height=420,border=False):
                     compact_heatmap()
-                st.caption('Chi tiết và bộ lọc ở Tổng quan thị trường.')
+                st.caption('Bản xem nhanh · cuộn trong khung nếu cần. Chi tiết và bộ lọc ở Tổng quan thị trường.')
             elif heatmap is not None:
                 heatmap()
             else:
@@ -214,56 +229,52 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
             head('Ngành & cổ phiếu đáng chú ý')
             if sector_loader is not None:
                 window=st.radio('Khung ngành',['Phiên','Tuần','Tháng','Quý'],horizontal=True,key='min3304_sector_period',label_visibility='collapsed')
-                try:
-                    leaders=sector_rows(sector_loader({'Phiên':1,'Tuần':5,'Tháng':20,'Quý':60}[window]))
-                except (ImportError, OSError, ValueError, TypeError, KeyError, AttributeError) as ex:
-                    leaders=[]
-                    st.caption('Chưa đủ dữ liệu nguồn ngành hoặc hợp đồng nguồn thay đổi.')
+                try:leaders=sector_rows(sector_loader({'Phiên':1,'Tuần':5,'Tháng':20,'Quý':60}[window]))
+                except (ImportError,OSError,ValueError,TypeError,KeyError,AttributeError):leaders=[]
                 if leaders:
-                    for name,change,rs,code,leading in leaders:
-                        status=' · Dẫn sóng' if leading else ''
-                        st.markdown(row(name+status,h._pct(change),sign(change))+row('RS kỳ · '+code, h._fmt(rs)+' đpt' if rs is not None else '—',sign(rs)),unsafe_allow_html=True)
+                    headers=st.columns([2.2,1,0.9,0.85],gap='small')
+                    for col,label in zip(headers,['Ngành','% kỳ','Mã','RS đpt']):col.markdown('<div class="min7group">'+esc(label)+'</div>',unsafe_allow_html=True)
+                    valid_codes=set(codes)
+                    for i,(name,change,rs,code,leading) in enumerate(leaders):
+                        aa,bb,cc,dd=st.columns([2.2,1,0.9,0.85],gap='small')
+                        with aa:
+                            status='<br><small>Dẫn sóng</small>' if leading else ''
+                            st.markdown(f'<div class="min7sector"><b>{esc(name)}</b>{status}</div>',unsafe_allow_html=True)
+                        with bb:st.markdown(f'<div class="min7sector" style="color:{sign(change)}"><b>{esc(h._pct(change))}</b></div>',unsafe_allow_html=True)
+                        with cc:
+                            if code in valid_codes:st.button(code,key=f'min3307_stock_{i}_{code}',on_click=open_symbol,args=(code,),use_container_width=True)
+                            else:st.caption(code or '—')
+                        with dd:st.markdown(f'<div class="min7sector" style="color:{sign(rs)}">{esc(h._fmt(rs))}</div>',unsafe_allow_html=True)
                     st.caption('Thứ tự từ engine Dòng dẫn sóng MIN; mã dẫn đầu theo kỳ, không phải tín hiệu mua.')
-                else: st.caption('Chưa có xếp hạng ngành hợp lệ cùng phiên.')
-            else: st.caption('Chưa kết nối engine ngành trong môi trường này.')
+                else:st.caption('Chưa có xếp hạng ngành hợp lệ cùng phiên.')
+            else:st.caption('Chưa kết nối engine ngành trong môi trường này.')
             go('Sóng ngành dẫn dắt','Ngành','Dòng dẫn sóng','min3303_sector')
-    # Use the original macro cache, supplied by app; no second network client.
-    quotes=[]
-    if international_loader is not None:
-        try:quotes=integration.global_quotes(international_loader(),asof)
-        except Exception:quotes=[]
-    intl,cal=st.columns([1.8,1],gap='small')
-    with intl:
+    with flows:
         with st.container(border=True):
-            head('Thị trường quốc tế · Mỹ & hàng hóa')
-            if quotes:
-                cols=st.columns(3,gap='small')
-                for i,q in enumerate(quotes):
-                    with cols[i%3]:
-                        unit={'index':'','yield':'%','oil':' USD/thùng','gold':' USD/oz'}[q['unit']]
-                        st.markdown(row(q['label'],h._fmt(q['value'])+unit)+row(q['date'].strftime('%d/%m/%Y'),h._pct(q['pct']),sign(q['pct'])),unsafe_allow_html=True)
-                        st.plotly_chart(integration.spark(q['history'],dark),use_container_width=True,config={'displayModeBar':False},key='min3306_global_'+str(i))
-                st.caption('Yahoo Finance (không chính thức) · cùng nguồn/cache Vĩ mô → Quốc tế · có thể tạm tính/trễ. Ngày theo thị trường; truy vấn '+quotes[0]['fetched']+' giờ VN.')
-            else:
-                # Keep previously supported, separately sourced supplemental index data.
-                global_extra=[(code,source_data.index_quote(supplemental,code,asof,exact=False)) for code in source_data.GLOBAL_CODES]
-                for code,q in global_extra:
-                    if q:st.markdown(row(source_data.INDEX_LABELS[code],h._fmt(q['value'])+' · '+h._pct(q['pct']),sign(q['pct'])),unsafe_allow_html=True);st.caption(q['date'].strftime('%d/%m/%Y')+' · '+q['source'])
-                if not any(q for _,q in global_extra):st.caption('Nguồn quốc tế chưa trả dữ liệu. Không thay bằng số giả.')
-            def open_international():
-                st.query_params['mvn_section']='Quốc tế'
-                h.navigation(st,goto,'Vĩ mô',None)
-            st.button('Xem phân tích quốc tế →',key='min3306_international',on_click=open_international,use_container_width=True)
-    with cal:
+            head('Dòng tiền giao dịch')
+            for who,kind,metric,key,sub in [('Khối ngoại','foreign','foreign_net','min3303_foreign','Dòng tiền khối ngoại'),('Tự doanh','proprietary','proprietary_net','min3303_prop','Dòng tiền tự doanh')]:
+                flow=compact.flow_window(canonical.dropna().index,asof,kind)
+                if not flow['coverage']:
+                    alt=source_data.flow_summary(supplemental,metric,canonical.dropna().index,asof)
+                    if alt:flow={**flow,**alt,'scope':'HOSE cổ phiếu · chỉ khớp lệnh','history':[]}
+                today,total=flow['today'],flow['total']
+                latest=f"Gần nhất {flow['latest_date']:%d/%m}: {h._fmt(flow['latest_value'],1)} tỷ" if today is None and flow['latest_date'] is not None else ''
+                txt=f'<div class="min7flow"><b>{esc(who)} · phiên</b><br><strong style="color:{sign(today)}">{esc(h._fmt(today,1)+" tỷ" if today is not None else "—")}</strong>{row("20 phiên",h._fmt(total,1)+" tỷ" if total is not None else "—",sign(total))}<small>{flow["coverage"]}/20 phiên · {esc(latest)}</small><small>{esc(flow["source"])} · {esc(flow["scope"])}</small>'
+                if flow['history'] and flow['coverage']:txt+=compact.bars_html(flow['history'],dark)
+                st.markdown(txt+'</div>',unsafe_allow_html=True)
+                go(who,'Thị trường',sub,key)
+            st.caption('—: thiếu/chưa xác minh; không điền 0. Lũy kế khi đủ 20 phiên cùng nguồn/phạm vi.')
         with st.container(border=True):
-            head('Lịch kinh tế · sự kiện đáng chú ý')
-            events=integration.upcoming()[:6]
-            if not events:st.caption('Chưa có lịch mới trong bộ dữ liệu đã đối chiếu.')
-            for when,title,provider,url,status in events:
-                st.markdown(row(when.strftime('%d/%m/%Y %H:%M'),title),unsafe_allow_html=True)
-                st.markdown(f'[{provider}]({url}) · {status}')
-            st.caption('Giờ Việt Nam · lịch chọn lọc đối chiếu '+integration.CALENDAR_CHECKED+'; chưa tự đồng bộ. Không có dự báo hay kết quả chưa công bố.')
-            st.markdown('[Lịch BLS](https://www.bls.gov/schedule/) · [Lịch Fed](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm)')
+            head('Lịch kinh tế')
+            now=datetime.now(compact.VN)
+            events,status=compact.calendar_events(now)
+            for title,items in compact.calendar_groups(events,now):
+                st.markdown('<div class="min7group">'+esc(title)+'</div>',unsafe_allow_html=True)
+                if not items:st.caption('Chưa có sự kiện trong lịch đã xác minh.')
+                for when,event,provider,url,state in items[:(3 if title=='Sắp tới' else 5)]:
+                    st.markdown(f'<div class="min7event"><b>{when:%d/%m %H:%M}</b> · {esc(event)}<br><small><a href="{esc(url)}" target="_blank" rel="noopener noreferrer">{esc(provider)}</a> · {esc(state)}</small></div>',unsafe_allow_html=True)
+            st.caption('Giờ VN · '+status+'. Chưa có nguồn dự báo/kỳ trước/kết quả tự động.')
+            go('Vĩ mô & chính sách','Vĩ mô',None,'min3303_macro')
     a,z=st.columns(2,gap='small')
     with a: go('Cổ phiếu theo dõi','Bộ lọc & Backtest','Watchlist','min3303_watch')
     with z: go('Bộ lọc cổ phiếu','Bộ lọc & Backtest','Lọc tất cả CP','min3303_screen')
