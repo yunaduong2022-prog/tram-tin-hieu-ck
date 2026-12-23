@@ -2016,12 +2016,30 @@ def _fp287_heatmap(b):
         + "".join(tiles) + '</div>', unsafe_allow_html=True)
 
 
+# V3304 read-only adapter: same tested sector leader engine as the detailed module.
+def _home_sector3304(raw, asof, n):
+    import min_sector_v3160 as C
+    import min_sector_leaders_v3163 as L
+    from pathlib import Path
+    directory = Path("data/company_directory.csv")
+    if not directory.is_file():
+        return None
+    groups = L.research_groups(C.groups_for(WL.GROUPS), raw, pd.read_csv(directory))
+    benchmark, _ = C.sector_benchmark(raw, None, Path("data/index_prices.csv"), asof)
+    p, v = L.price_panels(raw, asof)
+    if p.empty or pd.Timestamp(p.index[-1]).normalize() != pd.Timestamp(asof).normalize():
+        return None
+    leaders, _, _ = L.period_leaders(p, v, benchmark, groups, n)
+    return leaders
+
+
 # MIN_GLOBAL_UI_288: advanced stock heatmap
-def _fp288_view(b, market=False):
+def _fp288_view(b, market=False, compact=False):
     import advanced_heatmap_ui2811 as HM
-    key = "min288_market" if market else "min288_screener"
+    key = "min3304_home_heatmap" if compact else ("min288_market" if market else "min288_screener")
     if market:
-        st.subheader("Bản đồ nhiệt cổ phiếu · EOD")
+        if not compact:
+            st.subheader("Bản đồ nhiệt cổ phiếu · EOD")
         st.caption("Phạm vi: rổ cổ phiếu đủ điều kiện của bộ quét, không phải toàn bộ mã niêm yết.")
     else:
         scope = st.segmented_control("Phạm vi bản đồ", ["Kết quả lọc", "Toàn bộ mã đủ điều kiện"],
@@ -5490,7 +5508,9 @@ def _route_inner():
             return _render_investor_home(st, raw, tuple(res_df["Mã"].astype(str).unique()), latest_date,
                                          _MARKET_EOD_STALE, data_mode == MODE_EOD, NAV.goto, _cap_open, TH.is_dark(),
                                          index_loader=lambda: VV.index_daily(raw),
-                                         heatmap=lambda: _fp288_view(res_df, market=True))
+                                         heatmap=lambda: _fp288_view(res_df, market=True),
+                                         compact_heatmap=lambda: _fp288_view(res_df, market=True, compact=True),
+                                         sector_loader=lambda n: _home_sector3304(raw, latest_date, n))
     if main == "Cổ phiếu":
         st.markdown('<style>.stApp :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.6rem!important;}</style>', unsafe_allow_html=True)
     if _MIN315_PRICE_LEGEND and not (main == "Cổ phiếu" and sub in ("Biểu đồ", "Dòng tiền", "Thống kê giao dịch")):
