@@ -107,4 +107,46 @@ class TechnicalVisual3204(unittest.TestCase):
         self.assertNotIn('FA cao · TA thấp',score_note(dict(system=25,fa=80,ta=80)))
 
 
+class UnifiedVisual3205(unittest.TestCase):
+    def test_unified_gradient_and_neutral_cards(self):
+        from technical_visual_v3204 import css
+        root='.st-key-min3178_technical'
+        for dark in (True,False):
+            h=css(dark)
+            self.assertIn('--v3205-head:linear-gradient(',h)
+            self.assertIn('--v3205-card:linear-gradient(',h)
+            self.assertIn('--v3205-soft:linear-gradient(',h)
+            self.assertIn(root+' h3.min3178-title',h)
+            for selector in (' .min311-views .min311-view',' .min3191-price-grid .min3178-level'):
+                rule=h.split(root+selector+'{',1)[1].split('}',1)[0]
+                self.assertIn('background:var(--v3205-card)!important',rule)
+                self.assertIn('box-shadow:none!important',rule)
+            self.assertNotIn('box-shadow:inset',h)
+            self.assertNotIn('redbg',h)
+            self.assertNotIn('greenbg',h)
+            self.assertNotIn('amberbg',h)
+    def test_inline_ma_and_simple_score(self):
+        from technical_visual_v3204 import css
+        h=css(True)
+        rule=h.split('.min311-view .min3202-ma-note{',1)[1].split('}',1)[0]
+        self.assertIn('display:inline;',rule)
+        self.assertIn('border:0!important',rule)
+        self.assertIn('background:none!important',rule)
+        rule=h.split('.mvs-side .mvs-item{',1)[1].split('}',1)[0]
+        self.assertIn('border:0!important',rule)
+        self.assertIn('background:transparent!important',rule)
+    def test_scope_and_status_colors(self):
+        import re
+        from technical_visual_v3204 import css
+        root='.st-key-min3178_technical'
+        for dark in (True,False):
+            h=css(dark)
+            for selector in re.findall(r'(?:^|[}\n])([^{}]+)\{',h.removeprefix('<style>')):
+                selector=selector.strip()
+                if selector and not selector.startswith('@'):
+                    self.assertTrue(selector.startswith(root),selector)
+            for tone in ('red','green','amber','gray'):
+                self.assertIn('data-tone="'+tone+'"]{--v3205-status:var(--v3205-'+tone+')}',h)
+
+
 if __name__=='__main__':unittest.main()
