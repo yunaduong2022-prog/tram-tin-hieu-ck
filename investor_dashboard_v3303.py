@@ -4,6 +4,7 @@ import math
 import pandas as pd
 import investor_home_v3300 as h
 import investor_data_v3305 as source_data
+import investor_integration_v3306 as integration
 
 PERIODS={'1T':21,'3T':63,'6T':126,'1N':252}
 
@@ -90,7 +91,7 @@ def sector_rows(table):
         if len(result)==5:break
     return result
 
-def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=None,heatmap=None,sector_loader=None,compact_heatmap=None):
+def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=None,heatmap=None,sector_loader=None,compact_heatmap=None,international_loader=None):
     st.markdown(CSS,unsafe_allow_html=True)
     colors={'weak':'#ef7885' if dark else '#b52d43','neutral':'#e5b86a' if dark else '#895c00','strong':'#63d2af' if dark else '#087d52','muted':'var(--muted,inherit)'}
     def head(t):st.markdown('<div class="min3title">'+esc(t)+'</div>',unsafe_allow_html=True)
@@ -176,12 +177,21 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
     with k:
         with st.container(border=True):
             head('Dòng tiền giao dịch')
-            for who,metric in [('Khối ngoại','foreign_net'),('Tự doanh','proprietary_net')]:
-                flow=source_data.flow_summary(supplemental,metric,canonical.dropna().index,asof)
-                today,total=(flow['today'],flow['total']) if flow else (None,None)
+            for who,kind,metric in [('Khối ngoại','foreign','foreign_net'),('Tự doanh','proprietary','proprietary_net')]:
+                flow=integration.flow_window(canonical.dropna().index,asof,kind)
+                # Native archived totals are distinct from matching-only normalized supplement.
+                # Fallback is kept separate, never blend two scopes or sources.
+                if not flow['coverage']:
+                    alt=source_data.flow_summary(supplemental,metric,canonical.dropna().index,asof)
+                    if alt:flow={**flow,**alt,'scope':'HOSE cổ phiếu · chỉ khớp lệnh','history':[]}
+                today,total=flow['today'],flow['total']
                 st.markdown(row(who+' · phiên',h._fmt(today,1)+' tỷ' if today is not None else '—',sign(today))+row(who+' · 20 phiên',h._fmt(total,1)+' tỷ' if total is not None else '—',sign(total)),unsafe_allow_html=True)
-                if flow:st.caption(f"{flow['source']} · HOSE cổ phiếu, khớp lệnh · {flow['coverage']}/20 phiên")
-            st.caption('Chỉ hiện tổng hợp có nguồn, đúng ngày và phạm vi. Thiếu dữ liệu: —.')
+                st.caption(f"{flow['source']} · {flow['scope']} · {flow['coverage']}/20 phiên")
+                if today is None and flow['latest_date'] is not None:
+                    st.caption(f"Gần nhất {flow['latest_date']:%d/%m}: {h._fmt(flow['latest_value'],1)} tỷ (không phải phiên hiện tại).")
+                if flow['history'] and flow['coverage']:
+                    st.plotly_chart(integration.spark(flow['history'],dark,bars=True),use_container_width=True,config={'displayModeBar':False},key='min3306_'+kind)
+            st.caption('Thiếu phiên: —, không điền 0. Lũy kế chỉ khi đủ 20 phiên cùng nguồn và phạm vi.')
             go('Khối ngoại','Thị trường','Dòng tiền khối ngoại','min3303_foreign')
             go('Tự doanh','Thị trường','Dòng tiền tự doanh','min3303_prop')
             go('Vĩ mô & chính sách','Vĩ mô',None,'min3303_macro')
@@ -217,21 +227,45 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
                 else: st.caption('Chưa có xếp hạng ngành hợp lệ cùng phiên.')
             else: st.caption('Chưa kết nối engine ngành trong môi trường này.')
             go('Sóng ngành dẫn dắt','Ngành','Dòng dẫn sóng','min3303_sector')
-    global_quotes=[]
-    for code in source_data.GLOBAL_CODES:
-        q=source_data.index_quote(supplemental,code,asof,exact=False)
-        if q:global_quotes.append((code,q))
-    with st.container(border=True):
-        head('Thị trường quốc tế')
-        if global_quotes:
-            cols=st.columns(3,gap='small')
-            for i,(code,q) in enumerate(global_quotes):
-                with cols[i%3]:
-                    st.markdown(row(source_data.INDEX_LABELS[code],h._fmt(q['value']),sign(q['pct']))+row(h._pct(q['pct']),q['date'].strftime('%d/%m/%Y')+' · '+q['source']+(' · Tạm' if q['status']=='provisional' else ''),sign(q['pct'])),unsafe_allow_html=True)
-            st.caption('Ngày dữ liệu riêng theo thị trường; % so với mốc có số trước đó cùng nguồn. Không gán số liệu khác phiên thành EOD Việt Nam.')
-        else:st.caption('Chưa có chuỗi chỉ số quốc tế đã xác minh trong kho bổ sung.')
+    # Use the original macro cache, supplied by app; no second network client.
+    quotes=[]
+    if international_loader is not None:
+        try:quotes=integration.global_quotes(international_loader(),asof)
+        except Exception:quotes=[]
+    intl,cal=st.columns([1.8,1],gap='small')
+    with intl:
+        with st.container(border=True):
+            head('Thị trường quốc tế · Mỹ & hàng hóa')
+            if quotes:
+                cols=st.columns(3,gap='small')
+                for i,q in enumerate(quotes):
+                    with cols[i%3]:
+                        unit={'index':'','yield':'%','oil':' USD/thùng','gold':' USD/oz'}[q['unit']]
+                        st.markdown(row(q['label'],h._fmt(q['value'])+unit)+row(q['date'].strftime('%d/%m/%Y'),h._pct(q['pct']),sign(q['pct'])),unsafe_allow_html=True)
+                        st.plotly_chart(integration.spark(q['history'],dark),use_container_width=True,config={'displayModeBar':False},key='min3306_global_'+str(i))
+                st.caption('Yahoo Finance (không chính thức) · cùng nguồn/cache Vĩ mô → Quốc tế · có thể tạm tính/trễ. Ngày theo thị trường; truy vấn '+quotes[0]['fetched']+' giờ VN.')
+            else:
+                # Keep previously supported, separately sourced supplemental index data.
+                global_extra=[(code,source_data.index_quote(supplemental,code,asof,exact=False)) for code in source_data.GLOBAL_CODES]
+                for code,q in global_extra:
+                    if q:st.markdown(row(source_data.INDEX_LABELS[code],h._fmt(q['value'])+' · '+h._pct(q['pct']),sign(q['pct'])),unsafe_allow_html=True);st.caption(q['date'].strftime('%d/%m/%Y')+' · '+q['source'])
+                if not any(q for _,q in global_extra):st.caption('Nguồn quốc tế chưa trả dữ liệu. Không thay bằng số giả.')
+            def open_international():
+                st.query_params['mvn_section']='Quốc tế'
+                h.navigation(st,goto,'Vĩ mô',None)
+            st.button('Xem phân tích quốc tế →',key='min3306_international',on_click=open_international,use_container_width=True)
+    with cal:
+        with st.container(border=True):
+            head('Lịch kinh tế · sự kiện đáng chú ý')
+            events=integration.upcoming()[:6]
+            if not events:st.caption('Chưa có lịch mới trong bộ dữ liệu đã đối chiếu.')
+            for when,title,provider,url,status in events:
+                st.markdown(row(when.strftime('%d/%m/%Y %H:%M'),title),unsafe_allow_html=True)
+                st.markdown(f'[{provider}]({url}) · {status}')
+            st.caption('Giờ Việt Nam · lịch chọn lọc đối chiếu '+integration.CALENDAR_CHECKED+'; chưa tự đồng bộ. Không có dự báo hay kết quả chưa công bố.')
+            st.markdown('[Lịch BLS](https://www.bls.gov/schedule/) · [Lịch Fed](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm)')
     a,z=st.columns(2,gap='small')
     with a: go('Cổ phiếu theo dõi','Bộ lọc & Backtest','Watchlist','min3303_watch')
     with z: go('Bộ lọc cổ phiếu','Bộ lọc & Backtest','Lọc tất cả CP','min3303_screen')
     with st.expander('Nguồn & phạm vi thống kê',expanded=False):
-        st.caption(f'VN-Index: chuỗi Nhận định VNINDEX khi được kết nối; các chỉ số khác: {source}. Rổ MIN không phải toàn HOSE. Độ rộng: chỉ mã có hai giá liền kề; MA và đỉnh/đáy yêu cầu chuỗi đủ phiên. Khớp lệnh ước tính từ giá đóng cửa × KL, giá nghìn đồng; không phải GTGD chính thức. Độ rộng và thanh khoản Trang chủ vẫn theo mẫu V3300; chưa đồng nhất với module Thị trường. HNX-Index và UPCoM chỉ hiển thị khi có giá cùng phiên; dữ liệu bổ sung tạm tính được ghi rõ. Dòng tiền chỉ dùng cổ phiếu HOSE, khớp lệnh, số chính thức và không ghép nguồn khi tính 20 phiên. Thẻ sức khỏe mô tả tỷ lệ trên MA, không phải điểm rủi ro engine. Không thay thế tín hiệu đầu tư.')
+        st.caption(f'VN-Index: chuỗi Nhận định VNINDEX khi được kết nối; các chỉ số khác: {source}. Rổ MIN không phải toàn HOSE. Độ rộng: chỉ mã có hai giá liền kề; MA và đỉnh/đáy yêu cầu chuỗi đủ phiên. Khớp lệnh ước tính từ giá đóng cửa × KL, giá nghìn đồng; không phải GTGD chính thức. Độ rộng và thanh khoản Trang chủ vẫn theo mẫu V3300; chưa đồng nhất với module Thị trường. HNX-Index và UPCoM chỉ hiển thị khi có giá cùng phiên; dữ liệu bổ sung tạm tính được ghi rõ. Dòng tiền dùng tổng CafeF theo VNINDEX và báo cáo HOSE cổ phiếu (khớp + thỏa thuận), ghi riêng phạm vi; dữ liệu bổ sung chỉ khớp lệnh được ghi riêng. Không ghép nguồn khi tính 20 phiên. Thẻ sức khỏe mô tả tỷ lệ trên MA, không phải điểm rủi ro engine. Không thay thế tín hiệu đầu tư.')

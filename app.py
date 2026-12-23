@@ -5510,7 +5510,8 @@ def _route_inner():
                                          index_loader=lambda: VV.index_daily(raw),
                                          heatmap=lambda: _fp288_view(res_df, market=True),
                                          compact_heatmap=lambda: _fp288_view(res_df, market=True, compact=True),
-                                         sector_loader=lambda n: _home_sector3304(raw, latest_date, n))
+                                         sector_loader=lambda n: _home_sector3304(raw, latest_date, n),
+                                         international_loader=UOM._fetch_all)
     if main == "Cổ phiếu":
         st.markdown('<style>.stApp :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.6rem!important;}</style>', unsafe_allow_html=True)
     if _MIN315_PRICE_LEGEND and not (main == "Cổ phiếu" and sub in ("Biểu đồ", "Dòng tiền", "Thống kê giao dịch")):

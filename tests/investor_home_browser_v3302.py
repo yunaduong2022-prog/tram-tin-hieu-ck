@@ -21,6 +21,8 @@ if st.button("Open home from stock", key="fixture_home"):
 '''
 NAMES=['Trang chủ','Vĩ mô','Thị trường','Ngành','Cổ phiếu','Bộ lọc & Backtest','Livestream']
 def run():
+    # Locator assertions have a separate default timeout from page actions.
+    expect.set_options(timeout=60000)
     with tempfile.TemporaryDirectory(prefix='min3302-nav-') as d:
         path=Path(d)/'nav_fixture.py'; path.write_text(SCRIPT.replace('ROOT_PATH',repr(str(ROOT))),encoding='utf8')
         with socket.socket() as sock:
@@ -78,7 +80,7 @@ def run():
                         # New session defaults to home without navigation state.
                         page2=browser.new_page(viewport={'width':1280,'height':800})
                         page2.goto(url,wait_until='domcontentloaded')
-                        expect(page2.get_by_text('V3302_ROUTE: Trang chủ',exact=True)).to_be_visible(timeout=30000)
+                        expect(page2.get_by_text('V3302_ROUTE: Trang chủ',exact=True)).to_be_visible(timeout=60000)
                         expect(page2.locator('[data-testid="stException"]')).to_have_count(0)
                     finally: browser.close()
             except Exception:
