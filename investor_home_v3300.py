@@ -104,67 +104,9 @@ def navigation(st, goto, main, sub):
     goto(main,sub)
 
 
-def render(st, raw, codes, asof, stale, is_eod, goto, open_symbol, dark):
-    st.markdown('''<style>
-    .min3300-hero{padding:17px 20px;border-radius:12px;background:linear-gradient(105deg,var(--tag-green-bg),var(--card));border:1px solid var(--line);margin:4px 0 12px;color:var(--txt)}
-    .min3300-hero h2{margin:0;font-size:25px;color:var(--txt2)}.min3300-hero p{margin:6px 0 0;font-size:15px;color:var(--txt)}
-    .min3300-breadth{display:flex;overflow:hidden;height:9px;border-radius:9px;background:var(--bar);margin:8px 0}.min3300-breadth span{height:9px}
-    .st-key-min3300-home [data-testid="stMetricValue"]{font-size:clamp(20px,2vw,30px)}
-    .st-key-min3300-home [data-testid="stVerticalBlockBorderWrapper"]{border-radius:10px}
-    </style>''', unsafe_allow_html=True)
-    st.markdown('<div class="min3300-hero"><h2>Thị trường hôm nay</h2><p>Hiểu thị trường · Hiểu doanh nghiệp · Hiểu cơ hội</p></div>',unsafe_allow_html=True)
-    if not is_eod:
-        st.info('Trang chủ sử dụng nguồn cuối phiên EOD. Chọn nguồn EOD để xem thống kê đồng nhất.')
-        _links(st,goto); return
-    index_raw, source=read_index(raw)
-    data=calculate(raw,index_raw,codes,asof)
-    st.caption(f"Dữ liệu EOD {data['date']:%d/%m/%Y} · Chỉ số: {source} · Mẫu cổ phiếu trong bộ lọc MIN: {data['coverage']}/{data['universe']} mã có giá; không phải thống kê toàn HOSE.")
-    if stale: st.warning('Dữ liệu EOD có thể đã cũ. Chỉ dùng để nghiên cứu phiên được ghi rõ.')
-    cols=st.columns(3)
-    for col,c,label in zip(cols,('VNINDEX','VN30','HNXINDEX'),('VN-Index','VN30','HNX-Index')):
-        q=data['index'].get(c)
-        with col:
-            with st.container(border=True):
-                st.metric(label,_fmt(q[0]) if q else '—',_pct(q[1]) if q and q[1] is not None else None)
-    b=data['breadth']; l=data['liquidity']; e=data['extremes']
-    if b:
-        msg=('Số mã giảm chiếm ưu thế.' if b[2]>b[0] else 'Số mã tăng chiếm ưu thế.' if b[0]>b[2] else 'Số mã tăng và giảm cân bằng.')
-    else: msg='Chưa đủ dữ liệu để đánh giá độ rộng.'
-    if l and l[2] is not None: msg+=f' Giá trị khớp lệnh ước tính của mẫu {_pct(l[2])} so với bình quân 20 phiên trước.'
-    st.markdown('**Đọc nhanh:** '+msg+' Không phải khuyến nghị mua/bán.')
-    a,z=st.columns([1.2,1])
-    with a:
-        with st.container(border=True):
-            st.markdown('#### Diễn biến VN-Index')
-            if len(data['history'])>1:
-                st.line_chart(data['history'],height=210,color='#239b83')
-                st.caption(f"Chuỗi chỉ số thực đến {data['history'].index[-1]:%d/%m/%Y}.")
-            else: st.caption('Chưa có chuỗi chỉ số thực.')
-            st.button('Phân tích thị trường →',key='min3300_market',on_click=navigation,args=(st,goto,'Thị trường','Tổng quan'))
-    with z:
-        with st.container(border=True):
-            st.markdown('#### Sức khỏe thị trường')
-            if b:
-                st.markdown(f'**{b[0]} tăng · {b[1]} đứng giá · {b[2]} giảm**')
-                st.markdown('<div class="min3300-breadth">'+''.join(f'<span style="width:{100*n/b[3]:.6f}%;background:{c}"></span>' for n,c in zip(b[:3],('#22a77c','#d7b54b','#e25c68')) if n)+'</div>',unsafe_allow_html=True)
-                st.caption(f'{b[3]} mã đủ giá hai phiên liền kề.')
-            else: st.caption('Độ rộng: chưa đủ dữ liệu.')
-            for n,(above,total) in data['ma'].items():
-                if total: st.progress(above/total,text=f'Trên MA{n}: {_fmt(above/total*100,1)}% ({above}/{total} mã)')
-                else: st.caption(f'MA{n}: chưa đủ dữ liệu')
-            if e: st.caption(f'Đỉnh / đáy giá đóng cửa 252 phiên: {e[0]} / {e[1]} · mẫu {e[2]} mã.')
-            else: st.caption('Đỉnh / đáy 252 phiên: chưa đủ dữ liệu.')
-            if l: st.caption(f'GT khớp lệnh ước tính: {_fmt(l[0],1)} tỷ · mẫu cố định {l[3]} mã có đủ 21 phiên.')
-    _links(st,goto)
-    st.markdown('#### Tìm cổ phiếu bạn quan tâm')
-    available=sorted(set(codes))
-    if available:
-        choice=st.selectbox('Mã cổ phiếu',available,index=None,placeholder='Nhập mã cổ phiếu',key='min3300_symbol')
-        def _open():
-            st.session_state.pop('min3300_home_context',None)
-            open_symbol(choice)
-        st.button('Xem phân tích cổ phiếu →',key='min3300_open',disabled=not choice,on_click=_open)
-    st.caption('Các bảng chi tiết, dữ liệu khối ngoại, tự doanh, sức mạnh ngành, FA/TA và tín hiệu tiếp tục dùng module gốc.')
+def render(st, raw, codes, asof, stale, is_eod, goto, open_symbol, dark, index_loader=None, heatmap=None):
+    from investor_dashboard_v3303 import render as dashboard
+    return dashboard(st, raw, codes, asof, stale, is_eod, goto, open_symbol, dark, index_loader, heatmap)
 
 
 def _links(st,goto):
