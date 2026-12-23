@@ -35,7 +35,7 @@ class Compact(unittest.TestCase):
     def test_groups(self):
         q=c.global_groups([dict(symbol='^VIX'),dict(symbol='^DJI')]);self.assertEqual([x[0] for x in q],['Mỹ','Tiền tệ & rủi ro','Hàng hóa']);self.assertEqual(q[0][1][0]['symbol'],'^DJI')
     def test_scope(self):
-        s=Path(d.__file__).read_text();self.assertIn('height=420',s);self.assertLess(s.index("head('Thị trường quốc tế"),s.index("head('Bản đồ nhiệt thị trường"));self.assertIn('on_click=open_symbol',s)
+        s=Path(d.__file__).read_text();self.assertIn("st.container(key='min3304-heatmap',border=False)",s);self.assertNotIn("key='min3304-heatmap',height=420",s);self.assertLess(s.index("head('Thị trường quốc tế"),s.index("head('Bản đồ nhiệt thị trường"));self.assertIn('on_click=open_symbol',s)
     def test_sessions_real_only(self):
         with tempfile.TemporaryDirectory() as t:
             p=Path(t)/'data';p.mkdir();(p/'index_prices.csv').write_text('Mã,Ngày,Giá đóng cửa\nVNINDEX,2025-01-02,100\nAAA,2025-01-03,10\nVNINDEX,2025-01-06,101\n',encoding='utf8')
