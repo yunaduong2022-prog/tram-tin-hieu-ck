@@ -104,9 +104,9 @@ def navigation(st, goto, main, sub):
     goto(main,sub)
 
 
-def render(st, raw, codes, asof, stale, is_eod, goto, open_symbol, dark, index_loader=None, heatmap=None, sector_loader=None, compact_heatmap=None,international_loader=None):
+def render(st, raw, codes, asof, stale, is_eod, goto, open_symbol, dark, index_loader=None, heatmap=None, sector_loader=None, compact_heatmap=None,international_loader=None,hose_scope=None):
     from investor_dashboard_v3303 import render as dashboard
-    return dashboard(st, raw, codes, asof, stale, is_eod, goto, open_symbol, dark, index_loader, heatmap, sector_loader, compact_heatmap, international_loader)
+    return dashboard(st, raw, codes, asof, stale, is_eod, goto, open_symbol, dark, index_loader, heatmap, sector_loader, compact_heatmap, international_loader, hose_scope)
 
 
 def _links(st,goto):

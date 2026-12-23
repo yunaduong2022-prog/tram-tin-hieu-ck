@@ -1,0 +1,45 @@
+name: HOSE scope and adjusted prices V3309
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Number of missing daily snapshots to retrieve (1-252)
+        type: number
+        default: 30
+  schedule:
+    - cron: '50 13 * * 1-5'
+permissions:
+  contents: write
+concurrency:
+  group: eod-update
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install requests pandas
+      - name: Collect verified HOSE scope and same-session prices
+        env:
+          SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
+          SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
+          SSI_CONSUMER_ID: ${{ secrets.SSI_CONSUMER_ID }}
+          SSI_CONSUMER_SECRET: ${{ secrets.SSI_CONSUMER_SECRET }}
+          LIMIT: ${{ inputs.limit || 30 }}
+        run: python hose_collect_v3309.py --repo . --limit "$LIMIT"
+      - name: Commit verified archives only
+        run: |
+          git config user.name 'hose-scope-bot'
+          git config user.email 'hose-scope-bot@users.noreply.github.com'
+          for dir in data/hose_scope_v3309 data/ssi_breadth_daily; do
+            if [ -d "$dir" ]; then git add -- "$dir"; fi
+          done
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Refresh verified HOSE scope and daily prices'
+          git pull --rebase origin main
+          git push origin HEAD:main
