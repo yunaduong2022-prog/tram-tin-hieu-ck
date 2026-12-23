@@ -5488,7 +5488,9 @@ def _route_inner():
         from investor_home_v3300 import render as _render_investor_home
         with st.container(key="min3300-home"):
             return _render_investor_home(st, raw, tuple(res_df["Mã"].astype(str).unique()), latest_date,
-                                         _MARKET_EOD_STALE, data_mode == MODE_EOD, NAV.goto, _cap_open, TH.is_dark())
+                                         _MARKET_EOD_STALE, data_mode == MODE_EOD, NAV.goto, _cap_open, TH.is_dark(),
+                                         index_loader=lambda: VV.index_daily(raw),
+                                         heatmap=lambda: _fp288_view(res_df, market=True))
     if main == "Cổ phiếu":
         st.markdown('<style>.stApp :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.6rem!important;}</style>', unsafe_allow_html=True)
     if _MIN315_PRICE_LEGEND and not (main == "Cổ phiếu" and sub in ("Biểu đồ", "Dòng tiền", "Thống kê giao dịch")):

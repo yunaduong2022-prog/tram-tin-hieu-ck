@@ -26,7 +26,14 @@ def run():
         with socket.socket() as sock:
             sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
         url=f'http://127.0.0.1:{port}'
-        log=Path(d)/'server.log'
+        # Keep the diagnostic log outside the fixture directory. Windows venv
+        # launchers can leave a descendant holding the inherited log handle.
+        log_dir=Path(os.environ.get('MIN_NAV_LOG_DIR') or tempfile.gettempdir())/'min-nav-logs'
+        log_dir.mkdir(parents=True,exist_ok=True)
+        fd, log_name=tempfile.mkstemp(prefix='min3302-nav-',suffix='.log',dir=log_dir)
+        os.close(fd)
+        log=Path(log_name)
+        print(f'Browser diagnostic log: {log}',flush=True)
         with log.open('w',encoding='utf8') as out:
             proc=subprocess.Popen([sys.executable,'-m','streamlit','run',str(path),'--server.headless=true',f'--server.port={port}','--server.address=127.0.0.1','--browser.gatherUsageStats=false','--server.fileWatcherType=none'],cwd=ROOT,stdout=out,stderr=subprocess.STDOUT)
             try:
@@ -77,8 +84,15 @@ def run():
             except Exception:
                 out.flush();print(log.read_text(encoding='utf8',errors='replace')[-12000:],file=sys.stderr);raise
             finally:
-                proc.terminate()
+                if os.name=='nt' and proc.poll() is None:
+                    # Terminate only this test's process tree, not other Python apps.
+                    result=subprocess.run(['taskkill','/PID',str(proc.pid),'/T','/F'],
+                                          capture_output=True,timeout=20)
+                    if result.returncode and proc.poll() is None:
+                        proc.terminate()
+                elif proc.poll() is None:
+                    proc.terminate()
                 try: proc.wait(timeout=10)
-                except subprocess.TimeoutExpired: proc.kill();proc.wait()
+                except subprocess.TimeoutExpired: proc.kill();proc.wait(timeout=10)
     print('PASS: actual Streamlit native nav: seven menu items, six round trips, programmatic links, fresh session.')
 if __name__=='__main__':run()
