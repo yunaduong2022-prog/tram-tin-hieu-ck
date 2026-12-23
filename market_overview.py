@@ -258,7 +258,7 @@ def render(raw, data_key: str, buy_n: int | None = None, wait_n: int | None = No
         q=market.get('breadth');s={}
         if q:s.update(up=q['up'],down=q['down'],flat=q['flat'],n=q['up']+q['down']+q['flat'])
         if market.get('matched') is not None:s.update(value=market['matched'],value_avg20_pct=market.get('matched_pct'),value_prev_pct=None)
-        st.caption('Nguồn độ rộng: '+str(market.get('breadth_source') or 'chưa xác minh')+' · khớp lệnh: SSI DailyIndex nếu có.')
+        st.caption('Nguồn độ rộng: '+str(market.get('breadth_source') or 'chưa xác minh')+' · khớp lệnh: '+str(market.get('matched_source') or 'chưa xác minh'))
     try:
         fx = MS.foreign_stats(MV._foreign_series(MV.load_entries(MV._stamp())), day)
     except Exception:  # noqa: BLE001  thiếu số khối ngoại thì bỏ qua, không làm hỏng trang
@@ -271,9 +271,9 @@ def render(raw, data_key: str, buy_n: int | None = None, wait_n: int | None = No
     cards = _cards_html(trend, breadth, liq, risk, fx)
     if hose_scope is not None:
         cards[1]=cards[1].replace('rổ ', 'HOSE · ')
-        cards[2]=cards[2].replace('(rổ theo dõi)','(HOSE · SSI)')
+        cards[2]=cards[2].replace('(rổ theo dõi)','(HOSE · '+('CafeF' if str(market.get('matched_source','')).startswith('CafeF') else 'SSI')+')')
         if market.get('matched') is not None and market.get('matched_pct') is None:
-            cards[2]=_card('Dòng tiền (thanh khoản)',f"{MV._n(market['matched'],1)} tỷ",'ov-mid','Khớp lệnh HOSE · SSI','Chưa đủ 20 phiên trước cùng nguồn.')
+            cards[2]=_card('Dòng tiền (thanh khoản)',f"{MV._n(market['matched'],1)} tỷ",'ov-mid','Khớp lệnh HOSE · '+str(market.get('matched_source') or 'chưa xác minh'),'Chưa đủ 20 phiên trước cùng nguồn.')
         elif market.get('matched') is None:cards[2]=_no_data('Dòng tiền (thanh khoản)','Chưa có tổng khớp lệnh HOSE cùng phiên đã xác minh.')
     for (a, b) in ((0, 1), (2, 3)):
         c1, c2 = st.columns(2, gap="medium")

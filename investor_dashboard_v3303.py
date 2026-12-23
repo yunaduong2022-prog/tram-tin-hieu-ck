@@ -169,7 +169,7 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
         if extra:desc+=' · '+extra['source']+(' · Tạm tính' if extra['status']=='provisional' else '')
         ks.append((label,h._fmt(v),desc,sign(p)))
     if market.get('matched') is not None:
-        p=market.get('matched_pct');ks.append(('Khớp lệnh HOSE · SSI',h._fmt(market['matched'],1)+' tỷ',h._pct(p)+' so TB20' if p is not None else 'Chưa đủ 20 phiên trước',sign(p)))
+        p=market.get('matched_pct');ks.append(('Khớp lệnh HOSE · '+('CafeF' if str(market.get('matched_source','')).startswith('CafeF') else 'SSI'),h._fmt(market['matched'],1)+' tỷ',h._pct(p)+' so TB20' if p is not None else 'Chưa đủ 20 phiên trước',sign(p)))
     elif hose_scope is not None:
         ks.append(('Khớp lệnh HOSE','—','Chưa có tổng khớp lệnh xác minh cùng phiên',colors['muted']))
     else:

@@ -31,9 +31,15 @@ def official_market(canonical, asof, root=ROOT, *, ssi=None, published=None):
         return v/1e9
     dates=canonical.loc[:end].index[-21:]
     vals=[matched(d) if pd.notna(canonical.loc[d]) else None for d in dates]
+    out['matched_source']='SSI DailyIndex' if vals and vals[-1] is not None else None
     out['matched']=vals[-1] if vals else None
     out['matched_coverage']=sum(v is not None for v in vals)
     out['matched_pct']=100*(vals[-1]/(sum(vals[:-1])/20)-1) if len(vals)==21 and all(v is not None for v in vals) else None
+    if out['matched'] is None:
+        from hose_public_v3310 import liquidity
+        names=[d.strftime('%Y-%m-%d') for d in dates]
+        fallback=liquidity(root,names,{d.strftime('%Y-%m-%d'):canonical.loc[d] for d in dates})
+        if fallback['matched'] is not None:out.update(fallback)
     return out
 
 def spark_svg(history, color):
