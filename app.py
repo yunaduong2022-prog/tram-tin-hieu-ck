@@ -5460,6 +5460,8 @@ def _route_inner():
             with st.container(key="min-theme-selector"):
                 TH.toggle()
     TH.inject()  # cập nhật CSS sau lựa chọn giao diện
+    # MIN_V3302_HEADER_SPACING: no hiding navigation or sticky research controls.
+    st.markdown('<style>.stApp:has(.st-key-min272-brand-row):not(:has(.st-key-min-screener27)) :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.6rem!important;}</style>', unsafe_allow_html=True)
     _go = st.query_params.get("wbgo")      # liên kết "Xem thêm" ở bảng Cổ phiếu chờ mua -> mở thẻ của mã đó
     if _go:
         st.query_params.clear()
@@ -5480,18 +5482,9 @@ def _route_inner():
     _route_flow_bookmark(st.session_state, st.query_params)
     _route_stock_bookmark(st.session_state, st.query_params, set(res_df['Mã'].astype(str)))
     main, sub = NAV.render_nav()
-    # MIN_INVESTOR_HOME_V3300: additive, opt-in landing panel. Keep existing URL routing.
-    _home_route = (main, sub)
-    if st.session_state.get("min3300_home_context") != _home_route:
-        st.session_state.pop("min3300_home_context", None)
-    _home_active = st.session_state.get("min3300_home_context") == _home_route
-    if st.button("← Quay lại phân hệ" if _home_active else "Trang chủ · Tổng quan nhanh", key="min3300_home_toggle"):
-        if _home_active:
-            st.session_state.pop("min3300_home_context", None)
-        else:
-            st.session_state["min3300_home_context"] = _home_route
-        st.rerun()
-    if _home_active:
+    # MIN_INVESTOR_HOME_V3300: V3302 native menu route, no overlay state.
+    st.session_state.pop("min3300_home_context", None)
+    if main == "Trang chủ":
         from investor_home_v3300 import render as _render_investor_home
         with st.container(key="min3300-home"):
             return _render_investor_home(st, raw, tuple(res_df["Mã"].astype(str).unique()), latest_date,
