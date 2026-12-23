@@ -2029,8 +2029,9 @@ def _home_sector3304(raw, asof, n):
     p, v = L.price_panels(raw, asof)
     if p.empty or pd.Timestamp(p.index[-1]).normalize() != pd.Timestamp(asof).normalize():
         return None
-    leaders, _, _ = L.period_leaders(p, v, benchmark, groups, n)
-    return leaders
+    leaders, details, extra = L.period_leaders(p, v, benchmark, groups, n)
+    from investor_final_v3308 import attach_ranked
+    return attach_ranked(leaders, details, extra)
 
 
 # MIN_GLOBAL_UI_288: advanced stock heatmap
