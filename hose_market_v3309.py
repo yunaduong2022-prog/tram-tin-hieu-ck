@@ -37,6 +37,11 @@ def build(raw,asof,root=ROOT,identity=None):
             if re.fullmatch(r'[A-Z][A-Z0-9]{2}',c) and ex in ('HOSE','HSX') and kind in ('','ST','S','STOCK','CỔ PHIẾU'):
                 stocks[c]={'name':str(r.get('Tên','')),'listed':None};
         codes=set(stocks)
+    from hose_public_v3310 import load as public_load, BOARD_SOURCE
+    public=public_load(root,'board',day(asof))
+    if public and not official:
+        # Provider catalog takes precedence over undated local identity; not certified complete.
+        stocks=public['stocks'];codes=set(stocks)
     filtered=raw[raw[h.CODE].astype(str).str.strip().str.upper().isin(codes|set(h.INDEX)|{'UPCOM'})].copy() if isinstance(raw,pd.DataFrame) and h.CODE in raw else pd.DataFrame(columns=[h.CODE,h.DAY,h.CLOSE,h.VOL])
     ix,_=h.read_index(raw); ix=h._clean(ix); calendar=pd.DatetimeIndex(ix.loc[(ix[h.CODE]=='VNINDEX')&(ix[h.DAY]<=asof),h.DAY].unique()).sort_values()[-252:]
     if len(calendar)==0 or calendar[-1]!=asof:calendar=pd.DatetimeIndex([])
@@ -75,14 +80,17 @@ def build(raw,asof,root=ROOT,identity=None):
         if all(v is not None for v in (price,ref,hi,lo)) and 0<lo<=ref<=hi and lo<=price<=hi and hi>lo:
             pct=(price/ref-1)*100;state='ceiling' if price==hi and price>ref else 'floor' if price==lo and price<ref else 'up' if price>ref else 'down' if price<ref else 'flat'
             quotes[c]={'pct':pct,'state':state,'price':price/1000,'source':SOURCE}
+        elif public and c in public.get('quotes',{}):
+            quotes[c]=public['quotes'][c]
         elif c in r:
             pct=r[c]['change'];quotes[c]={'pct':pct,'state':'up' if pct>0 else 'down' if pct<0 else 'flat','price':r[c]['price'],'source':'EOD · so với đóng cửa trước'}
         else:quotes[c]={'pct':None,'state':'unknown','price':None,'source':'Chưa đủ dữ liệu'}
-    return dict(codes=sorted(codes),catalog_complete=official,stocks=stocks,frame=filtered,metric_raw=metric_raw,stats=base,basis=basis,metric_sources=metric_sources,quotes=quotes,ssi_days=len(files),date=asof)
+    return dict(codes=sorted(codes),catalog_complete=official,stocks=stocks,frame=filtered,metric_raw=metric_raw,stats=base,basis=basis,metric_sources=metric_sources,quotes=quotes,ssi_days=len(files),date=asof,public_catalog=bool(public and not official))
 
 def scope_caption(ctx):
     n=len(ctx['codes']); q=sum(x['pct'] is not None for x in ctx['quotes'].values())
-    return (f'{n} cổ phiếu niêm yết HOSE theo danh mục SSI cùng phiên' if ctx['catalog_complete'] else f'{n} mã nhận diện HOSE trong kho hiện có; chưa xác minh đủ danh mục')+f' · {q}/{n} mã có biến động giá'
+    label=f'{n} cổ phiếu niêm yết HOSE theo danh mục SSI cùng phiên' if ctx['catalog_complete'] else f'{n} mã HOSE theo danh mục iBoard công khai; chưa xác minh đủ toàn sàn' if ctx.get('public_catalog') else f'{n} mã nhận diện HOSE trong kho hiện có; chưa xác minh đủ danh mục'
+    return label+f' · {q}/{n} mã có biến động giá'
 
 def heatmap(st,ctx,groups,caps,dark,open_symbol=None,openable=(),key='hose3309',compact=False):
     import plotly.graph_objects as go
@@ -107,7 +115,7 @@ def heatmap(st,ctx,groups,caps,dark,open_symbol=None,openable=(),key='hose3309',
     fig=go.Figure(go.Treemap(ids=ids,parents=parents,labels=labels,values=values,branchvalues='total',marker=dict(colors=colors,line=dict(width=1,color='#263440' if dark else '#ffffff')),customdata=tips,hovertemplate='%{customdata}<extra></extra>',textfont=dict(color='white' if dark else '#20332e',size=12),textinfo='label',pathbar=dict(visible=False)))
     fig.update_layout(height=380 if compact else 600,margin=dict(l=0,r=0,t=0,b=0),paper_bgcolor='rgba(0,0,0,0)',uniformtext=dict(minsize=9,mode='hide'))
     st.plotly_chart(fig,use_container_width=True,key=key+'_chart',config={'displayModeBar':False})
-    st.caption('Tím: trần · xanh lá: tăng · vàng: không đổi theo nguồn giá · đỏ: giảm · xanh lơ: sàn · xám: thiếu. Trần/sàn chỉ khi có giá giới hạn SSI; giá EOD gốc so với đóng cửa trước, có thể khác tham chiếu ngày điều chỉnh quyền.')
+    st.caption('Tím: trần · xanh lá: tăng · vàng: không đổi theo nguồn giá · đỏ: giảm · xanh lơ: sàn · xám: thiếu. Trần/sàn chỉ khi có giá giới hạn cùng phiên; giá EOD gốc so với đóng cửa trước, có thể khác tham chiếu ngày điều chỉnh quyền.')
     if not compact and open_symbol:
         opts=sorted(set(codes)&set(openable)); c=st.selectbox('Mã có trang phân tích',opts,index=None,key=key+'_symbol') if opts else None
         st.button('Mở biểu đồ',disabled=not c,key=key+'_open',on_click=lambda:open_symbol(c))
