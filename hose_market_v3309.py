@@ -37,11 +37,12 @@ def build(raw,asof,root=ROOT,identity=None):
             if re.fullmatch(r'[A-Z][A-Z0-9]{2}',c) and ex in ('HOSE','HSX') and kind in ('','ST','S','STOCK','CỔ PHIẾU'):
                 stocks[c]={'name':str(r.get('Tên','')),'listed':None};
         codes=set(stocks)
-    from hose_public_v3310 import load as public_load, BOARD_SOURCE
+    from hose_public_v3310 import load as public_load, load_catalog, BOARD_SOURCE
     public=public_load(root,'board',day(asof))
-    if public and not official:
-        # Provider catalog takes precedence over undated local identity; not certified complete.
-        stocks=public['stocks'];codes=set(stocks)
+    provider_catalog=public or load_catalog(root,day(asof))
+    if provider_catalog and not official:
+        # Observation-date catalog only; never backdate a current roster.
+        stocks=provider_catalog['stocks'];codes=set(stocks)
     filtered=raw[raw[h.CODE].astype(str).str.strip().str.upper().isin(codes|set(h.INDEX)|{'UPCOM'})].copy() if isinstance(raw,pd.DataFrame) and h.CODE in raw else pd.DataFrame(columns=[h.CODE,h.DAY,h.CLOSE,h.VOL])
     ix,_=h.read_index(raw); ix=h._clean(ix); calendar=pd.DatetimeIndex(ix.loc[(ix[h.CODE]=='VNINDEX')&(ix[h.DAY]<=asof),h.DAY].unique()).sort_values()[-252:]
     if len(calendar)==0 or calendar[-1]!=asof:calendar=pd.DatetimeIndex([])
@@ -85,7 +86,7 @@ def build(raw,asof,root=ROOT,identity=None):
         elif c in r:
             pct=r[c]['change'];quotes[c]={'pct':pct,'state':'up' if pct>0 else 'down' if pct<0 else 'flat','price':r[c]['price'],'source':'EOD · so với đóng cửa trước'}
         else:quotes[c]={'pct':None,'state':'unknown','price':None,'source':'Chưa đủ dữ liệu'}
-    return dict(codes=sorted(codes),catalog_complete=official,stocks=stocks,frame=filtered,metric_raw=metric_raw,stats=base,basis=basis,metric_sources=metric_sources,quotes=quotes,ssi_days=len(files),date=asof,public_catalog=bool(public and not official))
+    return dict(codes=sorted(codes),catalog_complete=official,stocks=stocks,frame=filtered,metric_raw=metric_raw,stats=base,basis=basis,metric_sources=metric_sources,quotes=quotes,ssi_days=len(files),date=asof,public_catalog=bool(provider_catalog and not official))
 
 def scope_caption(ctx):
     n=len(ctx['codes']); q=sum(x['pct'] is not None for x in ctx['quotes'].values())
