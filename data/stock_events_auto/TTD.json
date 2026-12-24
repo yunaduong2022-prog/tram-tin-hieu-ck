@@ -1,0 +1,40 @@
+{
+  "symbol": "TTD",
+  "events": [
+    {
+      "symbol": "TTD",
+      "id": "VSDC-a6c87c4ec8b27a24e5-record",
+      "kind": "record_date",
+      "start": "2027-01-06",
+      "end": "2027-01-06",
+      "record_date": "2027-01-06",
+      "title": "Tạm ứng cổ tức đợt 2 năm 2026 bằng tiền mặt",
+      "detail": "Ngày ĐKCC 06/01/2027 · 5%/cổ phiếu (01 cổ phiếu được nhận 500 đồng)",
+      "status": "confirmed",
+      "published": "2026-12-24",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/204348",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    },
+    {
+      "symbol": "TTD",
+      "id": "VSDC-a6c87c4ec8b27a24e5-payment",
+      "kind": "dividend",
+      "start": "2027-01-14",
+      "end": "2027-01-14",
+      "record_date": "2027-01-06",
+      "title": "Tạm ứng cổ tức đợt 2 năm 2026 bằng tiền mặt",
+      "detail": "Ngày ĐKCC 06/01/2027 · 5%/cổ phiếu (01 cổ phiếu được nhận 500 đồng)",
+      "status": "confirmed",
+      "published": "2026-12-24",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/204348",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    }
+  ],
+  "holds": []
+}
