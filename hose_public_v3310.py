@@ -12,6 +12,7 @@ from hose_collect_v3309 import sessions
 CAT='https://iboard-query.ssi.com.vn/stock/stock-info'
 BOARD='https://iboard-query.ssi.com.vn/stock/group/HOSE'
 HISTORY='https://s.cafef.vn/Ajax/PageNew/DataHistory/PriceHistory.ashx'
+HISTORY_CURRENT='https://cafef.vn/du-lieu/Ajax/PageNew/DataHistory/PriceHistory.ashx'
 BOARD_SOURCE='SSI iBoard công khai'
 INDEX_SOURCE='CafeF PriceHistory / VNINDEX'
 
@@ -38,6 +39,47 @@ def get(url,params=None):
 def rows(payload):
     if not isinstance(payload,dict) or str(payload.get('code','')).upper()!='SUCCESS' or not isinstance(payload.get('data'),list): raise ValueError('iBoard schema')
     return payload['data']
+
+def public_catalog(payload, now):
+    if now.tzinfo is None: raise ValueError('timezone required')
+    stocks={}; seen=set()
+    for x in rows(payload):
+        if not isinstance(x,dict): raise ValueError('catalog row schema')
+        if str(x.get('exchange','')).upper() not in ('HOSE','HSX'): continue
+        if str(x.get('type','')).upper() != 'S': continue
+        c=str(x.get('symbol','')).strip().upper()
+        if not re.fullmatch(r'[A-Z][A-Z0-9]{2}',c) or c in seen: raise ValueError('invalid catalog code')
+        seen.add(c); stocks[c]={'name':str(x.get('clientName') or x.get('fullName') or x.get('name') or ''),'listed':None}
+    if not 200<=len(stocks)<=700: raise ValueError('catalog coverage')
+    now=now.astimezone(VN)
+    return dict(schema=1,date=now.date().isoformat(),market='HOSE',source=BOARD_SOURCE,complete=False,stocks=stocks,retrieved=now.isoformat())
+
+def load_catalog(root,day):
+    try:
+        x=json.loads(path(root,'catalog',day).read_text(encoding='utf8'))
+        if x['schema']!=1 or x['date']!=day or x['market']!='HOSE' or x['source']!=BOARD_SOURCE or x['complete'] is not False:return None
+        observed=dt.datetime.fromisoformat(x['retrieved'])
+        if observed.tzinfo is None or observed.astimezone(VN).date().isoformat()!=day:return None
+        stocks=x['stocks']
+        if not isinstance(stocks,dict) or not 200<=len(stocks)<=700:return None
+        if any(not re.fullmatch(r'[A-Z][A-Z0-9]{2}',c) or not isinstance(v,dict) for c,v in stocks.items()):return None
+        return x
+    except (OSError,KeyError,ValueError,TypeError,AttributeError):return None
+
+def history_result(params,closes,target):
+    # Prefer the current site route; only accept rows that pass existing date/close/unit checks.
+    best={}; best_score=(False,0)
+    for url in (HISTORY_CURRENT,HISTORY):
+        try:
+            p=get(url,params)
+            if isinstance(p,dict) and p.get('Success') is False:raise ValueError('provider Success=false')
+            result=index_rows(p,closes)
+            score=(target in result,len(result))
+            print('INDEX CANDIDATE',url,'verified',len(result),'target',score[0])
+            if score>best_score:best,best_score=result,score
+            if len(result)==len(closes) and target in result:break
+        except Exception as e:print('INDEX CANDIDATE REJECTED',url,type(e).__name__,str(e)[:120])
+    return best
 
 def public_board(catalog,board,day,now):
     # Catalog has no effective-date field: only accept a current-day, after-hours snapshot.
@@ -129,14 +171,22 @@ def run(root,limit=30):
     for d in days[-21:]:
         try:closes[d.isoformat()]=float(index_close(root,d.isoformat()))
         except Exception as e:print('INDEX CLOSE unavailable',d,type(e).__name__)
-    board_ok=False; index_ok=False
+    board_ok=False; index_ok=False; catalog_payload=None
     try:
-        x=public_board(get(CAT),get(BOARD),day,now);save(root,'board',x);board_ok=True
+        catalog_payload=get(CAT)
+        snapshot=public_catalog(catalog_payload,now)
+        save(root,'catalog',snapshot)
+        print('CATALOG VERIFIED (provider only)',snapshot['date'],len(snapshot['stocks']),'HOSE equities; not a historical roster')
+    except Exception as e:print('CATALOG NOT REFRESHED',type(e).__name__,str(e)[:120])
+    try:
+        if catalog_payload is None:raise ValueError('catalog unavailable')
+        board_payload=get(BOARD)
+        print('BOARD ROWS',len(rows(board_payload)))
+        x=public_board(catalog_payload,board_payload,day,now);save(root,'board',x);board_ok=True
         print('BOARD VERIFIED (provider scope, not official full roster)',len(x['stocks']), 'quotes',len(x['quotes']),'invalid',x['invalid'])
     except Exception as e:print('BOARD NOT REFRESHED',type(e).__name__,str(e)[:120])
     try:
-        p=get(HISTORY,{'Symbol':'VNINDEX','StartDate':days[-21:][0].strftime('%m/%d/%Y'),'EndDate':days[-1].strftime('%m/%d/%Y'),'PageIndex':1,'PageSize':100})
-        result=index_rows(p,closes)
+        result=history_result({'Symbol':'VNINDEX','StartDate':days[-21:][0].strftime('%m/%d/%Y'),'EndDate':days[-1].strftime('%m/%d/%Y'),'PageIndex':1,'PageSize':100},closes,day)
         for x in result.values():save(root,'index',x)
         index_ok=day in result;print('INDEX MATCHED VERIFIED',len(result),'/',len(closes))
     except Exception as e:print('INDEX NOT REFRESHED',type(e).__name__,str(e)[:120])
