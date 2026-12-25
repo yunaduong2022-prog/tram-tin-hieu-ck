@@ -9,9 +9,9 @@
     "net": -765461502370,
     "trade_value": 14704464364000,
     "trade_volume": 732705176,
-    "detail_count": 222,
-    "detail_buy": 562379067000,
-    "detail_sell": 647229878000,
+    "detail_count": 236,
+    "detail_buy": 382462972000,
+    "detail_sell": 397423324000,
     "detail_valid": true,
     "detail_reconciled": false,
     "detail_rows": [
@@ -28,12 +28,6 @@
         "net": 35236075000
       },
       {
-        "symbol": "HSG",
-        "buy": 7977463000,
-        "sell": 1313965000,
-        "net": 6663498000
-      },
-      {
         "symbol": "HAG",
         "buy": 8378735000,
         "sell": 45155000,
@@ -44,6 +38,12 @@
         "buy": 13469640000,
         "sell": 6639170000,
         "net": 6830470000
+      },
+      {
+        "symbol": "CEO",
+        "buy": 12329380000,
+        "sell": 8488970000,
+        "net": 3840410000
       },
       {
         "symbol": "FTS",
@@ -64,12 +64,6 @@
         "net": 2095166000
       },
       {
-        "symbol": "HHS",
-        "buy": 1122804000,
-        "sell": 65394000,
-        "net": 1057410000
-      },
-      {
         "symbol": "CMG",
         "buy": 5425610000,
         "sell": 2868800000,
@@ -88,18 +82,6 @@
         "net": 2391145000
       },
       {
-        "symbol": "MSN",
-        "buy": 24357290000,
-        "sell": 20092190000,
-        "net": 4265100000
-      },
-      {
-        "symbol": "LPS",
-        "buy": 1405255000,
-        "sell": 362590000,
-        "net": 1042665000
-      },
-      {
         "symbol": "DLG",
         "buy": 110342000,
         "sell": 402000,
@@ -110,12 +92,6 @@
         "buy": 2122970000,
         "sell": 998905000,
         "net": 1124065000
-      },
-      {
-        "symbol": "MCH",
-        "buy": 4816790000,
-        "sell": 332690000,
-        "net": 4484100000
       },
       {
         "symbol": "APG",
@@ -130,34 +106,10 @@
         "net": 307040000
       },
       {
-        "symbol": "LDG",
-        "buy": 35754000,
-        "sell": 0,
-        "net": 35754000
-      },
-      {
-        "symbol": "HTN",
-        "buy": 189267000,
-        "sell": 59993000,
-        "net": 129274000
-      },
-      {
         "symbol": "DMX",
         "buy": 2443090000,
         "sell": 1311990000,
         "net": 1131100000
-      },
-      {
-        "symbol": "LIX",
-        "buy": 261650000,
-        "sell": 28820000,
-        "net": 232830000
-      },
-      {
-        "symbol": "HID",
-        "buy": 48054000,
-        "sell": 8152000,
-        "net": 39902000
       },
       {
         "symbol": "BSR",
@@ -166,40 +118,10 @@
         "net": 171390000
       },
       {
-        "symbol": "JVC",
-        "buy": 23065000,
-        "sell": 6370000,
-        "net": 16695000
-      },
-      {
-        "symbol": "HSL",
-        "buy": 14112000,
-        "sell": 0,
-        "net": 14112000
-      },
-      {
-        "symbol": "MSH",
-        "buy": 108655000,
-        "sell": 11565000,
-        "net": 97090000
-      },
-      {
         "symbol": "DHG",
         "buy": 205920000,
         "sell": 0,
         "net": 205920000
-      },
-      {
-        "symbol": "HIO",
-        "buy": 16990000,
-        "sell": 0,
-        "net": 16990000
-      },
-      {
-        "symbol": "HTI",
-        "buy": 37740000,
-        "sell": 0,
-        "net": 37740000
       },
       {
         "symbol": "BWE",
@@ -208,22 +130,16 @@
         "net": 75275000
       },
       {
-        "symbol": "GIL",
-        "buy": 22230000,
-        "sell": 12166000,
-        "net": 10064000
-      },
-      {
         "symbol": "GHC",
         "buy": 27240000,
         "sell": 0,
         "net": 27240000
       },
       {
-        "symbol": "AST",
-        "buy": 56400000,
-        "sell": 0,
-        "net": 56400000
+        "symbol": "GIL",
+        "buy": 22230000,
+        "sell": 12166000,
+        "net": 10064000
       },
       {
         "symbol": "D2D",
@@ -232,16 +148,10 @@
         "net": 17800000
       },
       {
-        "symbol": "HPA",
-        "buy": 55195000,
-        "sell": 35090000,
-        "net": 20105000
-      },
-      {
-        "symbol": "EVG",
-        "buy": 2626000,
+        "symbol": "AST",
+        "buy": 56400000,
         "sell": 0,
-        "net": 2626000
+        "net": 56400000
       },
       {
         "symbol": "DSN",
@@ -250,214 +160,34 @@
         "net": 32400000
       },
       {
+        "symbol": "EVG",
+        "buy": 2626000,
+        "sell": 0,
+        "net": 2626000
+      },
+      {
         "symbol": "FCN",
         "buy": 38035000,
         "sell": 31121000,
         "net": 6914000
       },
       {
-        "symbol": "LAF",
-        "buy": 4260000,
+        "symbol": "C69",
+        "buy": 5790000,
         "sell": 0,
-        "net": 4260000
+        "net": 5790000
       },
       {
-        "symbol": "GMH",
-        "buy": 0,
+        "symbol": "CIA",
+        "buy": 4050000,
         "sell": 0,
-        "net": 0
+        "net": 4050000
       },
       {
-        "symbol": "ILB",
-        "buy": 0,
+        "symbol": "GIC",
+        "buy": 4000000,
         "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "FCM",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "IDI",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "HMC",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "HNA",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "EVE",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "L10",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "ECO",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "DXV",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "ICT",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "DTT",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "HRC",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "DTL",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "HT1",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "DTA",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "HTG",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "HTL",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "DSH",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "HUB",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "HTV",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "DRH",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "HU1",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "ITC",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "HCD",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "KHP",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "HAX",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "GSP",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "GDA",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "GTA",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "GVR",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "DQC",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "ITD",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
+        "net": 4000000
       },
       {
         "symbol": "HAP",
@@ -466,7 +196,19 @@
         "net": 0
       },
       {
-        "symbol": "HAR",
+        "symbol": "HAT",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DMC",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DTG",
         "buy": 0,
         "sell": 0,
         "net": 0
@@ -478,25 +220,43 @@
         "net": 0
       },
       {
-        "symbol": "FMC",
-        "buy": 3355000,
-        "sell": 3340000,
-        "net": 15000
-      },
-      {
-        "symbol": "FIT",
+        "symbol": "DNC",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "FIR",
+        "symbol": "DTA",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "FDC",
+        "symbol": "DNP",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DP3",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DL1",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DQC",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DRH",
         "buy": 0,
         "sell": 0,
         "net": 0
@@ -508,91 +268,343 @@
         "net": 0
       },
       {
-        "symbol": "CCC",
+        "symbol": "DS3",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "CLW",
+        "symbol": "DSH",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "CLL",
+        "symbol": "DST",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "ABS",
+        "symbol": "HAR",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "MCP",
+        "symbol": "DHT",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "CHP",
+        "symbol": "DHP",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "CCL",
+        "symbol": "HCT",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "CCI",
+        "symbol": "HCD",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "LGC",
+        "symbol": "CTT",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "C47",
+        "symbol": "CVT",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "C32",
+        "symbol": "CX8",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "MDG",
+        "symbol": "D11",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "ACC",
+        "symbol": "HCC",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "BTT",
+        "symbol": "DAD",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "BTP",
+        "symbol": "DIH",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DAE",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DAT",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DBT",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "HEV",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DC4",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "HBS",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DCL",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "HAX",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DHM",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DAH",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "GDW",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DTL",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DTT",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "GMA",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "GLT",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "GDA",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "GKM",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "GMH",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DTK",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "GMX",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "FIT",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DVM",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "HAD",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "GVR",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "DXV",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "EBS",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "ECI",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "ECO",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "EID",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "EVE",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "GTA",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "GSP",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CTP",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "EVS",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "FCM",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "FDC",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "FID",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "FIR",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "FMC",
+        "buy": 3355000,
+        "sell": 3340000,
+        "net": 15000
+      },
+      {
+        "symbol": "DC2",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "HGM",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "BPC",
         "buy": 0,
         "sell": 0,
         "net": 0
@@ -604,7 +616,109 @@
         "net": 0
       },
       {
-        "symbol": "ACG",
+        "symbol": "ADP",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "BTP",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "BTS",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "ADG",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "BTT",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "BTW",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "ADC",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "BNA",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "ACL",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "BXH",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "C32",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "C47",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CAG",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CAN",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CAP",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CAR",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CCC",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "AME",
         "buy": 0,
         "sell": 0,
         "net": 0
@@ -628,55 +742,7 @@
         "net": 0
       },
       {
-        "symbol": "MHC",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "ACL",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "BHN",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "BCE",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "ADG",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "ADP",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "ASG",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "ADS",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "ANT",
+        "symbol": "AMV",
         "buy": 0,
         "sell": 0,
         "net": 0
@@ -688,115 +754,73 @@
         "net": 0
       },
       {
-        "symbol": "CMV",
+        "symbol": "ANT",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "CNG",
+        "symbol": "ALT",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "CIG",
+        "symbol": "API",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "DAT",
+        "symbol": "ARM",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "DMC",
+        "symbol": "ASG",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "LGL",
+        "symbol": "ATS",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "AAM",
+        "symbol": "BAB",
+        "buy": 1370000,
+        "sell": 1370000,
+        "net": 0
+      },
+      {
+        "symbol": "BAX",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "DHM",
+        "symbol": "BBS",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "LHG",
+        "symbol": "BCC",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "LM8",
+        "symbol": "BCE",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "DCL",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "AAN",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "DC4",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "DBT",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "LSS",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "COM",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "AAT",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "DAH",
-        "buy": 0,
-        "sell": 0,
-        "net": 0
-      },
-      {
-        "symbol": "CVT",
+        "symbol": "BCF",
         "buy": 0,
         "sell": 0,
         "net": 0
@@ -808,22 +832,208 @@
         "net": 0
       },
       {
-        "symbol": "MCM",
+        "symbol": "BED",
         "buy": 0,
         "sell": 0,
         "net": 0
       },
       {
-        "symbol": "KMR",
+        "symbol": "BHN",
         "buy": 0,
-        "sell": 210000,
-        "net": -210000
+        "sell": 0,
+        "net": 0
       },
       {
-        "symbol": "LBM",
-        "buy": 5130000,
-        "sell": 10400000,
-        "net": -5270000
+        "symbol": "ADS",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "BKC",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CCI",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CCL",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "AMC",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CPC",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "ABS",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CMC",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CLW",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CLM",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CLL",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "COM",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CLH",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CCR",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CKV",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CMS",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CSC",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CJC",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "AAN",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "ACC",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "ACG",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "AAM",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CTB",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CNG",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CDN",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CST",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "AAT",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CET",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CHP",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CIG",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "CMV",
+        "buy": 0,
+        "sell": 0,
+        "net": 0
+      },
+      {
+        "symbol": "BVS",
+        "buy": 131070000,
+        "sell": 134540000,
+        "net": -3470000
       },
       {
         "symbol": "ABT",
@@ -838,28 +1048,22 @@
         "net": -11055000
       },
       {
-        "symbol": "KDC",
-        "buy": 34750000,
-        "sell": 54725000,
-        "net": -19975000
-      },
-      {
         "symbol": "DSC",
         "buy": 0,
         "sell": 5120000,
         "net": -5120000
       },
       {
-        "symbol": "DBD",
-        "buy": 0,
-        "sell": 40650000,
-        "net": -40650000
-      },
-      {
         "symbol": "ASP",
         "buy": 0,
         "sell": 13015000,
         "net": -13015000
+      },
+      {
+        "symbol": "DBD",
+        "buy": 0,
+        "sell": 40650000,
+        "net": -40650000
       },
       {
         "symbol": "ABR",
@@ -928,22 +1132,10 @@
         "net": -388440000
       },
       {
-        "symbol": "HQC",
-        "buy": 0,
-        "sell": 11323000,
-        "net": -11323000
-      },
-      {
         "symbol": "BMI",
         "buy": 0,
         "sell": 85810000,
         "net": -85810000
-      },
-      {
-        "symbol": "MWG",
-        "buy": 34850000,
-        "sell": 517750000,
-        "net": -482900000
       },
       {
         "symbol": "APH",
@@ -952,10 +1144,16 @@
         "net": -41975000
       },
       {
-        "symbol": "MIG",
-        "buy": 11845000,
-        "sell": 123750000,
-        "net": -111905000
+        "symbol": "DXP",
+        "buy": 0,
+        "sell": 99620000,
+        "net": -99620000
+      },
+      {
+        "symbol": "HDA",
+        "buy": 0,
+        "sell": 80990000,
+        "net": -80990000
       },
       {
         "symbol": "CDC",
@@ -976,12 +1174,6 @@
         "net": -50927000
       },
       {
-        "symbol": "KBC",
-        "buy": 1186380000,
-        "sell": 1491470000,
-        "net": -305090000
-      },
-      {
         "symbol": "AGR",
         "buy": 13715000,
         "sell": 142340000,
@@ -994,22 +1186,16 @@
         "net": -147645000
       },
       {
-        "symbol": "HVH",
-        "buy": 0,
-        "sell": 136580000,
-        "net": -136580000
-      },
-      {
         "symbol": "DVP",
         "buy": 530020000,
         "sell": 1536420000,
         "net": -1006400000
       },
       {
-        "symbol": "IJC",
-        "buy": 645000,
-        "sell": 93777000,
-        "net": -93132000
+        "symbol": "DTD",
+        "buy": 0,
+        "sell": 132020000,
+        "net": -132020000
       },
       {
         "symbol": "AGG",
@@ -1018,22 +1204,10 @@
         "net": -118757000
       },
       {
-        "symbol": "HVN",
-        "buy": 440955000,
-        "sell": 819930000,
-        "net": -378975000
-      },
-      {
         "symbol": "DPG",
         "buy": 1101795000,
         "sell": 1600760000,
         "net": -498965000
-      },
-      {
-        "symbol": "HII",
-        "buy": 2241000,
-        "sell": 131789000,
-        "net": -129548000
       },
       {
         "symbol": "ASM",
@@ -1072,12 +1246,6 @@
         "net": -1034945000
       },
       {
-        "symbol": "IMP",
-        "buy": 123175000,
-        "sell": 751895000,
-        "net": -628720000
-      },
-      {
         "symbol": "DSE",
         "buy": 0,
         "sell": 479680000,
@@ -1096,16 +1264,10 @@
         "net": -2027670000
       },
       {
-        "symbol": "NAB",
-        "buy": 20315000,
-        "sell": 392225000,
-        "net": -371910000
-      },
-      {
-        "symbol": "HPX",
-        "buy": 22100000,
-        "sell": 123413000,
-        "net": -101313000
+        "symbol": "APS",
+        "buy": 0,
+        "sell": 144290000,
+        "net": -144290000
       },
       {
         "symbol": "DPR",
@@ -1124,18 +1286,6 @@
         "buy": 8058490000,
         "sell": 14081800000,
         "net": -6023310000
-      },
-      {
-        "symbol": "KSB",
-        "buy": 0,
-        "sell": 498000000,
-        "net": -498000000
-      },
-      {
-        "symbol": "HHP",
-        "buy": 903000,
-        "sell": 402995000,
-        "net": -402092000
       },
       {
         "symbol": "CTI",
@@ -1162,12 +1312,6 @@
         "net": -3960050000
       },
       {
-        "symbol": "MZG",
-        "buy": 0,
-        "sell": 765752000,
-        "net": -765752000
-      },
-      {
         "symbol": "DBC",
         "buy": 248585000,
         "sell": 1545735000,
@@ -1178,12 +1322,6 @@
         "buy": 181013000,
         "sell": 1028806000,
         "net": -847793000
-      },
-      {
-        "symbol": "LCG",
-        "buy": 0,
-        "sell": 589523000,
-        "net": -589523000
       },
       {
         "symbol": "ANV",
@@ -1198,12 +1336,6 @@
         "net": -3555790000
       },
       {
-        "symbol": "KLB",
-        "buy": 9041180000,
-        "sell": 12347320000,
-        "net": -3306140000
-      },
-      {
         "symbol": "AAA",
         "buy": 95425000,
         "sell": 934571000,
@@ -1214,12 +1346,6 @@
         "buy": 8480000,
         "sell": 1550830000,
         "net": -1542350000
-      },
-      {
-        "symbol": "MSB",
-        "buy": 17641820000,
-        "sell": 19923845000,
-        "net": -2282025000
       },
       {
         "symbol": "DGW",
@@ -1234,22 +1360,10 @@
         "net": -4993620000
       },
       {
-        "symbol": "HHV",
-        "buy": 138264000,
-        "sell": 1468131000,
-        "net": -1329867000
-      },
-      {
         "symbol": "DGC",
         "buy": 922940000,
         "sell": 6146665000,
         "net": -5223725000
-      },
-      {
-        "symbol": "HPG",
-        "buy": 88561585000,
-        "sell": 91584990000,
-        "net": -3023405000
       },
       {
         "symbol": "BCM",
@@ -1294,30 +1408,6 @@
         "net": -13419395000
       },
       {
-        "symbol": "KHG",
-        "buy": 0,
-        "sell": 1406833000,
-        "net": -1406833000
-      },
-      {
-        "symbol": "KDH",
-        "buy": 1166380000,
-        "sell": 6573850000,
-        "net": -5407470000
-      },
-      {
-        "symbol": "KOS",
-        "buy": 1068000,
-        "sell": 1770599000,
-        "net": -1769531000
-      },
-      {
-        "symbol": "LPB",
-        "buy": 3550990000,
-        "sell": 30053555000,
-        "net": -26502565000
-      },
-      {
         "symbol": "HDB",
         "buy": 15299695000,
         "sell": 35620775000,
@@ -1334,12 +1424,6 @@
         "buy": 5916995000,
         "sell": 21520000000,
         "net": -15603005000
-      },
-      {
-        "symbol": "MBB",
-        "buy": 29932835000,
-        "sell": 64526905000,
-        "net": -34594070000
       },
       {
         "symbol": "BID",
@@ -1368,12 +1452,12 @@
         "net": -60807370000
       },
       {
-        "symbol": "MBB",
-        "net": -34594070000
+        "symbol": "HDB",
+        "net": -20321080000
       },
       {
-        "symbol": "LPB",
-        "net": -26502565000
+        "symbol": "ACB",
+        "net": -19641150000
       }
     ]
   }
