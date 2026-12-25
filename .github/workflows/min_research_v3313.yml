@@ -1,0 +1,15 @@
+name: MIN Research V3.3.0.13 chart-first pilot
+on: [pull_request, workflow_dispatch]
+jobs:
+  chart-first-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install "streamlit>=1.51,<2" "plotly>=6,<7"
+      - run: python -m py_compile app.py research_easy_read_v3313.py
+      - run: python -m unittest discover -s tests -p test_research_v3313.py -v
+      - run: python -m unittest discover -s tests -p test_chart_toolbar_v3193.py -v
+      - run: python -m unittest discover -s tests -p test_chart_workspace_v3194.py -v

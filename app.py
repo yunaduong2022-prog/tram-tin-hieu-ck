@@ -4742,10 +4742,16 @@ def page_stock():
             st.warning("Research PHR chưa sẵn sàng; sử dụng giao diện cổ phiếu chuẩn.")
     def _render_phr_summary(st,code,header=""):
         return _phr_summary_impl(st,code,header=header,dark=TH.is_dark())
+    from contextlib import nullcontext as _min3313_nullcontext
+    _min3313_chart_root = None
+    _min3313_quick_root = None
     _phr_top=None
     if not _is_index:
         if _phr_unified(code):
             nav(st,_phr_nav)
+            # Reserve visible positions before filling them later. No calculation changes.
+            _min3313_chart_root = st.container(key="min3313_chart_first", gap=None)
+            _min3313_quick_root = st.container(key="min3313_quick_after_chart", gap="small")
             _phr_top=st.empty()
             with _phr_top.container():
                 _render_phr_summary(st,code)
@@ -4787,23 +4793,25 @@ def page_stock():
             _upcoming_events_below_chart()
 
     _min3178_compact = code == "PHR"
-    summary_slot = st.container() if not _min3178_compact else st.container(key="min3178_technical")
-    anchor(st,"technical")
-    from chart_toolbar_v3193 import tf_label, quote_html, compact_defaults, add_indicator
-    from adaptive_chart_v3192 import adaptive_rebalance as _adapt3193
-    from stock_chart_layout_v312 import rebalance as rebalance3193
-    from chart_workspace_v3194 import workspace_css, plot_key
-    _min3193_alert = st.container()
-    _min3194_context = st.container(gap=None)
-    st.html(workspace_css())
-    with st.container(key="min3194_chart_workspace",gap=None):
-        with st.container(key="min3194_quote_fallback",gap=None):
-            _min3193_quote_slot = st.empty()
-        with st.container(key="min3193_chart_toolbar",gap=None):
-            c2, _min3193_icol = st.columns([1,1.9],gap="small",vertical_alignment="center")
-            tf = c2.selectbox("Khung thời gian", ["1H", "D", "W", "M"], index=1, format_func=tf_label, key="min302_tf", label_visibility="collapsed", help="1h: 1 giờ · D: Ngày · W: Tuần · M: Tháng")
-            _indicator_menu = _min3193_icol.popover("ƒx Chỉ báo",use_container_width=True)
-        _min3194_plot = st.container(key="min3194_plot",gap=None)
+    with (_min3313_quick_root if _min3313_quick_root is not None else _min3313_nullcontext()):
+        summary_slot = st.container() if not _min3178_compact else st.container(key="min3178_technical")
+    with (_min3313_chart_root if _min3313_chart_root is not None else _min3313_nullcontext()):
+        anchor(st,"technical")
+        from chart_toolbar_v3193 import tf_label, quote_html, compact_defaults, add_indicator
+        from adaptive_chart_v3192 import adaptive_rebalance as _adapt3193
+        from stock_chart_layout_v312 import rebalance as rebalance3193
+        from chart_workspace_v3194 import workspace_css, plot_key
+        _min3193_alert = st.container()
+        _min3194_context = st.container(gap=None)
+        st.html(workspace_css())
+        with st.container(key="min3194_chart_workspace",gap=None):
+            with st.container(key="min3194_quote_fallback",gap=None):
+                _min3193_quote_slot = st.empty()
+            with st.container(key="min3193_chart_toolbar",gap=None):
+                c2, _min3193_icol = st.columns([1,1.9],gap="small",vertical_alignment="center")
+                tf = c2.selectbox("Khung thời gian", ["1H", "D", "W", "M"], index=1, format_func=tf_label, key="min302_tf", label_visibility="collapsed", help="1h: 1 giờ · D: Ngày · W: Tuần · M: Tháng")
+                _indicator_menu = _min3193_icol.popover("ƒx Chỉ báo",use_container_width=True)
+            _min3194_plot = st.container(key="min3194_plot",gap=None)
     def _min3193_quote(value, metric, source):
         _min3193_quote_slot.html(quote_html(code,_chart_name(code),value,change=metric.get("px_chg",""),color=metric.get("px_color",""),source=source))
     _min3193_quote(None,{},"Chưa có giá nến")
@@ -5186,7 +5194,11 @@ def page_stock():
                     st.markdown("**Góc nhìn đa khung thời gian**")
                 from ma_horizon_v3202 import collect_ma_notes
                 _ma_notes=collect_ma_notes(frames,code,info["Giá"],fresh=_fresh)
+                _min3313_read_slot = st.empty() if _min3313_chart_root is not None else None
                 _price_ctx=render_views(st,A,{h.split(" ·")[0]:v for h,v,_ in _ma_states},_plan,fresh=_fresh,valuation=_stock_meta,fa=_score_result,show_context=False,ma_notes=_ma_notes)
+                if _min3313_read_slot is not None:
+                    from research_easy_read_v3313 import position_text
+                    _min3313_read_slot.caption(position_text(_price_ctx, fresh=_fresh))
                 from stock_trading_context_v3111 import render_context
                 if _price_ctx:
                     _min3191_quote = (code, info["Giá"], next((m for m in chart_metrics if m.get("label") == "Giá"), {}), TH.is_dark())
