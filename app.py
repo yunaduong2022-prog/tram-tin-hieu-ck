@@ -4680,19 +4680,42 @@ def _dnse_chart_cached(code, tf, api_key, api_secret):
 
 
 def page_stock():
-    st.title("📊 Phân tích cổ phiếu")
     from stock_workspace_v302 import preserve_state, valuation
+    from stock_navigation_v311 import render_views, chart_identity, chart_config, presets, anchor, nav, render_layer_controls
+    from stock_compact_header_v3314 import compact_css, technical_first
+    from chart_toolbar_v3193 import tf_label, quote_html, compact_defaults, add_indicator
+    from adaptive_chart_v3192 import adaptive_rebalance as _adapt3193
+    from stock_chart_layout_v312 import rebalance as rebalance3193
+    from chart_workspace_v3194 import workspace_css, plot_key
     preserve_state(st.session_state)
 
     # All symbols present in the saved EOD file, including excluded or stale ones.
     all_eod = _all_eod_symbols_cached(EOD_CSV, os.path.getmtime(EOD_CSV)) if data_mode == MODE_EOD else []
     codes = sorted(set(res_df["Mã"].astype(str).str.upper()) | set(INDEX_LIST) | set(all_eod))
     saved = st.session_state.get("selected_code")
-    c1, c_star, c3 = st.columns([1.8, 0.42, 1.8])
-    code = c1.selectbox("Mã cổ phiếu", codes, index=codes.index(saved) if saved in codes else 0)
+    # V3314: reserve the real visual chart and nav before resolving the selected ticker.
+    # The selector, watchlist, timeframe and indicators are native widgets in ONE row.
+    st.html(workspace_css()+compact_css())
+    anchor(st,"chart")
+    _min3314_nav = st.container(key="min3314_nav_slot", gap=None)
+    _min3314_warnings = st.container(gap=None)
+    _min3313_chart_root = st.container(key="min3313_chart_first", gap=None)
+    _min3313_quick_root = st.container(key="min3313_quick_after_chart", gap="small")
+    with _min3313_chart_root:
+        _min3314_technical_anchor = st.container(gap=None)
+        with st.container(key="min3194_chart_workspace",gap=None):
+            with st.container(key="min3194_quote_fallback",gap=None):
+                _min3193_quote_slot = st.empty()
+            with st.container(key="min3193_chart_toolbar",gap=None):
+                c1, c_star, c2, _min3193_icol, c_settings = st.columns([2.7,.8,1.3,2.3,1.1],gap="small",vertical_alignment="center")
+            _min3194_context = st.container(gap=None)
+            _min3194_plot = st.container(key="min3194_plot",gap=None)
+        _min3193_alert = st.container(gap=None)
+    code = c1.selectbox("Mã cổ phiếu", codes, index=codes.index(saved) if saved in codes else 0, label_visibility="collapsed", help="Chọn mã cổ phiếu hoặc chỉ số")
+    _settings_popover = c_settings.popover("⚙",use_container_width=True,help="Ghi chú dữ liệu và cài đặt mô phỏng")
     st.session_state["selected_code"] = code
     with c_star:                                    # ngôi sao: bấm để thêm / bỏ mã khỏi Watchlist
-        st.markdown(_STAR_CSS + '<div style="height:1.7rem"></div>', unsafe_allow_html=True)
+        st.html(_STAR_CSS)
         if code in INDEX_LIST:
             st.caption("")
         else:
@@ -4716,18 +4739,18 @@ def page_stock():
         _valuation_note += ' · Vốn hóa hiển thị dùng Stock Master chung; nguồn: ' + str(_cap_record.get('source') or 'chưa có') + ', ngày nguồn: ' + str(_cap_record.get('source_day') or 'chưa xác minh') + '. Cơ sở FA chuyên ngành không thay đổi.'
     # One-page company workspace. Retire the former per-company radio, not market-wide tools.
     st.session_state.pop("min302_workspace", None)
-    with st.expander("Ghi chú dữ liệu", expanded=False):
+    with _settings_popover:
+        st.markdown("**Ghi chú dữ liệu**")
         if _MIN315_PRICE_LEGEND: st.caption("Màu tím/xanh lơ: trần/sàn chính thức hoặc ước tính từ EOD nếu thiếu giới hạn cùng ngày. Dấu *: ước tính, chưa xác minh giá tham chiếu chính thức.")
         for _note in header(compact=True): st.caption(_note)
         if not _is_index: st.caption(_valuation_note)
         if data_mode == MODE_EOD: st.caption(f"Kho EOD: {len(all_eod)} mã · 1H: VCI nguyên gốc · 1D/1W/1M: EOD đã xác nhận.")
-    if _MARKET_EOD_STALE: st.warning("Dữ liệu EOD chưa cập nhật; chỉ dùng nghiên cứu lịch sử.")
-    if code in _sess.index and int(_sess.loc[code]) < 60:
-        st.warning(f"{code}: chưa đủ 60 phiên; chỉ báo dài hạn và backtest có thể thiếu.")
+    with _min3314_warnings:
+        if _MARKET_EOD_STALE: st.warning("Dữ liệu EOD chưa cập nhật; chỉ dùng nghiên cứu lịch sử.")
+        if code in _sess.index and int(_sess.loc[code]) < 60:
+            st.warning(f"{code}: chưa đủ 60 phiên; chỉ báo dài hạn và backtest có thể thiếu.")
 
-    from stock_navigation_v311 import render_views, chart_identity, chart_config, presets, anchor, nav, render_layer_controls
     _events_done = False
-    anchor(st,"chart")
     # Versioned module avoids stale symbol imports during Streamlit hot reload.
     _phr_unified=lambda symbol: False
     _phr_header=lambda symbol, metrics: metrics
@@ -4742,20 +4765,16 @@ def page_stock():
             st.warning("Research PHR chưa sẵn sàng; sử dụng giao diện cổ phiếu chuẩn.")
     def _render_phr_summary(st,code,header=""):
         return _phr_summary_impl(st,code,header=header,dark=TH.is_dark())
-    from contextlib import nullcontext as _min3313_nullcontext
-    _min3313_chart_root = None
-    _min3313_quick_root = None
     _phr_top=None
     if not _is_index:
+        with _min3314_nav:
+            if _phr_unified(code):
+                nav(st,technical_first(_phr_nav))
+            else: nav(st,technical_first([("chart","Tổng quan"),("technical","Kỹ thuật"),("overview","Doanh nghiệp"),("finance","Tài chính"),("valuation","Định giá"),("sector-strength","Sức mạnh ngành"),("flow","Dòng tiền"),("events","Tin & sự kiện")]))
         if _phr_unified(code):
-            nav(st,_phr_nav)
-            # Reserve visible positions before filling them later. No calculation changes.
-            _min3313_chart_root = st.container(key="min3313_chart_first", gap=None)
-            _min3313_quick_root = st.container(key="min3313_quick_after_chart", gap="small")
             _phr_top=st.empty()
             with _phr_top.container():
                 _render_phr_summary(st,code)
-        else: nav(st,[("chart","Tổng quan"),("technical","Kỹ thuật"),("overview","Doanh nghiệp"),("finance","Tài chính"),("valuation","Định giá"),("sector-strength","Sức mạnh ngành"),("flow","Dòng tiền"),("events","Tin & sự kiện")])
 
     def _render_sector_strength3189():
         from stock_navigation_v311 import anchor
@@ -4793,25 +4812,12 @@ def page_stock():
             _upcoming_events_below_chart()
 
     _min3178_compact = code == "PHR"
-    with (_min3313_quick_root if _min3313_quick_root is not None else _min3313_nullcontext()):
+    with _min3313_quick_root:
         summary_slot = st.container() if not _min3178_compact else st.container(key="min3178_technical")
-    with (_min3313_chart_root if _min3313_chart_root is not None else _min3313_nullcontext()):
+    with _min3314_technical_anchor:
         anchor(st,"technical")
-        from chart_toolbar_v3193 import tf_label, quote_html, compact_defaults, add_indicator
-        from adaptive_chart_v3192 import adaptive_rebalance as _adapt3193
-        from stock_chart_layout_v312 import rebalance as rebalance3193
-        from chart_workspace_v3194 import workspace_css, plot_key
-        _min3193_alert = st.container()
-        _min3194_context = st.container(gap=None)
-        st.html(workspace_css())
-        with st.container(key="min3194_chart_workspace",gap=None):
-            with st.container(key="min3194_quote_fallback",gap=None):
-                _min3193_quote_slot = st.empty()
-            with st.container(key="min3193_chart_toolbar",gap=None):
-                c2, _min3193_icol = st.columns([1,1.9],gap="small",vertical_alignment="center")
-                tf = c2.selectbox("Khung thời gian", ["1H", "D", "W", "M"], index=1, format_func=tf_label, key="min302_tf", label_visibility="collapsed", help="1h: 1 giờ · D: Ngày · W: Tuần · M: Tháng")
-                _indicator_menu = _min3193_icol.popover("ƒx Chỉ báo",use_container_width=True)
-            _min3194_plot = st.container(key="min3194_plot",gap=None)
+    tf = c2.selectbox("Khung thời gian", ["1H", "D", "W", "M"], index=1, format_func=tf_label, key="min302_tf", label_visibility="collapsed", help="1h: 1 giờ · D: Ngày · W: Tuần · M: Tháng")
+    _indicator_menu = _min3193_icol.popover("ƒx Chỉ báo",use_container_width=True)
     def _min3193_quote(value, metric, source):
         _min3193_quote_slot.html(quote_html(code,_chart_name(code),value,change=metric.get("px_chg",""),color=metric.get("px_color",""),source=source))
     _min3193_quote(None,{},"Chưa có giá nến")
@@ -5080,8 +5086,9 @@ def page_stock():
         _stock_score_panel_below_chart()
         _company_profile_below_chart()
         return
-    include_short = c3.toggle("Mô phỏng cả lệnh Bán (short)", value=False, key="min302_short",
-                              help="Thị trường VN không bán khống được, mặc định chỉ tính lệnh Mua.")
+    with _settings_popover:
+        include_short = st.toggle("Mô phỏng cả lệnh Bán (short)", value=False, key="min302_short",
+                                  help="Thị trường VN không bán khống được, mặc định chỉ tính lệnh Mua.")
     from stock_chart_layout_v312 import preset_label, rebalance
     # MA values belong to the header; the EOD chart controls only actual traces.
     _chart_opts=[x for x in LAYER_OPTS if x != MA_LAYER]
@@ -5194,7 +5201,7 @@ def page_stock():
                     st.markdown("**Góc nhìn đa khung thời gian**")
                 from ma_horizon_v3202 import collect_ma_notes
                 _ma_notes=collect_ma_notes(frames,code,info["Giá"],fresh=_fresh)
-                _min3313_read_slot = st.empty() if _min3313_chart_root is not None else None
+                _min3313_read_slot = st.empty() if _phr_unified(code) else None
                 _price_ctx=render_views(st,A,{h.split(" ·")[0]:v for h,v,_ in _ma_states},_plan,fresh=_fresh,valuation=_stock_meta,fa=_score_result,show_context=False,ma_notes=_ma_notes)
                 if _min3313_read_slot is not None:
                     from research_easy_read_v3313 import position_text
