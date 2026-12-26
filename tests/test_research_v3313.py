@@ -34,26 +34,20 @@ class EasyReadTests(unittest.TestCase):
             self.assertIn('chưa đủ dữ liệu',position_text(ctx,fresh=False))
         self.assertIn('chưa xác định',position_text({'status':'unknown'},fresh=True))
         self.assertIn('chưa xác định',position_text({'status':[]},fresh=True))
-    def test_actual_root_order_and_non_phr_scope(self):
-        # Execute the actual root allocation statements with a small container double.
-        # This tests display allocation order, not Streamlit browser rendering.
+    def test_actual_root_order_and_common_scope(self):
+        # V3314 deliberately extends chart-first to all ticker and index views.
         body=self.page.body
         start=next(i for i,n in enumerate(body) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='_min3313_chart_root' for t in n.targets))
-        root_nodes=body[start:start+4]
-        self.assertIsInstance(root_nodes[-1],ast.If)
-        quick=next(n for n in body if isinstance(n,ast.With) and 'summary_slot =' in ast.unparse(n))
+        st=Fake(); ns={'st':st}
+        exec(compile(ast.Module(body=body[start:start+2],type_ignores=[]),'<layout>','exec'),ns)
+        self.assertEqual([c.name for c in st.root.children],['min3313_chart_first','min3313_quick_after_chart'])
         chart=next(n for n in body if isinstance(n,ast.With) and 'min3194_chart_workspace' in ast.unparse(n))
         self.assertIn('_min3313_chart_root',ast.unparse(chart.items[0].context_expr))
-        self.assertIn('anchor(st, \'technical\')',ast.unparse(chart))
-        for symbol,is_index,unified in [('PHR',False,True),('HPG',False,False),('VNINDEX',True,False),('PHR',False,False)]:
-            st=Fake(); ns={'st':st,'code':symbol,'_is_index':is_index,'_phr_unified':lambda c: unified,'nav':lambda *a:None,'_phr_nav':[],'_render_phr_summary':lambda *a:None,'_min3313_nullcontext':nullcontext,'_min3178_compact':symbol=='PHR'}
-            exec(compile(ast.Module(body=root_nodes+[quick],type_ignores=[]),'<layout>','exec'),ns)
-            names=[c.name for c in st.root.children]
-            if unified:
-                self.assertEqual(names,['min3313_chart_first','min3313_quick_after_chart','summary-placeholder'])
-                self.assertEqual(st.root.children[1].children[0].name,'min3178_technical')
-            else:
-                self.assertEqual(len(names),1); self.assertIsNone(ns['_min3313_chart_root'])
+        self.assertIn('min3193_chart_toolbar',ast.unparse(chart))
+        self.assertIn('min3194_plot',ast.unparse(chart))
+        self.assertLess(self.source.index('key="min3194_plot"'),self.source.index('_min3193_alert = st.container'))
+        self.assertIn('anchor(st,"technical")',self.source)
+        self.assertIn('if _phr_unified(code) else None',self.source)
     def test_existing_paths_preserved(self):
         for token in ['show_summary=False, interactive=True','_stock_score_panel_below_chart(side=True)','render_context(st, _price_ctx, compact=True','st.plotly_chart(_fig,','DT.inject(code, tf)','_company_profile_below_chart()','_min3194_context.warning']:
             self.assertIn(token,self.source)
