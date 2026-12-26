@@ -17,8 +17,10 @@ st.caption('ROUTE:'+str(main)+'/'+str(sub))
 if main=='Cổ phiếu' and sub=='Biểu đồ':
     code=st.session_state['selected_code']
     items=F.section_items(code,{'VNINDEX'},phr_items=PHR_NAV)
-    with st.container(key='min3314_nav_slot',gap=None):
-        F.render_research_menu(st,items,lambda:nav(st,items),NAV.goto)
+    # Real Streamlit wrapper nesting: the navigation parent is shorter than the page.
+    with st.container(key='min33163_short_outer',gap=None):
+        with st.container(key='min3314_nav_slot',gap=None):
+            F.render_research_menu(st,items,lambda:nav(st,items),NAV.goto)
     anchor(st,'technical')
     choices=['PHR','HPG','VNINDEX']
     chosen=st.selectbox('Mã cổ phiếu',choices,index=choices.index(code),key='fixture_symbol')
@@ -79,6 +81,24 @@ def run():
                         menu.locator('a[href="#min311-finance"]').click();page.wait_for_function('location.hash==="#min311-finance"')
                         expect(page.get_by_text('SYMBOL:PHR',exact=True)).to_have_count(1)
                         page.wait_for_function('''() => {const a=document.querySelector('.st-key-min3314_nav_slot');const b=document.querySelector('.st-key-mega-nav');if(!a||!b)return false;const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return x.top>=y.bottom-3&&x.top<250}''')
+                        # Test before clicking: Playwright's click auto-scroll must not hide a missing sticky menu.
+                        def reachable(section, active=False):
+                            page.wait_for_function("""({section,active}) => {
+                                const m=document.querySelector('.st-key-min3314_nav_slot');
+                                const a=m&&m.querySelector('a[href="#min311-'+section+'"]');
+                                if(!a)return false;
+                                const r=m.getBoundingClientRect(),q=a.getBoundingClientRect();
+                                const hit=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);
+                                return r.top>=-2&&r.top<250&&r.bottom<innerHeight&&q.width>0&&q.height>0&&a.contains(hit)&&(!active||a.getAttribute('aria-current')==='location');
+                            }""",arg={'section':section,'active':active})
+                        for section in ('overview','finance','valuation','events','thesis','technical','overview'):
+                            reachable(section)
+                            menu.locator('a[href="#min311-'+section+'"]').click()
+                            page.wait_for_function('(s)=>location.hash==="#min311-"+s',arg=section)
+                            reachable(section,True)
+                            page.wait_for_function("""s=>{const t=document.getElementById('min311-'+s),m=document.querySelector('.st-key-min3314_nav_slot');return t&&m&&t.getBoundingClientRect().top>=m.getBoundingClientRect().bottom-5&&t.getBoundingClientRect().top<innerHeight}""",arg=section)
+                        # Ensure the stats control is also genuinely clickable while pinned.
+                        page.wait_for_function("""()=>{const b=document.querySelector('.st-key-min33162_open_stats button');if(!b)return false;const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))}""")
                         expect(stats).to_be_visible();stats.click();route('Thống kê giao dịch')
                         sm=page.locator('.st-key-min33162_stats_menu');expect(sm.locator('[data-testid="stButtonGroup"] button')).to_have_count(11);expect(page.get_by_text('STATISTICS_RENDERER',exact=True)).to_be_visible()
                         page.get_by_role('button',name='Simulate statistics selection HPG').click();route('Thống kê giao dịch')
@@ -103,5 +123,6 @@ def run():
                 try:proc.wait(timeout=10)
                 except subprocess.TimeoutExpired:proc.kill();proc.wait()
     print('STOCK_FLAT_V33162_BROWSER_SUCCESS')
+    print('STOCK_STICKY_V33163_BROWSER_SUCCESS')
 
 if __name__=='__main__':run()

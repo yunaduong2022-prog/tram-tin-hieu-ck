@@ -17,6 +17,7 @@ jobs:
       - run: python -m unittest discover -s tests -p test_stock_flat_navigation_v33162.py -v
       - run: python -m pip install "streamlit>=1.51,<2" "pandas>=2,<3" "plotly>=5.20,<7" "playwright>=1.50,<2"
       - run: python -m playwright install --with-deps chromium
+      - run: PYTHONPATH=. python tests/stock_sticky_dom_v33163.py
       - run: PYTHONPATH=. python tests/stock_flat_navigation_browser_v33162.py
       - run: PYTHONPATH=. python tests/market_flow3316_streamlit_smoke.py
       - run: PYTHONPATH=. python tests/market_news33161_streamlit_smoke.py
