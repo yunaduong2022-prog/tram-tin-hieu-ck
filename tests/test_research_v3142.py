@@ -9,7 +9,7 @@ class NavigationCleanup(unittest.TestCase):
     def test_stock_menu_only_expected_routes(self):
         tree=ast.parse(src('nav.py'))
         menu=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='MENU' for t in n.targets))
-        self.assertEqual(menu['Cổ phiếu'],['Biểu đồ','Thống kê giao dịch','Tin tức'])
+        self.assertEqual(menu['Cổ phiếu'],['Biểu đồ','Thống kê giao dịch'])
         self.assertIn('Dòng tiền khối ngoại',menu['Thị trường'])
     def test_stale_selection_redirects(self):
         self.assertIn('if st.session_state.get("nav_sub") not in subs:',src('nav.py'))

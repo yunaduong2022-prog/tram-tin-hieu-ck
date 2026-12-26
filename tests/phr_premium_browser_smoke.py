@@ -69,7 +69,22 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                 assert links.count() == 8
                 expect(page.locator('nav.min311-nav')).to_have_count(1)
                 expect(page.get_by_text('Existing foreign flow',exact=True)).to_have_count(1)
-                assert page.evaluate("Boolean(document.querySelector('#phr-snapshot-minbroker').compareDocumentPosition(document.querySelector('#min311-events')) & Node.DOCUMENT_POSITION_FOLLOWING) && Boolean(document.querySelector('#min311-events').compareDocumentPosition(document.querySelector('#phr-snapshot-minrisk')) & Node.DOCUMENT_POSITION_FOLLOWING)")
+                # Streamlit delivers the later sections asynchronously. Require all
+                # three unique, live anchors in the original order in one DOM read.
+                sections = ['#phr-snapshot-minbroker', '#min311-events', '#phr-snapshot-minrisk']
+                try:
+                    page.wait_for_function("""(selectors) => {
+                        const matches = selectors.map(s => document.querySelectorAll(s));
+                        if (matches.some(m => m.length !== 1)) return false;
+                        const [broker, events, risk] = matches.map(m => m[0]);
+                        if (![broker, events, risk].every(n => n.isConnected && !n.closest('[data-stale="true"]'))) return false;
+                        return Boolean(broker.compareDocumentPosition(events) & Node.DOCUMENT_POSITION_FOLLOWING)
+                            && Boolean(events.compareDocumentPosition(risk) & Node.DOCUMENT_POSITION_FOLLOWING);
+                    }""", arg=sections, timeout=30000, polling=100)
+                except Exception:
+                    print('PHR section anchor counts:', {s: page.locator(s).count() for s in sections})
+                    print('PHR rendered section order:', page.locator(','.join(sections)).evaluate_all('(nodes) => nodes.map(n => n.id)'))
+                    raise
                 for i in range(links.count()):
                     link = links.nth(i)
                     href = link.get_attribute('href')

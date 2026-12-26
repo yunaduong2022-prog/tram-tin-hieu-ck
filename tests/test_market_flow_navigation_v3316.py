@@ -38,7 +38,7 @@ class Routes(unittest.TestCase):
     def test_menu_and_dispatch(self):
         n=(ROOT/'nav.py').read_text(encoding='utf-8-sig');a=(ROOT/'app.py').read_text(encoding='utf-8-sig');tree=ast.parse(n)
         menu=next(ast.literal_eval(x.value) for x in tree.body if isinstance(x,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='MENU' for t in x.targets))
-        self.assertEqual(menu[M.STOCK],['Biểu đồ','Thống kê giao dịch','Tin tức']);self.assertIn(M.FOREIGN,menu[M.MARKET]);self.assertIn(M.PROP,menu[M.MARKET]);self.assertLess(n.index('migrate_route(st.session_state)'),n.index('pending = st.session_state.pop'))
+        self.assertEqual(menu[M.STOCK],['Biểu đồ','Thống kê giao dịch']);self.assertIn(M.FOREIGN,menu[M.MARKET]);self.assertIn(M.PROP,menu[M.MARKET]);self.assertLess(n.index('migrate_route(st.session_state)'),n.index('pending = st.session_state.pop'))
         self.assertIn('render_foreign_market(st, FF.render, lambda: page_stock_group_v315("Dòng tiền"))',a);self.assertIn('return PMD.render_from_index()',a);self.assertIn('from stock_flow_ui_v3160 import render_flow',a);self.assertIn('flow=_flow',a);self.assertIn('return page_stock()',a);self.assertNotIn('sub in ("Thống kê giao dịch", "Dòng tiền", "Tin tức")',a)
 
 if __name__=='__main__': unittest.main()
