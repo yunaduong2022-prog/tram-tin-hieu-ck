@@ -1,0 +1,21 @@
+name: MIN V3.3.0.15.1 actual browser toolbar geometry
+on: [pull_request, workflow_dispatch]
+jobs:
+  stock-inline-geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install "streamlit>=1.51,<2" "plotly>=6,<7" playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m py_compile app.py stock_inline_toolbar_v33151.py
+      - run: python -m unittest discover -s tests -p test_stock_inline_toolbar_v33151.py -v
+      - run: python -m unittest discover -s tests -p test_stock_inline_toolbar_v3315.py -v
+      - run: python -m unittest discover -s tests -p test_stock_compact_header_v3314.py -v
+      - run: python -m unittest discover -s tests -p test_research_v3313.py -v
+      - run: python -m unittest discover -s tests -p test_chart_workspace_v3194.py -v
+      - run: python -m unittest discover -s tests -p test_chart_toolbar_v3193.py -v
+      - run: python tests/browser_stock_inline_toolbar_v33151.py

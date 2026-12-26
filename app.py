@@ -4688,6 +4688,7 @@ def page_stock():
     from stock_chart_layout_v312 import rebalance as rebalance3193
     from chart_workspace_v3194 import workspace_css
     from stock_inline_toolbar_v3315 import inline_css, plot_key
+    from stock_inline_toolbar_v33151 import hotfix_css, inject as _min33151_inject
     preserve_state(st.session_state)
 
     # All symbols present in the saved EOD file, including excluded or stale ones.
@@ -4697,6 +4698,7 @@ def page_stock():
     # V3314: reserve the real visual chart and nav before resolving the selected ticker.
     # The selector, watchlist, timeframe and indicators are native widgets in ONE row.
     st.html(workspace_css()+compact_css()+inline_css())
+    st.html(hotfix_css())
     anchor(st,"chart")
     _min3314_nav = st.container(key="min3314_nav_slot", gap=None)
     _min3314_warnings = st.container(gap=None)
@@ -4713,6 +4715,7 @@ def page_stock():
             with st.container(key="min3193_chart_toolbar",gap=None):
                 c1, c_star, c2, _min3193_icol, c_settings = st.columns([2.7,.8,1.3,2.3,1.1],gap="small",vertical_alignment="center")
             _min3194_plot = st.container(key="min3194_plot",gap=None)
+            _min33151_inject()
         _min3193_alert = st.container(gap=None)
     code = c1.selectbox("Mã cổ phiếu", codes, index=codes.index(saved) if saved in codes else 0, label_visibility="collapsed", help="Chọn mã cổ phiếu hoặc chỉ số")
     _settings_popover = c_settings.popover("⚙",use_container_width=True,help="Ghi chú dữ liệu và cài đặt mô phỏng")
