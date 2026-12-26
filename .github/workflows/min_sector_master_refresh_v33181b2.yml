@@ -1,0 +1,47 @@
+name: MIN Security Master SSI Vietcap refresh V33181B2
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish only after data reuse approval; otherwise probe only
+        type: boolean
+        default: false
+  schedule:
+    - cron: '30 10 * * 1-5'
+permissions:
+  contents: read
+concurrency:
+  group: min-security-master-refresh
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && !inputs.publish
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python sector_master_v33181b2.py --report "$RUNNER_TEMP/catalog-report.json"
+  publish:
+    if: github.ref == 'refs/heads/main' && vars.MIN_PUBLIC_CATALOG_APPROVED == 'true' && (github.event_name == 'schedule' || inputs.publish)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      MIN_PUBLIC_CATALOG_APPROVED: ${{ vars.MIN_PUBLIC_CATALOG_APPROVED }}
+      MIN_PUBLIC_KBS_CATALOG_APPROVED: ${{ vars.MIN_PUBLIC_KBS_CATALOG_APPROVED }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python sector_master_v33181b2.py --report "$RUNNER_TEMP/catalog-report.json" --publish
+          git add -- data/min_security_master_daily/
+          if git diff --cached --quiet; then exit 0; fi
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh observed SSI Vietcap security master'
+          git push origin HEAD:main
