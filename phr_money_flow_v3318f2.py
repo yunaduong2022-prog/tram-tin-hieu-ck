@@ -156,9 +156,9 @@ def summary_html(m,dark):
     for k in FILES:
         rows.append((LABEL[k]+' mua/bán ròng',[signed(w[k]['net'],flow_fmt(w[k]['net'],True))+f'<small style="display:block;color:{p["muted"]}">{w[k]["coverage"]}/{w["expected"]} phiên</small>' for w in windows]))
         rows.append((LABEL[k]+' · số phiên mua / bán ròng',[f'{w[k]["buy"]} / {w[k]["sell"]}' if w[k]['net'] is not None else '—' for w in windows]))
-    header=''.join(f'<th scope="col" style="text-align:right;padding:8px">{n} phiên</th>' for n in (5,10,20))
-    body=''.join('<tr><th scope="row" style="text-align:left;padding:8px;font-weight:500">'+escape(label)+'</th>'+''.join(f'<td style="text-align:right;padding:8px;white-space:nowrap">{v}</td>' for v in vals)+'</tr>' for label,vals in rows)
-    return f'<div class="min-f2a-summary" style="background:linear-gradient(130deg,{p["card"]},{p["panel"]});border:1px solid {p["line"]};border-radius:9px;padding:12px;color:{p["text"]};overflow-x:auto"><b>Tổng hợp dòng tiền 5 / 10 / 20 phiên</b><table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:13px"><thead><tr><th scope="col" style="text-align:left;padding:8px;color:{p["muted"]}">Chỉ tiêu</th>{header}</tr></thead><tbody>{body}</tbody></table></div>'
+    header=''.join(f'<th scope="col" style="text-align:right;padding:4px 8px">{n} phiên</th>' for n in (5,10,20))
+    body=''.join('<tr><th scope="row" style="text-align:left;padding:4px 8px;font-weight:500">'+escape(label)+'</th>'+''.join(f'<td style="text-align:right;padding:4px 8px;white-space:nowrap">{v}</td>' for v in vals)+'</tr>' for label,vals in rows)
+    return f'<div class="min-f2a-summary" style="background:linear-gradient(130deg,{p["card"]},{p["panel"]});border:1px solid {p["line"]};border-radius:9px;padding:9px 12px;color:{p["text"]};overflow-x:auto"><b>Tổng hợp dòng tiền 5 / 10 / 20 phiên</b><table style="width:100%;border-collapse:collapse;margin-top:5px;font-size:13px"><thead><tr><th scope="col" style="text-align:left;padding:4px 8px;color:{p["muted"]}">Chỉ tiêu</th>{header}</tr></thead><tbody>{body}</tbody></table></div>'
 
 def trend_text(m):
     out=[]
@@ -181,6 +181,53 @@ def trend_text(m):
                 out.append(LABEL[k]+': ròng 5 phiên gần nhất '+flow_fmt(b,True)+' so với 5 phiên trước '+flow_fmt(a,True))
     return '; '.join(out)+'.'
 
+def cumulative_cards(m,dark):
+    p=palette(dark);ds=m['chart_dates'];cards=[]
+    for k in FILES:
+        vals,a,b=latest_run(series(m['hist'][k],ds,'net_val'))
+        v=vals[b] if b is not None else None
+        color=p['green'] if v is not None and v>0 else p['red'] if v is not None and v<0 else p['text']
+        if a is None:sub='Chưa có dữ liệu';note='Không tính lũy kế'
+        else:
+            sub=f'{ds[a]} → {ds[b]} · {b-a+1}/{len(ds)} phiên liên tiếp'
+            note='Chỉ 1 phiên, chưa xác định xu hướng' if a==b else 'Tổng chuỗi liên tục gần nhất'
+            if ds[b]!=m['asof']:note+=' · chưa tới EOD'
+        cards.append(f'<div style="background:linear-gradient(130deg,{p["card"]},{p["panel"]});border:1px solid {p["line"]};border-radius:8px;padding:8px 11px"><div style="font-size:12px;color:{p["muted"]}">{LABEL[k]}</div><b style="font-size:21px;color:{color}">{escape(flow_fmt(v,True))}</b><div style="font-size:12px;color:{p["muted"]}">{escape(sub)}</div><div style="font-size:12px;color:{p["gold"] if a is None or a==b or ds[b]!=m["asof"] else p["muted"]}">{escape(note)}</div></div>')
+    return '<style>.min-f2b-cumulative{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media(max-width:600px){.min-f2b-cumulative{grid-template-columns:1fr}}</style><div class="min-f2b-cumulative">'+''.join(cards)+'</div>'
+
+def trend_rows(m):
+    rows=[];ds=m['all_dates'][-10:]
+    for k in FILES:
+        v=m['totals'][k]; title=LABEL[k]
+        if v is None: detail='Chưa đủ dữ liệu kỳ chọn.'; tone='gold'
+        elif v==0:detail='Mua bán ròng bằng 0 trong kỳ chọn.';tone='muted'
+        else:detail=('Mua ròng ' if v>0 else 'Bán ròng ')+flow_fmt(abs(v))+' trong kỳ chọn.';tone='green' if v>0 else 'red'
+        if len(ds)==10 and ds[-1]==m['asof']:
+            prev=total(series(m['hist'][k],ds[:5],'net_val'));now=total(series(m['hist'][k],ds[5:],'net_val'))
+            if prev is not None and now is not None:
+                title+=' · '+('Bán ròng 5 phiên' if now<0 else 'Mua ròng 5 phiên' if now>0 else 'Ròng bằng 0 trong 5 phiên')
+                tone='red' if now<0 else 'green' if now>0 else 'muted'
+                detail+=' Ròng 5 phiên gần nhất '+flow_fmt(now,True)+', so với 5 phiên trước '+flow_fmt(prev,True)+'.'
+        if k=='proprietary':
+            a,b=(m['totals'][i] for i in FILES)
+            if a is None or b is None:detail+=' Chưa thể kết luận đồng thuận với khối ngoại.'
+            elif a>0 and b>0:detail+=' Hai nhóm cùng mua ròng trong kỳ chọn.'
+            elif a<0 and b<0:detail+=' Hai nhóm cùng bán ròng trong kỳ chọn.'
+            elif a*b<0:detail+=' Hai nhóm trái chiều trong kỳ chọn.'
+            else:detail+=' Có nhóm ròng bằng 0 trong kỳ chọn.'
+        rows.append((title,detail,tone))
+        if k=='foreign':
+            r=m['ratio']
+            label='Chưa đủ dữ liệu' if r is None else 'Dưới trung bình' if r<100 else 'Trên trung bình' if r>100 else 'Bằng trung bình'
+            rows.append(('Thanh khoản · '+label,'Chưa đủ dữ liệu để so sánh TB20.' if r is None else 'GTGD bình quân ước tính kỳ chọn bằng '+fmt(r,'%')+' TB20 phiên.','muted' if r is None or r==100 else 'gold' if r<100 else 'green'))
+    return rows
+
+def trend_html(m,dark):
+    p=palette(dark);rows=[]
+    for title,detail,tone in trend_rows(m):
+        rows.append(f'<div style="border-left:3px solid {p[tone]};padding:6px 10px;margin:3px 0"><b style="color:{p[tone]};font-size:14px">{escape(title)}</b><div style="font-size:13px;color:{p["text"]}">{escape(detail)}</div></div>')
+    return f'<div class="min-f2b-trend" style="background:linear-gradient(130deg,{p["card"]},{p["panel"]});border:1px solid {p["line"]};border-radius:9px;padding:9px">'+''.join(rows)+'</div>'
+
 def palette(dark):
     # Reuse exact F1B palette when available, no changes to financial module.
     from financial_premium_v3318f1b import COLORS
@@ -192,6 +239,8 @@ def kpi_html(m,dark):
     entries.extend([('GTGD bình quân ước tính',fmt(m['avg']),'Giá đóng cửa × KL khớp lệnh',None),('So với TB20 phiên',fmt(m['ratio'],'%'),'Bình quân kỳ / bình quân 20 phiên',None)])
     for title,value,sub,v in entries:
         color=p['green'] if v is not None and v>0 else p['red'] if v is not None and v<0 else p['text']
+        if title=='So với TB20 phiên' and m['ratio'] is not None:
+            color=p['gold'] if m['ratio']<100 else p['green'] if m['ratio']>100 else p['text']
         cards.append(f'<div style="background:linear-gradient(130deg,{p["card"]},{p["panel"]});border:1px solid {p["line"]};border-radius:9px;padding:11px;min-width:0"><div style="font-size:12px;color:{p["muted"]}">{escape(title)}</div><b style="font-size:23px;color:{color}">{escape(value)}</b><div style="font-size:12px;color:{p["muted"]}">{escape(sub)}</div></div>')
     return '<style>.min-f2-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:950px){.min-f2-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><div class="min-f2-kpis">'+''.join(cards)+'</div>'
 
@@ -216,6 +265,13 @@ def figure(m,kind,dark):
     if ds and ds[-1] not in ticks:ticks=ticks+[ds[-1]]
     fmt_date='%d/%m/%y' if len({d[:4] for d in ds})>1 else '%d/%m'
     fig.update_layout(template='plotly_dark' if dark else 'plotly_white',paper_bgcolor=p['panel'],plot_bgcolor=p['panel'],font=dict(color=p['text']),height=280,barmode='relative',margin=dict(l=6,r=6,t=12,b=10),hovermode='x unified',legend=dict(orientation='h',y=-.24),yaxis=dict(title=unit,gridcolor=p['line'],zerolinecolor=p['muted']),xaxis=dict(type='category',categoryorder='array',categoryarray=ds,tickmode='array',tickvals=ticks,ticktext=[date.fromisoformat(d).strftime(fmt_date) for d in ticks],showgrid=False))
+    # Keep the full signed Y range visible; horizontal navigation still works.
+    # Explicit range also avoids stale Plotly zoom hiding the sell/negative bars.
+    values=[float(v) for trace in fig.data for v in trace.y if v is not None]
+    lo=min([0.0]+values);hi=max([0.0]+values)
+    span=hi-lo
+    pad=span*.09 if span>0 else 1.0
+    fig.update_yaxes(range=[lo-pad,hi+pad],autorange=False,fixedrange=True,zeroline=True)
     if not any(v is not None for t in fig.data for v in t.y):fig.add_annotation(text='Chưa có dữ liệu đủ điều kiện',xref='paper',yref='paper',x=.5,y=.5,showarrow=False,font=dict(color=p['muted']))
     return fig
 
@@ -248,10 +304,9 @@ def render(st,code,daily,asof,dark=True,root='data',eod=True):
             with st.container(border=True):
                 st.markdown('**Giao dịch '+LABEL[k]+'**');st.plotly_chart(figure(m,k,dark),theme=None,use_container_width=True,key='min_phr_f2_'+k,config={'displaylogo':False})
     with st.container(border=True):
-        st.markdown('**Lũy kế mua bán ròng · chuỗi liên tục gần nhất**');st.plotly_chart(figure(m,'cumulative',dark),theme=None,use_container_width=True,key='min_phr_f2_cumulative',config={'displaylogo':False})
-        for k in FILES:st.caption(run_caption(m,k))
+        st.markdown('**Lũy kế mua bán ròng · chuỗi liên tục gần nhất**');st.html(cumulative_cards(m,dark));st.plotly_chart(figure(m,'cumulative',dark),theme=None,use_container_width=True,key='min_phr_f2_cumulative',config={'displaylogo':False})
         st.caption('Mỗi nhóm có mốc bắt đầu riêng, chỉ cộng trong chuỗi liên tục gần nhất; không so trực tiếp tổng lũy kế nếu khác kỳ, không nối qua phiên thiếu dữ liệu.')
-    st.markdown('**Nhận định dòng tiền**');st.info(trend_text(m))
+    st.markdown('**Nhận định dòng tiền**');st.html(trend_html(m,dark))
     with st.expander('Nguồn và trạng thái dữ liệu',expanded=False):
         for k in FILES:
             a=m['audit'][k];covered=sum(v is not None for v in series(m['hist'][k],m['chart_dates'],'net_val'))
