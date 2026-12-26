@@ -124,32 +124,47 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
             for key in ('Vốn điều lệ (tỷ)','%freefloat','%room NN còn lại'):
                 if R.clean(info.get(key)):st.write(key+': '+fmt(info[key]))
     except (OSError,ValueError,TypeError,KeyError,ImportError) as exc:st.caption('Chưa đọc được hồ sơ nguồn cũ: '+type(exc).__name__)
-    anchor(st,'finance'); from financial_easy_read_v3318 import render as _financial_easy_read_v3318; _financial_easy_read_v3318(st, code, load_parts(), dark=dark)
-    mode=st.radio('Kỳ biểu đồ tài chính',('Quý','Năm','TTM'),horizontal=True,key='phr3171_fin_period') if interactive else 'Quý'
-    if interactive:
-        data=financial_rows(parts['earnings'],mode)
-        parts['earnings']=plan_html(earnings_without_chart(parts['earnings']))
-        with (st.container(border=True) if not dark else nullcontext()):
-            head,body=split_section(parts['earnings'])
-            show_html(head)
-            with st.container(key="min3187_financial_grid"):
-                left,right=st.columns([55,45],gap="small")
-                with left:show_html(detail_html(body))
-                with right:
-                    with st.container(key="min3180_earnings"):
-                        st.plotly_chart(chart_labels(figure(data,('Doanh thu','LNST mẹ'),dark,'Doanh thu & LNST mẹ · '+mode)),use_container_width=True,theme=None,key='phr3172_earnings',config={'displaylogo':False})
-                    st.caption('Tỷ đồng · chỉ cộng các quý liên tiếp đủ dữ liệu; năm chỉ hiển thị năm đủ 4 quý. Bảng/KPI ở trên vẫn là Q3/2026.')
+    anchor(st,'finance')
+    from financial_premium_v3318f1b import render as render_financial_premium
+    if render_financial_premium(st, code, dark=dark, interactive=interactive):
+        show_glossary(st,'financial')
+        show_glossary(st,'cash')
+        # Retain the legacy source and qualitative notes, without a second dashboard
+        # in the default reading flow. Public fragment IDs belong to the new sections.
+        with st.expander('Đối chiếu WiData · kế hoạch, nhận định & dữ liệu nghiên cứu lưu trữ',expanded=False):
+            st.caption('WiData · snapshot 16/12/2026 · nguồn độc lập, không đồng nhất với CSV Vietcap. Các bảng/KPI dưới đây giữ kỳ gốc, không theo bộ lọc ở trên.')
+            parts['earnings']=plan_html(earnings_without_chart(parts['earnings']))
+            archived=''.join(parts[k] for k in ('earnings','quality','cash'))
+            archived=re.sub(r'id="phr-snapshot-(minkq|minprofit|mincash)"',r'id="phr-archive-\1"',archived)
+            show_html(archived)
     else:
-        parts['earnings']=plan_html(earnings_chart(parts['earnings'],mode))
-        show('earnings')
-    show_glossary(st,'financial')
-    show('quality','cash')
-    show_glossary(st,'cash')
-    if interactive:
-        with st.expander('Biên gộp · các quý đã đối chiếu trong snapshot',expanded=False):
-            with st.container(key="min3180_margin"):
-                st.plotly_chart(figure([('Q3/25',23.61),('Q2/26',34.19),('Q3/26',15.31)],('Biên gộp',),dark,'Biên lợi nhuận gộp','%'),use_container_width=True,theme=None,key='phr3172_margin',config={'displaylogo':False})
-            st.caption('Ba mốc có số liệu; các quý còn thiếu không được nội suy.')
+        from financial_easy_read_v3318 import render as _financial_easy_read_v3318
+        _financial_easy_read_v3318(st, code, load_parts(), dark=dark)
+        mode=st.radio('Kỳ biểu đồ tài chính',('Quý','Năm','TTM'),horizontal=True,key='phr3171_fin_period') if interactive else 'Quý'
+        if interactive:
+            data=financial_rows(parts['earnings'],mode)
+            parts['earnings']=plan_html(earnings_without_chart(parts['earnings']))
+            with (st.container(border=True) if not dark else nullcontext()):
+                head,body=split_section(parts['earnings'])
+                show_html(head)
+                with st.container(key="min3187_financial_grid"):
+                    left,right=st.columns([55,45],gap="small")
+                    with left:show_html(detail_html(body))
+                    with right:
+                        with st.container(key="min3180_earnings"):
+                            st.plotly_chart(chart_labels(figure(data,('Doanh thu','LNST mẹ'),dark,'Doanh thu & LNST mẹ · '+mode)),use_container_width=True,theme=None,key='phr3172_earnings',config={'displaylogo':False})
+                        st.caption('Tỷ đồng · chỉ cộng các quý liên tiếp đủ dữ liệu; năm chỉ hiển thị năm đủ 4 quý. Bảng/KPI ở trên vẫn là Q3/2026.')
+        else:
+            parts['earnings']=plan_html(earnings_chart(parts['earnings'],mode))
+            show('earnings')
+        show_glossary(st,'financial')
+        show('quality','cash')
+        show_glossary(st,'cash')
+        if interactive:
+            with st.expander('Biên gộp · các quý đã đối chiếu trong snapshot',expanded=False):
+                with st.container(key="min3180_margin"):
+                    st.plotly_chart(figure([('Q3/25',23.61),('Q2/26',34.19),('Q3/26',15.31)],('Biên gộp',),dark,'Biên lợi nhuận gộp','%'),use_container_width=True,theme=None,key='phr3172_margin',config={'displaylogo':False})
+                st.caption('Ba mốc có số liệu; các quý còn thiếu không được nội suy.')
     from stock_workspace_v302 import quarterly
     try:
         reviewed=quarterly(code,root)

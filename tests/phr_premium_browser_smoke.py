@@ -1,5 +1,6 @@
 """Isolated Streamlit browser smoke: two st.html blocks, symbol guard, fragment navigation."""
 import os
+import json
 import socket
 import subprocess
 import sys
@@ -10,6 +11,45 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
+# Independent oracle: source VND values, not the production aggregator.
+RAW = json.loads((ROOT / 'research_financial_data/phr_vietcap_quarterly.json').read_text(encoding='utf-8'))['values']
+
+def expected_earnings(mode):
+    quarters = sorted(RAW['revenue'])
+    if mode == 'Quý':
+        windows = [[q] for q in quarters][-8:]
+    elif mode == 'Năm':
+        windows = [quarters[i-3:i+1] for i in range(3,len(quarters)) if quarters[i].endswith('Q4')]
+    elif mode == 'TTM':
+        windows = [quarters[i-3:i+1] for i in range(3,len(quarters))][-8:]
+    else:
+        raise ValueError(mode)
+    def label(q):
+        year, quarter = q.split('-')
+        return year if mode == 'Năm' else ('TTM ' if mode == 'TTM' else '') + quarter + '/' + year[-2:]
+    def total(k,w): return sum(float(RAW[k][q]) for q in w)/1e9
+    return {'x':[label(w[-1]) for w in windows],
+            'revenue':[total('revenue',w) for w in windows],
+            'profit':[total('parent_profit',w) for w in windows],
+            'margin':[100*total('gross_profit',w)/total('revenue',w) for w in windows]}
+
+# F1B has no old financial grid or title inside Plotly. Inspect the actual
+# rendered graph and trace data, rather than merely matching a section heading.
+EARNINGS_READY = """({expected,background}) => {
+    const graphs = [...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')];
+    const candidates = graphs.filter(g => Array.isArray(g.data) && g.data.some(t => t.name === 'Biên gộp'));
+    if (candidates.length !== 1) return false;
+    const g = candidates[0];
+    if (g.closest('[data-stale="true"]') || !g.getClientRects().length || getComputedStyle(g).visibility !== 'visible') return false;
+    if (!g.layout || String(g.layout.paper_bgcolor).toLowerCase() !== background.toLowerCase()) return false;
+    if (!g.querySelector('.main-svg') || !g.querySelector('.legendtext')) return false;
+    const sameX = a => a && a.length === expected.x.length && Array.from(a).every((v,i) => v === expected.x[i]);
+    const sameY = (a,b) => a && a.length === b.length && Array.from(a).every((v,i) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v-b[i]) < 0.000001);
+    return [['Doanh thu thuần','bar','revenue'],['LNST cổ đông mẹ','bar','profit'],['Biên gộp','scatter','margin']].every(([name,type,key]) => {
+        const traces=g.data.filter(t=>t.name===name && t.type===type);
+        return traces.length===1 && sameX(traces[0].x) && sameY(traces[0].y,expected[key]) && (key!=='margin'||traces[0].yaxis==='y2');
+    });
+}"""
 with socket.socket() as sock:
     sock.bind(('127.0.0.1', 0))
     port = sock.getsockname()[1]
@@ -37,6 +77,7 @@ def event_fixture():
     anchor(st,"events")
     st.markdown("News fixture")
 render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.markdown("Existing foreign flow"),show_summary=False,interactive=True,dark=dark,events=event_fixture)
+st.markdown("Render completed: " + code)
 ''', encoding='utf-8')
     env = dict(os.environ, PYTHONPATH=str(ROOT))
     with (Path(tmp) / 'server.log').open('w+', encoding='utf-8') as log:
@@ -59,7 +100,13 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                 page.goto(url)
                 top = page.locator('#phr-snapshot-top')
                 top.wait_for(timeout=30000)
-                page.get_by_text('Existing FA content', exact=True).wait_for()
+                def expect_render_complete(symbol):
+                    done=page.get_by_text('Render completed: '+symbol,exact=True)
+                    fa=page.get_by_text('Existing FA content',exact=True)
+                    for loc in (done,fa):
+                        expect(loc).to_have_count(1,timeout=20000)
+                        expect(loc).to_be_visible(timeout=20000)
+                expect_render_complete('PHR')
                 expect(top.locator('.min322-head')).to_have_count(1)
                 expect(top).to_have_css('background-color','rgb(25, 35, 48)')
                 expect(top.locator('.tile').first).to_have_css('background-color','rgb(37, 50, 67)')
@@ -124,33 +171,54 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                     expect(chart).to_be_visible(timeout=15000)
                     return grid,chart
 
-                def assert_dashboard_layout():
-                    for key,chart_key,title in (
-                        ('financial','earnings','Doanh thu & LNST mẹ · Quý'),
-                        ('broker','forecast','LNST dự phóng · theo từng CTCK'),
-                    ):
-                        grid,chart=dashboard_chart(key,chart_key,title)
-                        detail=grid.locator('.v3187-detail').first
-                        expect(detail).to_be_visible(timeout=15000)
-                        l,r=detail.bounding_box(),chart.bounding_box()
-                        assert l and r and r['x']>=l['x']+l['width']-2, (key,l,r)
+                def financial_chart(period,dark):
+                    head=page.locator('#phr-snapshot-minkq')
+                    expect(head).to_have_count(1,timeout=20000)
+                    expect(head).to_contain_text('LNST mẹ · '+period,timeout=20000)
+                    expected=expected_earnings(period)
+                    try:
+                        page.wait_for_function(EARNINGS_READY,arg={'expected':expected,'background':'#192330' if dark else '#FFFFFF'},timeout=30000)
+                    except Exception:
+                        print('Expected earnings:',expected)
+                        print('Rendered Plotly traces:',page.locator('[data-testid="stPlotlyChart"] .js-plotly-plot').evaluate_all("""(gs)=>gs.map(g=>({traces:(g.data||[]).map(t=>({name:t.name,type:t.type,x:t.x,y:t.y})),background:g.layout?.paper_bgcolor,stale:!!g.closest('[data-stale="true"]')}))"""))
+                        raise
+                    chart=page.get_by_test_id('stPlotlyChart').filter(has=page.get_by_text('Biên gộp',exact=True))
+                    expect(chart).to_have_count(1,timeout=15000)
+                    expect(chart).to_be_visible(timeout=15000)
+                    expect(page.locator('.min-f1b-kpi')).to_have_count(6,timeout=15000)
+                    return chart
+
+                def assert_dashboard_layout(dark):
+                    # New financial layout: two real charts alongside each other.
+                    earnings=financial_chart('Quý',dark)
+                    profit=page.get_by_test_id('stPlotlyChart').filter(has=page.get_by_text('Lợi nhuận trước thuế',exact=True))
+                    expect(profit).to_have_count(1,timeout=15000)
+                    expect(profit).to_be_visible(timeout=15000)
+                    l,r=earnings.bounding_box(),profit.bounding_box()
+                    assert l and r and r['x']>=l['x']+l['width']-2 and abs(l['y']-r['y'])<=30, ('financial',l,r)
+                    # Existing broker layout is unchanged; retain its original check.
+                    grid,chart=dashboard_chart('broker','forecast','LNST dự phóng · theo từng CTCK')
+                    detail=grid.locator('.v3187-detail').first
+                    expect(detail).to_be_visible(timeout=15000)
+                    l,r=detail.bounding_box(),chart.bounding_box()
+                    assert l and r and r['x']>=l['x']+l['width']-2, ('broker',l,r)
                     expect(page.locator('.v3187-donut')).to_have_count(1)
 
-                # Keep all three financial periods active and verify the keyed chart.
+                # Verify period selection on the actual new Plotly data, not the old grid.
                 for period in ('Năm','TTM','Quý'):
                     page.get_by_text(period,exact=True).click()
-                    dashboard_chart('financial','earnings','Doanh thu & LNST mẹ · '+period)
+                    financial_chart(period,True)
                 expect(page.locator('#phr-snapshot-top')).to_have_count(1)
                 expect(page.locator('#phr-snapshot-minbroker .vchart')).to_have_count(0)
-                assert_dashboard_layout()
+                assert_dashboard_layout(True)
                 page.get_by_text('Dark preview',exact=True).click()
                 expect(top).to_have_css('background-color','rgb(255, 255, 255)',timeout=15000)
                 expect(top.locator('.tile').first).to_have_css('background-color','rgb(255, 255, 255)')
                 expect(top.locator('.tile').first).to_have_css('background-image','linear-gradient(120deg, rgb(255, 255, 255) 0%, rgb(245, 250, 247) 75%)')
                 expect(page.get_by_test_id('stMain')).to_have_css('background-color','rgb(234, 243, 239)')
                 expect(page.locator('.min3179-flow-title')).to_have_css('color','rgb(255, 255, 255)')
-                expect(page.locator('#phr-snapshot-minkq .sectiontitle')).to_have_css('background-image','linear-gradient(105deg, rgb(21, 53, 116) 0%, rgb(8, 109, 122) 52%, rgb(0, 132, 71) 100%)')
-                assert_dashboard_layout()
+                expect(page.locator('#phr-snapshot-minkq.min-f1b-head')).to_have_css('background-image','linear-gradient(115deg, rgb(220, 239, 229), rgb(229, 242, 235) 60%, rgb(240, 245, 243))',timeout=15000)
+                assert_dashboard_layout(False)
                 expect(page.get_by_test_id('stException')).to_have_count(0)
                 def select_symbol(symbol):
                     combo = page.get_by_role('combobox')
@@ -164,7 +232,7 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                     expect(option).to_be_visible(timeout=15000)
                     option.click()
                     expect(page.get_by_text('Selected symbol: ' + symbol, exact=True)).to_be_visible(timeout=20000)
-                    expect(page.get_by_text('Existing FA content', exact=True)).to_be_visible()
+                    expect_render_complete(symbol)
 
                 expect(page.get_by_text('Selected symbol: PHR', exact=True)).to_be_visible()
                 try:
@@ -172,9 +240,13 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                     expect(top).to_have_count(0, timeout=15000)
                     expect(page.locator('#phr-snapshot-minkq')).to_have_count(0, timeout=15000)
                     expect(page.locator('[id^="phr-snapshot-"]')).to_have_count(0, timeout=15000)
+                    expect(page.locator('.min-f1b-kpi')).to_have_count(0,timeout=15000)
+                    expect_render_complete('IDC')
                     select_symbol('PHR')
                     expect(top).to_be_visible(timeout=20000)
                     expect(page.locator('#phr-snapshot-minkq')).to_be_attached(timeout=20000)
+                    expect_render_complete('PHR')
+                    financial_chart('Quý',False)
                     expect(page.get_by_test_id('stException')).to_have_count(0)
                 except Exception:
                     print('Symbol widget:', page.get_by_test_id('stSelectbox').count())
