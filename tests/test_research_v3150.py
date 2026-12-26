@@ -10,7 +10,7 @@ class TestV315(unittest.TestCase):
     def test_menu_four(self):
         tree=ast.parse(source('nav.py'))
         menu=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='MENU' for t in n.targets))
-        self.assertEqual([display_sub(s) for s in menu['Cổ phiếu']],['Phân tích cổ phiếu','Thống kê giao dịch','Tin tức & sự kiện'])
+        self.assertEqual([display_sub(s) for s in menu['Cổ phiếu']],['Phân tích cổ phiếu','Thống kê giao dịch'])
         self.assertIn('Dòng tiền khối ngoại',menu['Thị trường'])
         self.assertIn('Tài chính & Định giá',menu['Ngành'])
     def test_aliases(self):

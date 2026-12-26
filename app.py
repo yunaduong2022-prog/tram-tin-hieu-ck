@@ -5526,6 +5526,9 @@ def _route_inner():
     _route_flow_bookmark(st.session_state, st.query_params)
     _route_stock_bookmark(st.session_state, st.query_params, set(res_df['Mã'].astype(str)))
     main, sub = NAV.render_nav()
+    if main == "Tin tức":
+        from market_news_navigation_v33161 import render as render_market_news
+        return render_market_news(st, sub, lambda: page_stock_group_v315("Tin tức"), sorted(res_df["Mã"].astype(str).unique()))
     # MIN_INVESTOR_HOME_V3300: V3302 native menu route, no overlay state.
     st.session_state.pop("min3300_home_context", None)
     # V3309: isolate market scope from all scanner state and strategy inputs.
@@ -5652,7 +5655,7 @@ def _route_inner():
         return page_livestream()
     if main == "Cổ phiếu" and sub == "Biểu đồ":
         return page_stock()
-    if main == "Cổ phiếu" and sub in ("Thống kê giao dịch", "Tin tức"):
+    if main == "Cổ phiếu" and sub == "Thống kê giao dịch":
         return page_stock_group_v315(sub)
     if main == "Cổ phiếu" and sub in ST.TABS:
         return page_stock_tab(sub)

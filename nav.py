@@ -5,9 +5,9 @@ from stock_menu_v315 import normalize_sub, display_sub
 from min_sector_v3160 import normalize_sub as normalize_sector_sub
 
 # Menu chính -> danh sách tab phụ (rỗng = không có sub-menu)
-MENU = {'Trang chủ': [], 'Vĩ mô': [], 'Thị trường': ['Tổng quan', 'Góc nhìn thị trường', 'Nhận định VNINDEX', 'Nhóm vốn hóa', 'Dòng tiền khối ngoại', 'Dòng tiền tự doanh', 'Thanh khoản & độ rộng', 'Nhóm ngành', 'Kết quả kinh doanh'], 'Ngành': ['Tổng quan ngành', 'Dòng dẫn sóng', 'Luân chuyển dòng tiền', 'Sức mạnh cổ phiếu', 'Triển vọng ngành', 'Tài chính & Định giá'], 'Cổ phiếu': ['Biểu đồ', 'Thống kê giao dịch', 'Tin tức'], 'Bộ lọc & Backtest': ['Mua ngay', 'Chờ mua', 'Tăng mạnh', 'Lọc tất cả CP', 'Bộ lọc Realtime', 'Giảm mạnh', 'Cạn cung', 'Đang phục hồi', 'Watchlist', 'Cổ phiếu của tôi', 'Khuyến nghị khách hàng', 'Danh sách cảnh báo', 'Bán / Chốt lời', 'Bảng giá trong phiên', 'Cấu trúc MA', 'Bản đồ trạng thái cổ phiếu', 'Trading T+2', 'Backtest chiến lược'], 'Livestream': []}
+MENU = {'Trang chủ': [], 'Vĩ mô': [], 'Thị trường': ['Tổng quan', 'Góc nhìn thị trường', 'Nhận định VNINDEX', 'Nhóm vốn hóa', 'Dòng tiền khối ngoại', 'Dòng tiền tự doanh', 'Thanh khoản & độ rộng', 'Nhóm ngành', 'Kết quả kinh doanh'], 'Ngành': ['Tổng quan ngành', 'Dòng dẫn sóng', 'Luân chuyển dòng tiền', 'Sức mạnh cổ phiếu', 'Triển vọng ngành', 'Tài chính & Định giá'], 'Cổ phiếu': ['Biểu đồ', 'Thống kê giao dịch'], 'Tin tức': ['Điểm tin', 'Vĩ mô & Chính sách', 'Thị trường', 'Doanh nghiệp', 'Lịch sự kiện'], 'Bộ lọc & Backtest': ['Mua ngay', 'Chờ mua', 'Tăng mạnh', 'Lọc tất cả CP', 'Bộ lọc Realtime', 'Giảm mạnh', 'Cạn cung', 'Đang phục hồi', 'Watchlist', 'Cổ phiếu của tôi', 'Khuyến nghị khách hàng', 'Danh sách cảnh báo', 'Bán / Chốt lời', 'Bảng giá trong phiên', 'Cấu trúc MA', 'Bản đồ trạng thái cổ phiếu', 'Trading T+2', 'Backtest chiến lược'], 'Livestream': []}
 DEFAULT_MAIN = 'Trang chủ'   # trang mở đầu khi vào app (muốn như cũ thì đổi thành "Bộ lọc & Backtest")
-ICON = {'Trang chủ': '🏠', 'Vĩ mô': '🌐', 'Thị trường': '🏛️', 'Ngành': '🏭', 'Cổ phiếu': '📊', 'Bộ lọc & Backtest': '🔍', 'Livestream': '🎥'}
+ICON = {'Trang chủ': '🏠', 'Vĩ mô': '🌐', 'Thị trường': '🏛️', 'Ngành': '🏭', 'Cổ phiếu': '📊', 'Tin tức': '📰', 'Bộ lọc & Backtest': '🔍', 'Livestream': '🎥'}
 
 # MIN_NAV_FIVE_GROUPS_V1: UI-only groups, the existing route keys remain unchanged.
 FILTER_GROUPS = {
@@ -124,6 +124,8 @@ def goto(main: str, sub: str | None = None):
 def render_nav():
     from market_flow_navigation_v3316 import migrate_route
     migrate_route(st.session_state)  # before any navigation widgets
+    from market_news_navigation_v33161 import migrate_route as migrate_news_route
+    migrate_news_route(st.session_state)
     st.markdown(DARK_CSS, unsafe_allow_html=True)
     pending = st.session_state.pop("_nav_pending", None)  # áp dụng yêu cầu goto() trước khi tạo widget
     if pending:
