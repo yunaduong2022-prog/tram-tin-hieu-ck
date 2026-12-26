@@ -55,7 +55,25 @@ with tempfile.TemporaryDirectory() as td:
                 bar.get_by_role('combobox').click();page.get_by_role('option',name='W',exact=True).click()
                 expect(chart.get_by_text('W · MIN TRADING',exact=False)).to_be_visible(timeout=30000)
                 bar.get_by_role('button',name='ƒx Chỉ báo').click();page.get_by_text('RSI',exact=True).click();page.get_by_text('MACD',exact=True).click();page.keyboard.press('Escape')
-                expect(chart).to_be_visible();assert abs(chart.bounding_box()['height']-height)<5
+                # Streamlit replaces the Plotly node on indicator reruns. Check
+                # the final rendered chart and its original height atomically.
+                page.wait_for_function(
+                    """(height) => {
+                        const nodes = document.querySelectorAll('.st-key-min3194_plot [data-testid="stPlotlyChart"]');
+                        if (nodes.length !== 1) return false;
+                        const el = nodes[0];
+                        const gd = el.matches('.js-plotly-plot') ? el : el.querySelector('.js-plotly-plot');
+                        if (!gd || !gd.isConnected || !gd._fullLayout || !Array.isArray(gd.data)) return false;
+                        const r = el.getBoundingClientRect();
+                        const css = getComputedStyle(el);
+                        if (r.width <= 0 || r.height <= 0 || css.visibility !== 'visible' || css.display === 'none') return false;
+                        const types = gd.data.map(t => t.type);
+                        return types.length === 3 && types[0] === 'candlestick' &&
+                            types.slice(1).every(t => t === 'scatter') &&
+                            (gd._fullLayout.annotations || []).some(a => (a.text || '').includes('W · MIN TRADING')) &&
+                            Math.abs(r.height - height) < 5;
+                    }""", arg=height, timeout=30000, polling=100)
+                expect(chart).to_be_visible()
                 page.set_viewport_size({'width':900,'height':1000});page.wait_for_function("getComputedStyle(document.querySelector('.st-key-min3193_chart_toolbar')).position !== 'absolute'")
                 assert bar.bounding_box()['y']<chart.bounding_box()['y']
                 page.get_by_text('No chart',exact=True).click();expect(chart).to_have_count(0);expect(quote).to_be_visible();expect(bar).to_be_visible()
