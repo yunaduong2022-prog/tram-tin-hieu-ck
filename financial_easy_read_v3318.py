@@ -1,5 +1,5 @@
-"""PHR read-only financial pilot. All observations come from existing MIN snapshot.
-No access to external services or files, no FA scoring, no extrapolated observations.
+"""PHR read-only financial pilot. Native charts use a scoped Vietcap CSV extract.
+No external service access, no FA scoring, no extrapolated observations.
 """
 from decimal import Decimal, InvalidOperation
 from html import escape
@@ -8,13 +8,15 @@ import re
 import math
 import unicodedata
 
-VERSION = 'V3.3.0.18'
+VERSION = 'V3.3.0.18F1A'
 
 def norm(s):
     return ' '.join(unicodedata.normalize('NFC',str(s)).replace('\xa0',' ').strip().casefold().split())
 
 def quarter(s):
     s=norm(s)
+    s=re.sub(r'^quý\s*', 'q', s)
+    s=re.sub(r'^q\s+', 'q', s)
     m=re.fullmatch(r'q([1-4])\s*[/\-]\s*(20\d{2}|\d{2})',s)
     if m:
         q,y=int(m[1]),int(m[2]); return (y+2000 if y<100 else y,q)
@@ -45,12 +47,16 @@ def fmt(v):
 
 # Exact aliases only: never merge parent/net profit, CFO/YTD, or liabilities/borrowings.
 METRICS={
- 'assets':('Tổng tài sản',('Tổng tài sản',)),
+ 'assets':('Tổng tài sản',('Tổng tài sản','Tổng cộng tài sản')),
+ 'current_assets':('Tài sản ngắn hạn',('Tài sản ngắn hạn','Tổng tài sản ngắn hạn')),
+ 'noncurrent_assets':('Tài sản dài hạn',('Tài sản dài hạn','Tổng tài sản dài hạn')),
  'cash':('Tiền và tương đương tiền',('Tiền và tương đương tiền','Tiền & tương đương tiền','Tiền và các khoản tương đương tiền')),
  'inventory':('Hàng tồn kho',('Hàng tồn kho','Tồn kho')),
  'receivables':('Phải thu ngắn hạn',('Các khoản phải thu ngắn hạn','Phải thu ngắn hạn')),
  'liabilities':('Nợ phải trả',('Nợ phải trả','Tổng nợ phải trả')),
- 'equity':('Vốn chủ sở hữu',('Vốn chủ sở hữu','Tổng vốn chủ sở hữu')),
+ 'equity':('Vốn chủ sở hữu',('Vốn chủ sở hữu','Tổng vốn chủ sở hữu','Tổng cộng vốn chủ sở hữu')),
+ 'current_liabilities':('Nợ ngắn hạn',('Nợ ngắn hạn','Tổng nợ ngắn hạn')),
+ 'noncurrent_liabilities':('Nợ dài hạn',('Nợ dài hạn','Tổng nợ dài hạn')),
  'borrowings':('Nợ vay',('Nợ vay tài chính','Tổng nợ vay','Nợ vay')),
  'revenue':('Doanh thu thuần',('Doanh thu thuần',)),
  'parent_profit':('LNST cổ đông mẹ',('LNST cổ đông mẹ','LNST công ty mẹ','LNST mẹ','Lợi nhuận sau thuế của cổ đông công ty mẹ')),
@@ -59,6 +65,7 @@ METRICS={
  'other_profit':('Lợi nhuận khác',('Lợi nhuận khác','LN khác')),
  'pretax_profit':('Lợi nhuận trước thuế',('Lợi nhuận trước thuế','LNTT','Tổng lợi nhuận kế toán trước thuế')),
  'cogs':('Giá vốn',('Giá vốn','Giá vốn hàng bán')),
+ 'financial_expense':('Chi phí tài chính',('Chi phí tài chính',)),
  'selling':('Chi phí bán hàng',('Chi phí bán hàng',)),
  'admin':('Chi phí quản lý',('Chi phí quản lý','Chi phí quản lý doanh nghiệp','CP quản lý doanh nghiệp')),
  'interest':('Chi phí lãi vay',('Chi phí lãi vay','Lãi vay')),
@@ -68,11 +75,11 @@ METRICS={
 }
 ALIAS={norm(a):k for k,(_,aliases) in METRICS.items() for a in aliases}
 GROUPS=(
- ('Tài sản',('assets','cash','receivables','inventory'),'Nhìn quy mô tài sản, tiền và các khoản phải thu; không cộng chồng các chỉ tiêu.'),
- ('Nguồn vốn',('liabilities','equity','borrowings'),'Phân biệt nợ phải trả với nợ vay. Nợ vay là chỉ tiêu thành phần, không cộng thêm vào tổng nợ.'),
+ ('Tài sản',('assets','cash','receivables','inventory','current_assets','noncurrent_assets'),'Nhìn quy mô tài sản, tiền và các khoản phải thu; không cộng chồng các chỉ tiêu.'),
+ ('Nguồn vốn',('liabilities','equity','borrowings','current_liabilities','noncurrent_liabilities'),'Phân biệt nợ phải trả với nợ vay. Nợ vay là chỉ tiêu thành phần, không cộng thêm vào tổng nợ.'),
  ('Kết quả kinh doanh',('revenue','parent_profit'),'So sánh doanh thu với lợi nhuận của cổ đông công ty mẹ.'),
  ('Cơ cấu lợi nhuận',('gross_profit','operating_profit','other_profit','pretax_profit'),'Lợi nhuận thuần HĐKD có thể bao gồm tài chính và liên kết; không mặc định là lợi nhuận cốt lõi.'),
- ('Cơ cấu chi phí',('cogs','selling','admin','interest'),'Đọc riêng giá vốn, chi phí bán hàng, quản lý và lãi vay; không cộng trùng.'),
+ ('Cơ cấu chi phí',('cogs','selling','admin','interest','financial_expense'),'Đọc riêng giá vốn, chi phí bán hàng, quản lý và lãi vay; không cộng trùng.'),
  ('Lưu chuyển tiền tệ',('cfo','cfi','cff'),'Chỉ hiển thị số riêng quý có kỳ xác định, không trộn số lũy kế từ đầu năm.'),
 )
 
@@ -103,7 +110,13 @@ class Tables(HTMLParser):
 def tables(s):
     p=Tables();p.feed(s or '');return p.tables
 
-def has_unit(s):return bool(re.search(r'(?<!\w)tỷ\s+(?:đồng|vnd)(?!\w)',norm(s)))
+UNIT_RE=r'(?<!\w)t[ỷỉ]\s+(?:đồng|vnd)(?!\w)'
+
+def has_unit(s):return bool(re.search(UNIT_RE,norm(s)))
+
+def strip_unit(s):
+    return re.sub(r'\s*\('+UNIT_RE+r'\)\s*$', '', norm(s)).strip()
+
 
 def incompatible(s):
     return bool(re.search(r'lũy kế|luỹ kế|\bttm\b|9 tháng|6 tháng|ytd|cả năm|dự báo|ước tính|kế hoạch',norm(s)))
@@ -121,7 +134,7 @@ def table_series(parts):
         if key in observations and observations[key]!=v:conflicts.add(key)
         else:observations[key]=v
     def metric(text):
-        return ALIAS.get(re.sub(r'\s*\(tỷ\s+(?:đồng|vnd)\)\s*$','',norm(text)))
+        return ALIAS.get(strip_unit(text))
     for name in ('earnings','quality','cash'):
         for t in tables(parts.get(name,'')):
             rows=t['rows']
@@ -130,15 +143,21 @@ def table_series(parts):
             audit.append({'section':name,'caption':t['caption'],'header':header,'row_labels':[r[0][0] for r in rows[1:] if r][:50]})
             if any(str(a.get('colspan','1'))!='1' or str(a.get('rowspan','1'))!='1' for r in rows for _,a in r):continue
             if incompatible(t['caption']) or any(incompatible(h) for h in header):continue
-            units=has_unit(t['caption']) or has_unit(' '.join(header))
+            units=has_unit(t['caption']) or has_unit(header[0])
+            other_unit=re.compile(r'(?<!\w)(?:triệu|nghìn|ngàn)\s+(?:đồng|vnd)(?!\w)|(?<!\w)(?:đồng|vnd)\s*$',re.I)
+            def wrong_unit(x):
+                return bool(other_unit.search(norm(x))) and not has_unit(x)
+            if wrong_unit(t['caption']) or wrong_unit(header[0]):continue
             # A: metric names in first column, quarter labels in headers.
-            qs=[(i,quarter(h)) for i,h in enumerate(header) if i and quarter(h)]
+            qs=[(i,quarter(strip_unit(h))) for i,h in enumerate(header) if i and quarter(strip_unit(h))]
             if qs and len({q for _,q in qs})==len(qs):
                 for row in rows[1:]:
                     if len(row)!=len(header):continue
                     k=metric(row[0][0]);row_units=units or has_unit(row[0][0])
-                    if not k or not row_units:continue
-                    for i,q in qs:add(k,q,decimal_vi(row[i][0]))
+                    if not k or wrong_unit(row[0][0]):continue
+                    for i,q in qs:
+                        if (row_units or has_unit(header[i])) and not wrong_unit(header[i]):
+                            add(k,q,decimal_vi(row[i][0]))
             # B: quarter in first column, named metrics in columns.
             else:
                 ks=[(i,metric(h),units or has_unit(h)) for i,h in enumerate(header) if i and metric(h)]
@@ -148,7 +167,7 @@ def table_series(parts):
                     q=quarter(row[0][0]);
                     if q:
                         for i,k,u in ks:
-                            if u:add(k,q,decimal_vi(row[i][0]))
+                            if u and not wrong_unit(header[i]):add(k,q,decimal_vi(row[i][0]))
     result={k:{} for k in METRICS}
     for (k,q),v in observations.items():
         if (k,q) not in conflicts:result[k][q]=v
@@ -182,7 +201,7 @@ def yoy(values,q):
     if a is None or b is None or b<=0:return None
     return (a/b-1)*100
 
-PALETTE=('#54c7ac','#80a8ed','#e6b55f','#dd8494','#9b8adf')
+PALETTE=('#54c7ac','#80a8ed','#e6b55f','#dd8494','#9b8adf','#79b9cc')
 
 def quarters_in(data,keys):
     qs=sorted({q for k in keys for q in data[k]})
@@ -248,13 +267,103 @@ def render_html(code,parts,rows,dark=True):
     body=''.join(panel(data,t,k,d) for t,k,d in GROUPS)
     return CSS+f'<div class="min-f18" style="{theme}"><div class="f18-heading">02 · Bức tranh tài chính — PHR</div><p class="f18-source">Snapshot tài chính WiData lưu trong MIN · kỳ BCTC ghi trên từng ô · tỷ đồng · so sánh cùng kỳ khi đủ dữ liệu. Không phải dữ liệu giá EOD.</p><div class="f18-grid">{body}</div><p class="f18-disclosure">Dấu — và khoảng trống là dữ liệu chưa có, không phải 0. Các cột là chỉ tiêu riêng, không phải tổng cơ cấu. {len(conflicts)} điểm dữ liệu mâu thuẫn bị loại. Bảng và nhận định chi tiết gốc được giữ bên dưới.</p></div>'
 
+def native_figure(data,keys,qs,dark=True):
+    import plotly.graph_objects as go
+    colors = PALETTE if dark else ('#087e69','#345fa5','#9b6800','#b04160','#7456b6','#287e93')
+    fg,grid,bg=('#eaf1f7','#425365','#202a38') if dark else ('#172b36','#cedbdc','#f4f8f7')
+    fig=go.Figure()
+    for j,k in enumerate(keys):
+        if not any(q in data[k] for q in qs):continue
+        ys=[float(data[k][q]) if q in data[k] else None for q in qs]
+        fig.add_bar(name=METRICS[k][0],x=[label(q) for q in qs],y=ys,marker_color=colors[j],
+                    customdata=[fmt(data[k].get(q)) for q in qs],
+                    hovertemplate='%{x} · %{fullData.name}: %{customdata} tỷ đồng<extra></extra>')
+        zeros=[label(q) for q,v in zip(qs,ys) if v==0]
+        if zeros:
+            fig.add_scatter(x=zeros,y=[0]*len(zeros),mode='markers',marker=dict(color=colors[j],size=7,symbol='line-ew'),
+                            name=METRICS[k][0],showlegend=False,hovertemplate='%{x} · %{fullData.name}: 0 tỷ đồng<extra></extra>')
+    fig.update_layout(barmode='group',height=315,margin=dict(l=55,r=12,t=12,b=70),
+                      paper_bgcolor=bg,plot_bgcolor=bg,font=dict(color=fg,size=11),
+                      legend=dict(orientation='h',yanchor='top',y=-.19,x=0),
+                      xaxis=dict(type='category',categoryorder='array',categoryarray=[label(q) for q in qs],tickangle=0),
+                      yaxis=dict(title='Tỷ đồng',gridcolor=grid,zeroline=True,zerolinecolor=grid,rangemode='tozero'),
+                      separators=',.',hovermode='closest')
+    return fig
+
+
+def native_render(st,data,conflicts,dark=True,canonical_warning=False,source_info=None):
+    st.markdown('### 02 · Bức tranh tài chính — PHR')
+    st.caption(source_info or 'WiData · snapshot tài chính lưu trong MIN · tỷ đồng · kỳ BCTC ghi trên từng biểu đồ. Không phải dữ liệu giá EOD.')
+    if canonical_warning:st.warning('Không đọc được chuỗi doanh thu/LNST mẹ chuẩn; chỉ hiển thị các bảng nguồn xác minh được.')
+    for i in range(0,len(GROUPS),2):
+        cols=st.columns(2)
+        for j,(title,keys,explanation) in enumerate(GROUPS[i:i+2]):
+            with cols[j]:
+                with st.container(border=True):
+                    st.markdown('**'+title+'**')
+                    qs=quarters_in(data,keys)
+                    if qs:
+                        latest=qs[-1];key=next(k for k in keys if latest in data[k]);change=yoy(data[key],latest)
+                        st.metric(METRICS[key][0]+' · '+label(latest),fmt(data[key][latest])+' tỷ',
+                                  delta=None if change is None else fmt(change)+'% YoY',delta_color='off')
+                        st.plotly_chart(native_figure(data,keys,qs,dark),use_container_width=True,theme=None,
+                                        key=f'phr3318f1_fin_{i+j}',config={'displaylogo':False})
+                        with st.expander('Xem số liệu theo quý'):
+                            st.dataframe([{'Chỉ tiêu (tỷ đồng)':METRICS[k][0],**{label(q):fmt(data[k].get(q)) for q in qs}} for k in keys],hide_index=True,use_container_width=True)
+                    else:st.info('Chưa có dữ liệu quý cùng đơn vị đã xác minh.')
+                    missing=[METRICS[k][0] for k in keys if not any(q in data[k] for q in qs)]
+                    if missing:st.caption('Thiếu chuỗi: '+', '.join(missing))
+                    st.caption(explanation)
+    st.caption(f'— / khoảng trống là chưa có dữ liệu, không phải 0. {len(conflicts)} điểm dữ liệu mâu thuẫn bị loại. Không cộng chồng chỉ tiêu thành phần.')
+
+
+def snapshot_render(st,code,loaded,dark=True):
+    if str(code).strip().upper()!='PHR':return False
+    try:
+        parts=loaded[1]
+        data,audit,conflicts=table_series(parts)
+    except (OSError,ValueError,TypeError,KeyError,IndexError,AttributeError):
+        st.caption('Bức tranh tài chính: chưa đọc được snapshot; phần chi tiết gốc vẫn được giữ bên dưới.')
+        return False
+    warning=False
+    try:
+        from stock_research_premium_v3172 import financial_rows
+        rows=financial_rows(parts['earnings'],'Quý')
+        data,audit,conflicts=snapshot_series(parts,rows)
+    except (OSError,ValueError,TypeError,KeyError,IndexError,ImportError,AttributeError):
+        warning=True
+    native_render(st,data,conflicts,dark,warning)
+    return True
+
+
+from pathlib import Path
+import json
+CSV_EXTRACT = Path(__file__).resolve().parent / 'research_financial_data' / 'phr_vietcap_quarterly.json'
+
+def load_csv_series(path=None):
+    path=CSV_EXTRACT if path is None else Path(path)
+    manifest=json.loads(path.read_text(encoding='utf-8'))
+    if (manifest['ticker'],manifest['unit'],manifest['period_kind'])!=('PHR','VND','QUARTER'):
+        raise ValueError('Invalid financial data identity')
+    if set(manifest['values'])!=set(METRICS):raise ValueError('Unexpected metrics')
+    data={k:{} for k in METRICS}
+    for k,series in manifest['values'].items():
+        for period,raw in series.items():
+            q=quarter(period)
+            if q is None or q in data[k]:raise ValueError('Invalid quarter')
+            val=number(raw)
+            if val is None:raise ValueError('Invalid numeric value')
+            data[k][q]=val/Decimal(1000000000)
+    return data,manifest
+
 def render(st,code,loaded,dark=True):
     if str(code).strip().upper()!='PHR':return False
     try:
-        from stock_research_premium_v3172 import financial_rows
-        parts=loaded[1]
-        rows=financial_rows(parts['earnings'],'Quý')
-        st.html(render_html(code,parts,rows,dark));return True
-    except (OSError,ValueError,TypeError,KeyError,IndexError,ImportError,AttributeError):
-        st.caption('Bức tranh tài chính: chưa đọc được snapshot cùng kỳ; phần dữ liệu chi tiết gốc vẫn được giữ bên dưới.')
-        return False
+        data,meta=load_csv_series()
+    except (OSError,ValueError,TypeError,KeyError,AttributeError):
+        st.warning('Không đọc được bộ CSV Vietcap PHR; hiển thị snapshot cũ nếu có. Không tự điền số liệu.')
+        return snapshot_render(st,code,loaded,dark)
+    info=(f"Vietcap · CSV do người dùng cung cấp · {meta['period_start']}–{meta['period_end']} · công bố gần nhất {meta['latest_public_date']} · tỷ đồng. Bản dữ liệu tĩnh, chưa tự cập nhật. Chi phí giữ dấu nguồn (âm là khoản chi).")
+    native_render(st,data,set(),dark,source_info=info)
+    st.caption('Bức tranh tài chính dùng một nguồn CSV thống nhất; bảng nghiên cứu WiData cũ phía dưới là nguồn riêng, chưa đối soát từng chỉ tiêu. Không sử dụng để thay đổi FA, định giá hay tín hiệu giao dịch.')
+    return True
