@@ -99,10 +99,11 @@ def render(st, sub, company_view, codes):
     with c2:query=st.text_input('Tìm tin',placeholder='Tên doanh nghiệp, ngành, từ khóa',key='min33161_query')
     with c3:
         if st.button('Làm mới',key='min33161_refresh'):rss_cached.clear()
-    now=datetime.now(VN)
     raw=[];errors=[];ok=total=0
     try:raw,errors,ok,total=rss_cached()
     except Exception as exc:errors=[type(exc).__name__]
+    # Use the clock after acquisition; a newly published article can arrive during fetch.
+    now=datetime.now(VN)
     rows=rss_rows(raw,sub,days,now,query)
     st.caption(f'{len(rows)} tin · RSS {ok}/{total} nguồn · truy vấn {now:%d/%m/%Y %H:%M} (giờ VN). Phạm vi tin do nguồn hiện cung cấp.')
     if sub!=TABS[0]:st.caption('Lọc theo từ khóa tiêu đề/mô tả; chưa phải phân tích tác động đã kiểm chứng.')

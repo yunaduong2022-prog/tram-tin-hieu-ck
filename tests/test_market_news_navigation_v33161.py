@@ -27,6 +27,36 @@ class News(unittest.TestCase):
     def test_dedup_dates_and_invalid_links(self):
         rows=[item('A'),item('A','https://example.com/a?utm_source=x'),item('B','javascript:bad'),item('C','https://example.com/c',-1),item('D','https://example.com/d',8)]
         self.assertEqual(len(M.rss_rows(rows,M.TABS[0],7,NOW)),1)
+    def test_render_uses_post_fetch_clock_without_accepting_future_news(self):
+        import sys, types
+        from unittest.mock import MagicMock, patch
+        for sub in (M.TABS[0], M.TABS[1]):
+            with self.subTest(sub=sub):
+                clock=[NOW]
+                def fetch():
+                    clock[0]+=timedelta(seconds=2)
+                    rows=[dict(title='Lãi suất mới',link='https://example.com/new',date=clock[0],source='Fixture'),
+                          dict(title='Lãi suất tương lai',link='https://example.com/future',date=clock[0]+timedelta(minutes=1),source='Fixture')]
+                    clock[0]+=timedelta(milliseconds=1)
+                    return rows,[],1,1
+                provider=types.ModuleType('news_feed')
+                provider.fetch_feed_items=MagicMock(side_effect=fetch)
+                st=MagicMock()
+                st.cache_data.side_effect=lambda **kw: lambda f:f
+                st.columns.return_value=[MagicMock(),MagicMock(),MagicMock()]
+                st.radio.return_value=7
+                st.text_input.return_value=''
+                st.button.return_value=False
+                with patch.dict(sys.modules,{'news_feed':provider}), patch.object(M,'datetime') as fake_clock:
+                    fake_clock.now.side_effect=lambda tz:clock[0]
+                    M.render(st,sub,lambda:None,['PHR'])
+                provider.fetch_feed_items.assert_called_once_with()
+                self.assertTrue(any('1 tin · RSS 1/1' in c.args[0] for c in st.caption.call_args_list),st.caption.call_args_list)
+                st.html.assert_called_once()
+                self.assertIn('Lãi suất mới',st.html.call_args.args[0])
+                self.assertNotIn('tương lai',st.html.call_args.args[0])
+                st.warning.assert_not_called()
+
     def test_calendar_archive(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)
