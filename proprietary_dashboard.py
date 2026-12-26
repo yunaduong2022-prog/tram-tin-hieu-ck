@@ -37,7 +37,9 @@ def source_label(data):
         labels.append("CafeF")
     if sources.str.startswith("VNSTOCK").any():
         labels.append("VNStock/VCI")
-    known = sources.str.startswith(("CAFEF_", "VNSTOCK"))
+    if sources.eq("HOSE_PROPRIETARY_REPORT_VND").any():
+        labels.append("HOSE")
+    known = sources.str.startswith(("CAFEF_", "VNSTOCK")) | sources.eq("HOSE_PROPRIETARY_REPORT_VND")
     if (~known).any():
         labels.append("Other source")
     return " / ".join(labels) or "Unknown"
