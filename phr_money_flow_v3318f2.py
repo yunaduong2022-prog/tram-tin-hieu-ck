@@ -93,7 +93,7 @@ def model(daily,code,asof,mode,root='data'):
     all_dates=sessions(daily,root,asof);dates,known=select_period(all_dates,asof,mode)
     # Session KPI = exact session; chart/table includes 20 observed sessions for context.
     chart_dates=all_dates[-20:] if mode=='Phiên' and dates else dates
-    turn,px=price_maps(daily,[code],sorted(set(chart_dates+all_dates[-20:]))) if daily is not None else ({},{})
+    turn,px=price_maps(daily,[code],sorted(set(chart_dates+all_dates[-21:]))) if daily is not None else ({},{})
     turnover=turn.get(code,{});prices=px.get(code,{})
     totals={};hist={};audit={}
     for kind in FILES:
@@ -103,12 +103,83 @@ def model(daily,code,asof,mode,root='data'):
     tv=total([turnover.get(d) for d in dates],known);avg=tv/len(dates) if tv is not None else None
     base=all_dates[-20:];b=total([turnover.get(d) for d in base],len(base)==20 and bool(dates));baseavg=b/20 if b is not None else None
     ratio=avg/baseavg*100 if avg is not None and baseavg and baseavg>0 else None
-    return dict(asof=asof,dates=dates,chart_dates=chart_dates,known=known,hist=hist,audit=audit,totals=totals,avg=avg,ratio=ratio,turnover=turnover,prices=prices,mode=mode)
+    return dict(asof=asof,dates=dates,chart_dates=chart_dates,all_dates=all_dates,known=known,hist=hist,audit=audit,totals=totals,avg=avg,ratio=ratio,turnover=turnover,prices=prices,mode=mode)
 
 def fmt(v,unit=' tỷ',sign=False):
     if v is None:return '—'
     digits=4 if 0<abs(v)<.01 else 2
     return (f'{v:+,.{digits}f}' if sign else f'{v:,.{digits}f}').replace(',','_').replace('.',',').replace('_','.')+unit
+
+def flow_fmt(v, sign=False):
+    if v is None:return '—'
+    if 0<abs(v)<1e8:return fmt(v/1e6,' triệu',sign=sign)
+    return fmt(v/1e9,' tỷ',sign=sign)
+
+def latest_run(vals):
+    """Most recent contiguous observed segment, even if latest session is missing.
+    Never bridge gaps, no inferred zeros, and disclose the exact segment dates.
+    """
+    end=next((i for i in range(len(vals)-1,-1,-1) if vals[i] is not None),None)
+    out=[None]*len(vals)
+    if end is None:return out,None,None
+    start=end
+    while start>0 and vals[start-1] is not None:start-=1
+    running=0
+    for i in range(start,end+1):
+        running+=vals[i];out[i]=running
+    return out,start,end
+
+def run_caption(m,kind):
+    ds=m['chart_dates'];vs=series(m['hist'][kind],ds,'net_val')
+    _,a,b=latest_run(vs)
+    if a is None:return LABEL[kind]+': chưa có dữ liệu.'
+    return f"{LABEL[kind]}: {ds[a]} → {ds[b]} · {b-a+1}/{len(ds)} phiên liên tiếp"+(' · chưa tới phiên EOD' if ds[b]!=m['asof'] else '')+('. Chỉ 1 phiên, chưa xác định xu hướng.' if a==b else '.')
+
+def window_summary(m,n):
+    dates=m['all_dates'];ds=dates[-n:];complete=len(ds)==n and bool(ds) and ds[-1]==m['asof']
+    prev=m['prices'].get(dates[-n-1]) if complete and len(dates)>n else None
+    last=m['prices'].get(ds[-1]) if ds else None
+    ret=(last/prev-1)*100 if prev is not None and prev>0 and last is not None else None
+    tv=total([m['turnover'].get(d) for d in ds],complete)
+    result={'return':ret,'avg':tv/n if tv is not None else None,'expected':n,'calendar_complete':complete}
+    for k in FILES:
+        vals=series(m['hist'][k],ds,'net_val'); net=total(vals,complete)
+        result[k]={'net':net,'coverage':sum(v is not None for v in vals),'buy':sum(v>0 for v in vals) if net is not None else None,'sell':sum(v<0 for v in vals) if net is not None else None}
+    return result
+
+def summary_html(m,dark):
+    p=palette(dark);windows=[window_summary(m,n) for n in (5,10,20)]
+    def signed(v,formatted):
+        color=p['green'] if v is not None and v>0 else p['red'] if v is not None and v<0 else p['muted'] if v is None else p['text']
+        return f'<span style="color:{color};font-weight:650">{escape(formatted)}</span>'
+    rows=[('Biến động giá đóng cửa',[signed(w['return'],fmt(w['return'],'%',True)) for w in windows]),('GTGD bình quân ước tính',[escape(fmt(w['avg'])) for w in windows])]
+    for k in FILES:
+        rows.append((LABEL[k]+' mua/bán ròng',[signed(w[k]['net'],flow_fmt(w[k]['net'],True))+f'<small style="display:block;color:{p["muted"]}">{w[k]["coverage"]}/{w["expected"]} phiên</small>' for w in windows]))
+        rows.append((LABEL[k]+' · số phiên mua / bán ròng',[f'{w[k]["buy"]} / {w[k]["sell"]}' if w[k]['net'] is not None else '—' for w in windows]))
+    header=''.join(f'<th scope="col" style="text-align:right;padding:8px">{n} phiên</th>' for n in (5,10,20))
+    body=''.join('<tr><th scope="row" style="text-align:left;padding:8px;font-weight:500">'+escape(label)+'</th>'+''.join(f'<td style="text-align:right;padding:8px;white-space:nowrap">{v}</td>' for v in vals)+'</tr>' for label,vals in rows)
+    return f'<div class="min-f2a-summary" style="background:linear-gradient(130deg,{p["card"]},{p["panel"]});border:1px solid {p["line"]};border-radius:9px;padding:12px;color:{p["text"]};overflow-x:auto"><b>Tổng hợp dòng tiền 5 / 10 / 20 phiên</b><table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:13px"><thead><tr><th scope="col" style="text-align:left;padding:8px;color:{p["muted"]}">Chỉ tiêu</th>{header}</tr></thead><tbody>{body}</tbody></table></div>'
+
+def trend_text(m):
+    out=[]
+    for k in FILES:
+        v=m['totals'][k]
+        if v is None:out.append(LABEL[k]+' chưa đủ dữ liệu kỳ chọn')
+        elif v==0:out.append(LABEL[k]+' ròng bằng 0')
+        else:out.append(LABEL[k]+(' mua ròng ' if v>0 else ' bán ròng ')+flow_fmt(abs(v)))
+    a,b=(m['totals'][k] for k in FILES)
+    if a is not None and b is not None:
+        out.append('Hai nhóm cùng mua ròng' if a>0 and b>0 else 'Hai nhóm cùng bán ròng' if a<0 and b<0 else 'Hai nhóm trái chiều' if a*b<0 else 'Có nhóm ròng bằng 0')
+    else:out.append('chưa kết luận đồng thuận')
+    if m['ratio'] is not None:out.append('GTGD ước tính bằng '+fmt(m['ratio'],'%')+' TB20 phiên')
+    # Compare disjoint five-session windows for foreign only when both are complete.
+    ds=m['all_dates'][-10:]
+    if len(ds)==10 and ds[-1]==m['asof']:
+        for k in FILES:
+            a=total(series(m['hist'][k],ds[:5],'net_val'));b=total(series(m['hist'][k],ds[5:],'net_val'))
+            if a is not None and b is not None:
+                out.append(LABEL[k]+': ròng 5 phiên gần nhất '+flow_fmt(b,True)+' so với 5 phiên trước '+flow_fmt(a,True))
+    return '; '.join(out)+'.'
 
 def palette(dark):
     # Reuse exact F1B palette when available, no changes to financial module.
@@ -117,7 +188,7 @@ def palette(dark):
 
 def kpi_html(m,dark):
     p=palette(dark);cards=[];n=len(m['dates'])
-    entries=[(LABEL[k]+' mua/bán ròng',fmt(m['totals'][k]/1e9 if m['totals'][k] is not None else None,sign=True),f"{m['audit'][k]['covered']}/{n} phiên · {m['audit'][k]['latest'] or 'chưa có ngày nguồn'}",m['totals'][k]) for k in FILES]
+    entries=[(LABEL[k]+' mua/bán ròng',flow_fmt(m['totals'][k],sign=True),f"{m['audit'][k]['covered']}/{n} phiên · {m['audit'][k]['latest'] or 'chưa có ngày nguồn'}",m['totals'][k]) for k in FILES]
     entries.extend([('GTGD bình quân ước tính',fmt(m['avg']),'Giá đóng cửa × KL khớp lệnh',None),('So với TB20 phiên',fmt(m['ratio'],'%'),'Bình quân kỳ / bình quân 20 phiên',None)])
     for title,value,sub,v in entries:
         color=p['green'] if v is not None and v>0 else p['red'] if v is not None and v<0 else p['text']
@@ -126,18 +197,25 @@ def kpi_html(m,dark):
 
 def figure(m,kind,dark):
     import plotly.graph_objects as go
-    p=palette(dark);fig=go.Figure();ds=m['chart_dates'];xs=[date.fromisoformat(d).strftime('%d/%m') for d in ds]
+    p=palette(dark);fig=go.Figure();ds=m['chart_dates'];xs=ds
     if kind=='cumulative':
-        for k,c in [('foreign','green'),('proprietary','blue')]:
-            values=cumulative(series(m['hist'][k],ds,'net_val'),m['known'])
-            fig.add_scatter(x=xs,y=[v/1e9 if v is not None else None for v in values],name=LABEL[k],mode='lines+markers',connectgaps=False,line=dict(color=p[c],width=2))
+        raw=[latest_run(series(m['hist'][k],ds,'net_val'))[0] for k in FILES]
+    else:raw=[series(m['hist'][kind],ds,f) for f in FIELDS]
+    magnitudes=[abs(v) for row in raw for v in row if v is not None and v!=0]
+    scale,unit=(1e6,'Triệu đồng') if magnitudes and max(magnitudes)<1e8 else (1e9,'Tỷ đồng')
+    def scaled(vals,sign=1):return [v/scale*sign if v is not None else None for v in vals]
+    if kind=='cumulative':
+        for (k,c),vals in zip([('foreign','green'),('proprietary','blue')],raw):
+            fig.add_scatter(x=xs,y=scaled(vals),name=LABEL[k],mode='lines+markers',connectgaps=False,line=dict(color=p[c],width=2),hovertemplate='%{x}<br>%{y:,.4f} '+unit+'<extra>%{fullData.name}</extra>')
     else:
-        h=m['hist'][kind]
-        for field,name,color,sign in [('buy_val','Mua','green',1),('sell_val','Bán (âm)','red',-1),('net_val','Ròng','gold',1)]:
-            v=[x/1e9*sign if x is not None else None for x in series(h,ds,field)]
+        for (field,name,color,sign),vals in zip([('buy_val','Mua','green',1),('sell_val','Bán (âm)','red',-1),('net_val','Ròng','gold',1)],raw):
+            v=scaled(vals,sign)
             if field=='net_val':fig.add_scatter(x=xs,y=v,name=name,mode='lines+markers',connectgaps=False,line=dict(color=p[color],width=2))
             else:fig.add_bar(x=xs,y=v,name=name,marker_color=p[color])
-    fig.update_layout(template='plotly_dark' if dark else 'plotly_white',paper_bgcolor=p['panel'],plot_bgcolor=p['panel'],font=dict(color=p['text']),height=300,barmode='relative',margin=dict(l=6,r=6,t=12,b=10),hovermode='x unified',legend=dict(orientation='h',y=-.24),yaxis=dict(title='Tỷ đồng',gridcolor=p['line'],zerolinecolor=p['muted']),xaxis=dict(type='category',nticks=12,showgrid=False))
+    ticks=ds[::max(1,(len(ds)+11)//12)]
+    if ds and ds[-1] not in ticks:ticks=ticks+[ds[-1]]
+    fmt_date='%d/%m/%y' if len({d[:4] for d in ds})>1 else '%d/%m'
+    fig.update_layout(template='plotly_dark' if dark else 'plotly_white',paper_bgcolor=p['panel'],plot_bgcolor=p['panel'],font=dict(color=p['text']),height=280,barmode='relative',margin=dict(l=6,r=6,t=12,b=10),hovermode='x unified',legend=dict(orientation='h',y=-.24),yaxis=dict(title=unit,gridcolor=p['line'],zerolinecolor=p['muted']),xaxis=dict(type='category',categoryorder='array',categoryarray=ds,tickmode='array',tickvals=ticks,ticktext=[date.fromisoformat(d).strftime(fmt_date) for d in ticks],showgrid=False))
     if not any(v is not None for t in fig.data for v in t.y):fig.add_annotation(text='Chưa có dữ liệu đủ điều kiện',xref='paper',yref='paper',x=.5,y=.5,showarrow=False,font=dict(color=p['muted']))
     return fig
 
@@ -163,20 +241,22 @@ def render(st,code,daily,asof,dark=True,root='data',eod=True):
     st.caption(f"PHR · {m['dates'][0]} → {m['asof']} · {len(m['dates'])} phiên theo lịch VN-Index · tuần/tháng/quý tính từ đầu kỳ đến EOD; Phiên có thêm biểu đồ 20 phiên gần nhất.")
     if not m['known']:st.warning('Lịch đầu kỳ chưa đủ bằng chứng; không tính tổng kỳ.')
     st.html(kpi_html(m,dark))
-    for k in FILES:
-        a=m['audit'][k];st.caption(f"{LABEL[k]} · {a['status']} · {a['covered']}/{len(m['dates'])} phiên · {a['rejected']} dòng bị loại · {a['fallback']} dòng HOSE bổ sung từ báo cáo chi tiết lưu trữ.")
-    for k in FILES:
-        labels=sorted({r['source'] for d,r in m['hist'][k].items() if d in m['chart_dates']})
-        if labels:st.caption(LABEL[k]+' · nguồn kỳ biểu đồ: '+', '.join(labels)+(' · nhiều nguồn, cần lưu ý phạm vi có thể khác nhau' if len(labels)>1 else ''))
-    if any(m['totals'][k] is None for k in FILES):st.info('Chưa đủ dữ liệu cùng kỳ để kết luận hai nhóm mua/bán ròng. Khoảng trống không phải số 0.')
-    else:
-        a,b=(m['totals'][k] for k in FILES);st.caption('Hai nhóm cùng mua ròng.' if a>0 and b>0 else 'Hai nhóm cùng bán ròng.' if a<0 and b<0 else 'Hai nhóm trái chiều.' if a*b<0 else 'Có nhóm ròng bằng 0.')
+    st.html(summary_html(m,dark))
+    st.caption('5/10/20 phiên luôn kết thúc tại EOD đang chọn, độc lập bộ lọc kỳ. Biến động giá từ đóng cửa ngay trước cửa sổ đến cuối cửa sổ; theo chuỗi EOD hiện có, không tính thêm cổ tức/quyền riêng. — = thiếu dữ liệu; chỉ cộng khi đủ phiên.')
     for col,k in zip(st.columns(2,gap='small'),FILES):
         with col:
             with st.container(border=True):
                 st.markdown('**Giao dịch '+LABEL[k]+'**');st.plotly_chart(figure(m,k,dark),theme=None,use_container_width=True,key='min_phr_f2_'+k,config={'displaylogo':False})
     with st.container(border=True):
-        st.markdown('**Lũy kế mua bán ròng · kỳ biểu đồ**');st.plotly_chart(figure(m,'cumulative',dark),theme=None,use_container_width=True,key='min_phr_f2_cumulative',config={'displaylogo':False});st.caption('Lũy kế dừng ở phiên thiếu dữ liệu; không nối qua khoảng trống.')
-    st.markdown('**Thống kê giao dịch chi tiết**');st.dataframe(table(m),hide_index=True,use_container_width=True)
-    st.caption('GTGD ước tính từ giá đóng cửa × KL khớp lệnh; không phải GTGD chính thức. Mua/bán có thể gồm thỏa thuận tùy nguồn; không cộng chồng hai nguồn, không suy ra mua/bán từ ròng. Nguồn từng dòng trong bảng.')
+        st.markdown('**Lũy kế mua bán ròng · chuỗi liên tục gần nhất**');st.plotly_chart(figure(m,'cumulative',dark),theme=None,use_container_width=True,key='min_phr_f2_cumulative',config={'displaylogo':False})
+        for k in FILES:st.caption(run_caption(m,k))
+        st.caption('Mỗi nhóm có mốc bắt đầu riêng, chỉ cộng trong chuỗi liên tục gần nhất; không so trực tiếp tổng lũy kế nếu khác kỳ, không nối qua phiên thiếu dữ liệu.')
+    st.markdown('**Nhận định dòng tiền**');st.info(trend_text(m))
+    with st.expander('Nguồn và trạng thái dữ liệu',expanded=False):
+        for k in FILES:
+            a=m['audit'][k];covered=sum(v is not None for v in series(m['hist'][k],m['chart_dates'],'net_val'))
+            st.caption(f"{LABEL[k]} · {a['status']} · kỳ chọn {a['covered']}/{len(m['dates'])} phiên · kỳ biểu đồ {covered}/{len(m['chart_dates'])} phiên · {a['rejected']} dòng bị loại · {a['fallback']} dòng HOSE bổ sung từ báo cáo chi tiết lưu trữ.")
+            labels=sorted({r['source'] for d,r in m['hist'][k].items() if d in m['chart_dates']})
+            if labels:st.caption(LABEL[k]+' · nguồn kỳ biểu đồ: '+', '.join(labels)+(' · nhiều nguồn, phạm vi có thể khác nhau' if len(labels)>1 else ''))
+        st.caption('GTGD ước tính từ giá đóng cửa × KL khớp lệnh; không phải GTGD chính thức. Mua/bán có thể gồm thỏa thuận tùy nguồn; không cộng chồng hai nguồn, không suy ra mua/bán từ ròng. Tra cứu từng phiên ở mục Thống kê giao dịch riêng.')
     return True
