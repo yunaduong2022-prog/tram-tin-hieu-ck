@@ -4809,7 +4809,13 @@ def page_stock():
         from stock_onepage_v3060 import render as _render_company
         def _flow():
             from foreign_session_card import render as _foreign
-            _foreign(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
+            if _phr_unified(code):
+                from phr_money_flow_v3318f2 import render as _phr_flow_f2
+                _phr_flow_f2(st, code, frames["D"], latest_date, dark=TH.is_dark(), eod=data_mode == MODE_EOD)
+                if st.checkbox("Hiển thị thống kê khối ngoại 10/20 phiên (giao diện cũ)", key="min_phr_f2_legacy"):
+                    _foreign(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
+            else:
+                _foreign(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
             # The optional DNSE/R2 view used to run only on the flow tab. Keep it opt-in.
             if st.checkbox("Hiển thị dòng tiền DNSE (nếu đã cấu hình)", key="min302_onepage_dnse_flow"):
                 from dnse_online_private import render as _dnse
