@@ -124,7 +124,7 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
             for key in ('Vốn điều lệ (tỷ)','%freefloat','%room NN còn lại'):
                 if R.clean(info.get(key)):st.write(key+': '+fmt(info[key]))
     except (OSError,ValueError,TypeError,KeyError,ImportError) as exc:st.caption('Chưa đọc được hồ sơ nguồn cũ: '+type(exc).__name__)
-    anchor(st,'finance')
+    anchor(st,'finance'); from financial_easy_read_v3318 import render as _financial_easy_read_v3318; _financial_easy_read_v3318(st, code, load_parts(), dark=dark)
     mode=st.radio('Kỳ biểu đồ tài chính',('Quý','Năm','TTM'),horizontal=True,key='phr3171_fin_period') if interactive else 'Quý'
     if interactive:
         data=financial_rows(parts['earnings'],mode)
