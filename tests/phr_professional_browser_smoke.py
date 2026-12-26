@@ -30,6 +30,7 @@ st.markdown("Existing FA content")
 anchor(st,"technical")
 anchor(st,"events")
 render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.markdown("Existing foreign flow"),show_summary=False,interactive=True)
+st.markdown("Render completed: " + code)
 ''', encoding='utf-8')
     env = dict(os.environ, PYTHONPATH=str(ROOT))
     with (Path(tmp) / 'server.log').open('w+', encoding='utf-8') as log:
@@ -52,7 +53,18 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                 page.goto(url)
                 top = page.locator('#phr-snapshot-top')
                 top.wait_for(timeout=30000)
-                page.get_by_text('Existing FA content', exact=True).wait_for()
+                def expect_render_complete(symbol):
+                    # Streamlit may retain elements from the previous run until
+                    # the new run finishes. Retry uniqueness, not a first-match
+                    # visibility assertion that fails immediately on duplicates.
+                    done = page.get_by_text('Render completed: ' + symbol, exact=True)
+                    expect(done).to_have_count(1, timeout=20000)
+                    expect(done).to_be_visible(timeout=20000)
+                    fa = page.get_by_text('Existing FA content', exact=True)
+                    expect(fa).to_have_count(1, timeout=20000)
+                    expect(fa).to_be_visible(timeout=20000)
+
+                expect_render_complete('PHR')
                 links = top.locator('a.tile[href^="#"]')
                 assert links.count() == 8
                 expect(page.locator('nav.min311-nav')).to_have_count(1)
@@ -88,7 +100,7 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                     expect(option).to_be_visible(timeout=15000)
                     option.click()
                     expect(page.get_by_text('Selected symbol: ' + symbol, exact=True)).to_be_visible(timeout=20000)
-                    expect(page.get_by_text('Existing FA content', exact=True)).to_be_visible()
+                    expect_render_complete(symbol)
 
                 expect(page.get_by_text('Selected symbol: PHR', exact=True)).to_be_visible()
                 try:
@@ -96,9 +108,12 @@ render(st,code,{}, {"P/E":"8.44"},27600,"2026-12-16","Legacy",flow=lambda:st.mar
                     expect(top).to_have_count(0, timeout=15000)
                     expect(page.locator('#phr-snapshot-minkq')).to_have_count(0, timeout=15000)
                     expect(page.locator('[id^="phr-snapshot-"]')).to_have_count(0, timeout=15000)
+                    expect_render_complete('IDC')
                     select_symbol('PHR')
                     expect(top).to_be_visible(timeout=20000)
                     expect(page.locator('#phr-snapshot-minkq')).to_be_attached(timeout=20000)
+                    expect_render_complete('PHR')
+                    expect(page.get_by_text('Existing foreign flow', exact=True)).to_have_count(1, timeout=20000)
                 except Exception:
                     print('Symbol widget:', page.get_by_test_id('stSelectbox').count())
                     print('Visible options:', page.get_by_role('option').all_text_contents())
