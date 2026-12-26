@@ -14,6 +14,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install 'pandas>=1.5,<4'
-      - run: python -m py_compile app.py sector_master_v33181b2.py sector_public_http_v33181b2.py sector_master_ui_v33181b2.py sector_universe_ui_v33181.py
+      - run: python -m py_compile app.py sector_master_v33181b2.py sector_mapping_audit_v33181b24.py sector_public_http_v33181b2.py sector_master_ui_v33181b2.py sector_universe_ui_v33181.py
       - run: python -m unittest discover -s tests -p 'test_sector_*v33181*.py' -v
+      - run: echo DYNAMIC_SECTOR_V33181B24_AUDIT_SUCCESS
       - run: echo DYNAMIC_SECTOR_V33181B2_SUCCESS

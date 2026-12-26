@@ -182,7 +182,8 @@ def publish(root,doc,approved=False,kbs_approved=False):
     return path
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--root',default='data');p.add_argument('--report',required=True);p.add_argument('--private-snapshot');p.add_argument('--publish',action='store_true');a=p.parse_args(); q=H.Probe(); report=Path(a.report)
+    p=argparse.ArgumentParser();p.add_argument('--root',default='data');p.add_argument('--report',required=True);p.add_argument('--private-snapshot');p.add_argument('--publish',action='store_true');p.add_argument('--audit-dir',help='Local-only detailed mapping audit');a=p.parse_args(); q=H.Probe(); report=Path(a.report)
+    if a.publish and a.audit_dir:raise SystemExit('STOP: audit is probe-only')
     if a.publish and os.environ.get('MIN_PUBLIC_CATALOG_APPROVED')!='true':raise SystemExit('STOP: publication rights not approved')
     audit={};icb_audit={}
     try:
@@ -195,6 +196,10 @@ def main():
         doc=validate(collect(s,v,i,H.now(),k,allow_icb_conflicts=not a.publish));old=latest(a.root,doc['observed_date']);r=summary(doc,old);r['http_checks']=q.events;r['catalog_diagnostic']=audit;r['icb_diagnostic']=icb_audit;r['published']=False
         r['publication_blocked_by_icb']=bool(doc['icb_conflict_symbols'])
         if r['publication_blocked_by_icb']:print('ICB_ACTIVE_CONFLICTS_QUARANTINED_LOCAL_ONLY',len(doc['icb_conflict_symbols']),flush=True)
+        if a.audit_dir:
+            from sector_mapping_audit_v33181b24 import write_audit
+            r['mapping_audit_v33181b24']=write_audit(a.audit_dir,doc,r)
+            print('V33181B24_COVERAGE',json.dumps(r['mapping_audit_v33181b24'],ensure_ascii=True),flush=True)
         if a.private_snapshot:Path(a.private_snapshot).write_text(json.dumps(doc,ensure_ascii=False),encoding='utf-8')
         if a.publish:
             path=publish(a.root,doc,approved=True,kbs_approved=os.environ.get('MIN_PUBLIC_KBS_CATALOG_APPROVED')=='true');r['published']=bool(path);r['path']=str(path) if path else ''
