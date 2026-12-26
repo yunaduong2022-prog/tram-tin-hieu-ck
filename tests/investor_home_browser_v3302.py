@@ -19,7 +19,7 @@ if st.button("Open stock from home", key="fixture_stock"):
 if st.button("Open home from stock", key="fixture_home"):
     NAV.goto("Trang chủ")
 '''
-NAMES=['Trang chủ','Vĩ mô','Thị trường','Ngành','Cổ phiếu','Bộ lọc & Backtest','Livestream']
+NAMES=['Trang chủ', 'Vĩ mô', 'Thị trường', 'Ngành', 'Cổ phiếu', 'Tin tức', 'Bộ lọc & Backtest', 'Livestream']
 def run():
     # Locator assertions have a separate default timeout from page actions.
     expect.set_options(timeout=60000)
@@ -96,5 +96,5 @@ def run():
                     proc.terminate()
                 try: proc.wait(timeout=10)
                 except subprocess.TimeoutExpired: proc.kill();proc.wait(timeout=10)
-    print('PASS: actual Streamlit native nav: seven menu items, six round trips, programmatic links, fresh session.')
+    print('PASS: actual Streamlit native nav: eight menu items, seven round trips, programmatic links, fresh session.')
 if __name__=='__main__':run()
