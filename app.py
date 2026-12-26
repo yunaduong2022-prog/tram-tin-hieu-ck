@@ -5346,7 +5346,7 @@ def page_stock_tab(sub):
 def page_stock_group_v315(sub):
     from stock_menu_v315 import display_sub
     if sub == "Dòng tiền":
-        st.subheader("Dòng tiền cổ phiếu")
+        st.subheader("Xếp hạng dòng tiền · Bộ lọc chuyên sâu")
     else:
         st.title(f"📊 {display_sub(sub)}")
     if sub not in ("Thống kê giao dịch", "Dòng tiền"):
@@ -5560,13 +5560,13 @@ def _route_inner():
                                          international_loader=UOM._fetch_all)
     if main == "Cổ phiếu":
         st.markdown('<style>.stApp :is(.block-container,[data-testid="stMainBlockContainer"]){padding-top:2.6rem!important;}</style>', unsafe_allow_html=True)
-    if _MIN315_PRICE_LEGEND and not (main == "Cổ phiếu" and sub in ("Biểu đồ", "Dòng tiền", "Thống kê giao dịch")):
+    if _MIN315_PRICE_LEGEND and not (main == "Cổ phiếu" and sub in ("Biểu đồ", "Dòng tiền", "Thống kê giao dịch")) and not (main == "Thị trường" and sub in ("Dòng tiền khối ngoại", "Dòng tiền tự doanh")):
         with st.container(key="min276-price-legend"):
             with st.expander("Ghi chú giá trần/sàn", expanded=False):
                 st.caption("Màu tím/xanh lơ: trần/sàn chính thức hoặc ước tính từ EOD nếu thiếu giới hạn cùng ngày. Dấu *: ước tính, chưa xác minh giá tham chiếu chính thức.")
     # EOD-only source caption; no 15m overlay in any page.
     # No modification to confirmed EOD scanners or backtests.
-    if not (main == "Cổ phiếu" and sub in ("Dòng tiền", "Thống kê giao dịch")):
+    if not (main == "Cổ phiếu" and sub in ("Dòng tiền", "Thống kê giao dịch")) and not (main == "Thị trường" and sub in ("Dòng tiền khối ngoại", "Dòng tiền tự doanh")):
         with st.container(key="min272-eod-caption"):
             st.caption("✅ Giá EOD đã xác nhận · Biểu đồ 1D / 1W / 1M")
     if main == "Vĩ mô":
@@ -5594,9 +5594,12 @@ def _route_inner():
     if main == "Thị trường" and sub == "Nhóm vốn hóa":
         return CG.render(raw, DATA_KEY, vn30=VN30_LIST, on_open=_cap_open, openable=set(res_df["Mã"]))
     if main == "Thị trường" and sub == "Dòng tiền khối ngoại":
-        return FF.render()
+        from market_flow_navigation_v3316 import render_foreign_market
+        return render_foreign_market(st, FF.render, lambda: page_stock_group_v315("Dòng tiền"))
     if main == "Thị trường" and sub == "Dòng tiền tự doanh":
         import proprietary_market_dashboard as PMD
+        from market_flow_navigation_v3316 import proprietary_rank_link
+        proprietary_rank_link(st, NAV.goto)
         return PMD.render_from_index()
     if main == "Thị trường" and sub == "Nhóm ngành":
         _live = data_mode == MODE_LIVE          # giá trực tiếp: đổi khoá cache theo phút để số liệu nhóm luôn mới
@@ -5649,7 +5652,7 @@ def _route_inner():
         return page_livestream()
     if main == "Cổ phiếu" and sub == "Biểu đồ":
         return page_stock()
-    if main == "Cổ phiếu" and sub in ("Thống kê giao dịch", "Dòng tiền", "Tin tức"):
+    if main == "Cổ phiếu" and sub in ("Thống kê giao dịch", "Tin tức"):
         return page_stock_group_v315(sub)
     if main == "Cổ phiếu" and sub in ST.TABS:
         return page_stock_tab(sub)

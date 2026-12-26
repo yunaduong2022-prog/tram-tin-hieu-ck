@@ -5,7 +5,7 @@ from stock_menu_v315 import normalize_sub, display_sub
 from min_sector_v3160 import normalize_sub as normalize_sector_sub
 
 # Menu chính -> danh sách tab phụ (rỗng = không có sub-menu)
-MENU = {'Trang chủ': [], 'Vĩ mô': [], 'Thị trường': ['Tổng quan', 'Góc nhìn thị trường', 'Nhận định VNINDEX', 'Nhóm vốn hóa', 'Dòng tiền khối ngoại', 'Dòng tiền tự doanh', 'Thanh khoản & độ rộng', 'Nhóm ngành', 'Kết quả kinh doanh'], 'Ngành': ['Tổng quan ngành', 'Dòng dẫn sóng', 'Luân chuyển dòng tiền', 'Sức mạnh cổ phiếu', 'Triển vọng ngành', 'Tài chính & Định giá'], 'Cổ phiếu': ['Biểu đồ', 'Thống kê giao dịch', 'Dòng tiền', 'Tin tức'], 'Bộ lọc & Backtest': ['Mua ngay', 'Chờ mua', 'Tăng mạnh', 'Lọc tất cả CP', 'Bộ lọc Realtime', 'Giảm mạnh', 'Cạn cung', 'Đang phục hồi', 'Watchlist', 'Cổ phiếu của tôi', 'Khuyến nghị khách hàng', 'Danh sách cảnh báo', 'Bán / Chốt lời', 'Bảng giá trong phiên', 'Cấu trúc MA', 'Bản đồ trạng thái cổ phiếu', 'Trading T+2', 'Backtest chiến lược'], 'Livestream': []}
+MENU = {'Trang chủ': [], 'Vĩ mô': [], 'Thị trường': ['Tổng quan', 'Góc nhìn thị trường', 'Nhận định VNINDEX', 'Nhóm vốn hóa', 'Dòng tiền khối ngoại', 'Dòng tiền tự doanh', 'Thanh khoản & độ rộng', 'Nhóm ngành', 'Kết quả kinh doanh'], 'Ngành': ['Tổng quan ngành', 'Dòng dẫn sóng', 'Luân chuyển dòng tiền', 'Sức mạnh cổ phiếu', 'Triển vọng ngành', 'Tài chính & Định giá'], 'Cổ phiếu': ['Biểu đồ', 'Thống kê giao dịch', 'Tin tức'], 'Bộ lọc & Backtest': ['Mua ngay', 'Chờ mua', 'Tăng mạnh', 'Lọc tất cả CP', 'Bộ lọc Realtime', 'Giảm mạnh', 'Cạn cung', 'Đang phục hồi', 'Watchlist', 'Cổ phiếu của tôi', 'Khuyến nghị khách hàng', 'Danh sách cảnh báo', 'Bán / Chốt lời', 'Bảng giá trong phiên', 'Cấu trúc MA', 'Bản đồ trạng thái cổ phiếu', 'Trading T+2', 'Backtest chiến lược'], 'Livestream': []}
 DEFAULT_MAIN = 'Trang chủ'   # trang mở đầu khi vào app (muốn như cũ thì đổi thành "Bộ lọc & Backtest")
 ICON = {'Trang chủ': '🏠', 'Vĩ mô': '🌐', 'Thị trường': '🏛️', 'Ngành': '🏭', 'Cổ phiếu': '📊', 'Bộ lọc & Backtest': '🔍', 'Livestream': '🎥'}
 
@@ -122,6 +122,8 @@ def goto(main: str, sub: str | None = None):
 # MIN_NAV_UI_274: two-row filter navigation; same routes
 # MIN_NAV_UI_275: remember route per group in session
 def render_nav():
+    from market_flow_navigation_v3316 import migrate_route
+    migrate_route(st.session_state)  # before any navigation widgets
     st.markdown(DARK_CSS, unsafe_allow_html=True)
     pending = st.session_state.pop("_nav_pending", None)  # áp dụng yêu cầu goto() trước khi tạo widget
     if pending:
