@@ -47,7 +47,7 @@ class Integration(unittest.TestCase):
     def test_spark_missing(self):
         f=m.spark([(D[0],1),(D[1],None),(D[2],-1)],True,bars=True);self.assertIsNone(f.data[0].y[1])
     def test_route_and_source(self):
-        p=Path(__file__).resolve().parents[1];s=(p/'app.py').read_text(encoding='utf-8-sig');self.assertIn('international_loader=UOM._fetch_all',s);self.assertIn('MVN.render(UOM.render',s);self.assertIn('return FF.render()',s);self.assertIn('return PMD.render_from_index()',s)
+        p=Path(__file__).resolve().parents[1];s=(p/'app.py').read_text(encoding='utf-8-sig');self.assertIn('international_loader=UOM._fetch_all',s);self.assertIn('MVN.render(UOM.render',s);self.assertIn('return render_foreign_market(st, FF.render, lambda: page_stock_group_v315("Dòng tiền"))',s);self.assertIn('return PMD.render_from_index()',s)
     @unittest.skipUnless(importlib.util.find_spec('streamlit'),'requires Streamlit')
     def test_ui_international(self):
         from streamlit.testing.v1 import AppTest

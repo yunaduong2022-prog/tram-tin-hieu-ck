@@ -25,7 +25,7 @@ class Refinement(unittest.TestCase):
         s=(ROOT/'app.py').read_text(encoding='utf-8-sig')
         self.assertIn('heatmap=lambda: _fp288_view(res_df, market=True)',s)
         self.assertIn('compact_heatmap=lambda: _fp288_view(res_df, market=True, compact=True)',s)
-        self.assertIn('return MO.render(raw, DATA_KEY',s);self.assertIn('return FF.render()',s);self.assertIn('return PMD.render_from_index()',s)
+        self.assertIn('return MO.render(raw, DATA_KEY',s);self.assertIn('return render_foreign_market(st, FF.render, lambda: page_stock_group_v315("Dòng tiền"))',s);self.assertIn('return PMD.render_from_index()',s)
         self.assertIn('L.period_leaders(p, v, benchmark, groups, n)',s)
         self.assertIn('min3304_home_heatmap',s)
     def test_render_stub(self):
