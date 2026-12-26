@@ -4686,7 +4686,8 @@ def page_stock():
     from chart_toolbar_v3193 import tf_label, quote_html, compact_defaults, add_indicator
     from adaptive_chart_v3192 import adaptive_rebalance as _adapt3193
     from stock_chart_layout_v312 import rebalance as rebalance3193
-    from chart_workspace_v3194 import workspace_css, plot_key
+    from chart_workspace_v3194 import workspace_css
+    from stock_inline_toolbar_v3315 import inline_css, plot_key
     preserve_state(st.session_state)
 
     # All symbols present in the saved EOD file, including excluded or stale ones.
@@ -4695,7 +4696,7 @@ def page_stock():
     saved = st.session_state.get("selected_code")
     # V3314: reserve the real visual chart and nav before resolving the selected ticker.
     # The selector, watchlist, timeframe and indicators are native widgets in ONE row.
-    st.html(workspace_css()+compact_css())
+    st.html(workspace_css()+compact_css()+inline_css())
     anchor(st,"chart")
     _min3314_nav = st.container(key="min3314_nav_slot", gap=None)
     _min3314_warnings = st.container(gap=None)
@@ -4703,12 +4704,14 @@ def page_stock():
     _min3313_quick_root = st.container(key="min3313_quick_after_chart", gap="small")
     with _min3313_chart_root:
         _min3314_technical_anchor = st.container(gap=None)
+        # V3315: source warnings/controls stay above the chart workspace so the
+        # title-row toolbar is aligned to the chart, not to a variable-height caption.
+        _min3194_context = st.container(gap=None)
         with st.container(key="min3194_chart_workspace",gap=None):
             with st.container(key="min3194_quote_fallback",gap=None):
                 _min3193_quote_slot = st.empty()
             with st.container(key="min3193_chart_toolbar",gap=None):
                 c1, c_star, c2, _min3193_icol, c_settings = st.columns([2.7,.8,1.3,2.3,1.1],gap="small",vertical_alignment="center")
-            _min3194_context = st.container(gap=None)
             _min3194_plot = st.container(key="min3194_plot",gap=None)
         _min3193_alert = st.container(gap=None)
     code = c1.selectbox("Mã cổ phiếu", codes, index=codes.index(saved) if saved in codes else 0, label_visibility="collapsed", help="Chọn mã cổ phiếu hoặc chỉ số")
