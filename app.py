@@ -5628,9 +5628,6 @@ def _route_inner():
         return NNH.render(raw, mkt, WL.GROUPS, DATA_KEY + (pd.Timestamp.now().strftime("|%H%M") if _live else ""), live=_live, asof=f"{latest_date:%d/%m/%Y}")
     if main == "Ngành":
         import min_sector_ui_v3160 as MSI
-        if sub == "Tổng quan ngành":
-            from sector_universe_ui_v33181 import render as _sector_universe
-            _sector_universe(st, raw, latest_date)
         caps, funds = _wb_meta_maps(WY_KEY)
         def _sector_legacy(mode, sector=None):
             if mode == "rotation":
@@ -5644,8 +5641,12 @@ def _route_inner():
             st.caption('Phạm vi bảng ngành: '+HS.scope_caption(_hose)+' · các bảng FA cũ giữ phương pháp gốc.')
             return MSI.render(sub, _hose['frame'], mkt, mkt_src, WL.GROUPS, WY_KEY+'|HOSE3309|'+','.join(_hose['codes']), latest_date, caps, funds, res_df[res_df['Mã'].isin(_hose['codes'])].copy(),
                           _cap_open, lambda selected: FAF.enrich(selected, frames["D"], funds, latest_date, WY_KEY, st, VP), _sector_legacy)
-        return MSI.render(sub, raw, mkt, mkt_src, WL.GROUPS, WY_KEY, latest_date, caps, funds, res_df,
+        _sector_result = MSI.render(sub, raw, mkt, mkt_src, WL.GROUPS, WY_KEY, latest_date, caps, funds, res_df,
                           _cap_open, lambda selected: FAF.enrich(selected, frames["D"], funds, latest_date, WY_KEY, st, VP), _sector_legacy)
+        if sub == "Tổng quan ngành":
+            from sector_universe_ui_v33181 import render as _sector_universe
+            _sector_universe(st, raw, latest_date)
+        return _sector_result
     if main == "Bộ lọc & Backtest" and sub == "Trading T+2":
         return T2S.render(frames["D"], latest_date, WL.GROUPS, context_loader=lambda code: __import__("min_three_tab_context").build_context(code, frames["D"], _wb_table(), res_df, VV.index_daily(raw), latest_date, WL.GROUPS))  # MIN_3TAB_CONTEXT_V1
     if main == "Bộ lọc & Backtest" and sub == "Bản đồ trạng thái cổ phiếu":

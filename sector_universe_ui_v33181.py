@@ -17,22 +17,26 @@ def _frame(rows):
     return pd.DataFrame(data)
 
 def render_compact(st,raw,asof,key):
+    from sector_master_ui_v33181b2 import master_note
+    if master_note(st,asof):return
     try:
         u=_load(st,raw,asof); s=U.summary(u)
         with st.expander('Độ phủ danh mục ngành động · thử nghiệm',expanded=False):
             st.caption(f"{s['classified']}/{s['total_candidates']} mã ứng viên đã ánh xạ ngành · EOD {s['asof']} · Không lọc vốn hóa/thanh khoản.")
             st.caption(f"Có ngày nguồn: {s['dated_or_mixed_classified']} · Chỉ có snapshot chưa rõ ngày: {s['snapshot_undated_only']}.")
-            st.caption('Bảng sức mạnh hiện hữu bên dưới vẫn tính theo rổ nghiên cứu cũ; chưa dùng rổ động để xếp hạng.')
+            st.caption('Bảng sức mạnh hiện hữu vẫn tính theo rổ nghiên cứu cũ; chưa dùng rổ động để xếp hạng.')
             st.dataframe(pd.DataFrame([{'Ngành cấp 1':k,'Số mã':v} for k,v in s['parents'].items()]),hide_index=True,use_container_width=True)
             if s['issues']:st.warning('Có nguồn chưa đọc được: '+', '.join(s['issues']))
     except (OSError,ValueError,TypeError,KeyError,ImportError) as e:
         st.caption('Danh mục động chưa đọc được ('+type(e).__name__+'); rổ cũ không thay đổi.')
 
 def render(st,raw,asof):
+    from sector_master_ui_v33181b2 import render_master
+    if render_master(st,raw,asof):return
     try:u=_load(st,raw,asof); s=U.summary(u)
     except (OSError,ValueError,TypeError,KeyError,ImportError) as e:
         st.warning('Danh mục động chưa đọc được ('+type(e).__name__+').');return
-    with st.expander('Danh mục ngành động · cấp 1 / cấp 2 (thử nghiệm)',expanded=True):
+    with st.expander('Danh mục ngành động · cấp 1 / cấp 2 (thử nghiệm)',expanded=False):
         st.caption(f"Ngày giá đối chiếu: {s['asof']} · Danh sách ứng viên từ các nguồn hiện có; chưa chứng minh toàn bộ cổ phiếu đang niêm yết. Không lọc vốn hóa hay thanh khoản.")
         a,b,c,d=st.columns(4)
         a.metric('Mã ứng viên',s['total_candidates']);b.metric('Đã ánh xạ ngành',s['classified']);c.metric('Có giá đúng ngày',s['price_asof']);d.metric('Có bản ghi BCTC',s['bctc_record'])
@@ -57,9 +61,11 @@ def render(st,raw,asof):
             st.dataframe(pd.DataFrame([{'Nguồn':k,'Số dòng':v['rows'],'Cột':', '.join(v['columns'])} for k,v in s['inputs'].items()]),hide_index=True,use_container_width=True)
             if s['issues']:st.warning(', '.join(s['issues']))
             st.caption('Sàn chỉ ghi theo bằng chứng có ngày; thông tin chưa xác minh không phải là hủy niêm yết. Nhãn snapshot chưa rõ ngày chỉ dùng tham khảo ở kỳ hiện tại, không chứng minh ngành lịch sử. Sàn snapshot không phải xác nhận niêm yết.')
-    st.caption('Các biểu đồ và bảng điểm hiện hữu bên dưới vẫn sử dụng rổ nghiên cứu cũ; danh mục động chưa thay thế công thức xếp hạng.')
+    st.caption('Các biểu đồ và bảng điểm hiện hữu vẫn sử dụng rổ nghiên cứu cũ; danh mục động chưa thay thế công thức xếp hạng.')
 
 def render_stock(st,raw,asof,code):
+    from sector_master_ui_v33181b2 import master_note
+    if master_note(st,asof,code):return
     try:u=_load(st,raw,asof); r=next((x for x in u['rows'] if x['symbol']==str(code).strip().upper()),None)
     except (OSError,ValueError,TypeError,KeyError,ImportError):r=None
     if not r:st.caption('Danh mục động: chưa có bằng chứng phân loại mã này.');return

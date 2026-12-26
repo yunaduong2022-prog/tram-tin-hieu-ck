@@ -1,0 +1,19 @@
+name: MIN Security Master V33181B2 validation
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install 'pandas>=1.5,<4'
+      - run: python -m py_compile app.py sector_master_v33181b2.py sector_public_http_v33181b2.py sector_master_ui_v33181b2.py sector_universe_ui_v33181.py
+      - run: python -m unittest discover -s tests -p 'test_sector_*v33181*.py' -v
+      - run: echo DYNAMIC_SECTOR_V33181B2_SUCCESS
