@@ -22,7 +22,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python sector_master_v33181b2.py --report "$RUNNER_TEMP/catalog-report.json"
+      - run: python sector_master_v33181b2.py --report "$RUNNER_TEMP/catalog-report.json" --audit-dir "$RUNNER_TEMP/icb-audit"
+      # Detailed provider rows are internal review data, not a public release.
+      - name: Upload internal audit report (private repositories only)
+        if: ${{ always() && github.event.repository.private == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIN-V33181B24-ICB-audit
+          path: |
+            ${{ runner.temp }}/icb-audit/
+            ${{ runner.temp }}/catalog-report.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Explain public repository audit restriction
+        if: ${{ always() && github.event.repository.private != true }}
+        run: echo 'Detailed artifact restricted to private repositories; run local probe for detailed report.' >> "$GITHUB_STEP_SUMMARY"
   publish:
     if: github.ref == 'refs/heads/main' && vars.MIN_PUBLIC_CATALOG_APPROVED == 'true' && (github.event_name == 'schedule' || inputs.publish)
     runs-on: ubuntu-24.04
