@@ -3,6 +3,7 @@ import argparse, collections, datetime as dt, json, os, tempfile
 from pathlib import Path
 import sector_public_http_v33181b2 as H
 import sector_universe_v33181 as U
+import sector_icb_mapping_v33181b25 as B25
 FOLDER='min_security_master_daily'
 VERSION='V33181B2'
 BOARDS=('HOSE','HNX','UPCOM')
@@ -28,7 +29,7 @@ for parent,child,labels in [
  ('Vận tải – Logistics','Bưu chính & logistics','Delivery Services|Chuyển phát nhanh|Dịch vụ bưu chính')]:
     for label in labels.split('|'):EXTRA[U.norm(label)]=(parent,child)
 
-def mapping(levels):
+def legacy_mapping(levels):
     if not levels:return U.UNKNOWN,U.NO_CHILD,'missing_icb'
     matches=[(i,EXTRA.get(U.norm(n),U.TAX.get(U.norm(n)))) for i,c,n in levels]
     matches=[(i,p) for i,p in matches if p and U.norm(p[0]) not in U.THEMES]
@@ -39,6 +40,18 @@ def mapping(levels):
     if matches:
         i,(p,c)=max(matches,key=lambda x:x[0]);return p,c,'min_label'
     return U.UNMAPPED,U.NO_CHILD,'unmapped_icb'
+
+def mapping(levels, revision=B25.REVISION):
+    old = legacy_mapping(levels)
+    if revision is None:
+        return old
+    if revision != B25.REVISION:
+        raise ValueError('unknown mapping revision')
+    if old[2] == 'unmapped_icb':
+        match = B25.lookup(levels)
+        if match:
+            return (*match, 'min_label')
+    return old
 
 def invalid_vci_details(obj):
     out=[]
@@ -116,10 +129,12 @@ def collect(ssi,vci,icb,observed_at,kbs=None,allow_icb_conflicts=False):
         lv=members.get(sym,()); p,c,state=mapping(lv)
         if sym in conflicts:state='icb_conflict'
         rows.append(dict(symbol=sym,exchange=b,security_type='stock',listing_status='unknown',parent=p,child=c,mapping=state,icb=[list(x) for x in lv]))
-    return dict(version=VERSION,observed_at=observed_at,observed_date=stamp.date().isoformat(),sources=BASE_SOURCES+(['KBS_catalog'] if audit['quarantined_vci_rows'] else []),catalog_audit={'quarantined_vci_rows':audit['quarantined_vci_rows'],'three_way_exact':audit['three_way_exact']},icb_conflict_symbols=sorted(conflicts),rows=rows)
+    return dict(version=VERSION,mapping_revision=B25.REVISION,observed_at=observed_at,observed_date=stamp.date().isoformat(),sources=BASE_SOURCES+(['KBS_catalog'] if audit['quarantined_vci_rows'] else []),catalog_audit={'quarantined_vci_rows':audit['quarantined_vci_rows'],'three_way_exact':audit['three_way_exact']},icb_conflict_symbols=sorted(conflicts),rows=rows)
 
 def validate(doc):
     if doc.get('version')!=VERSION or doc.get('sources') not in (BASE_SOURCES,BASE_SOURCES+['KBS_catalog']):raise ValueError('invalid catalog source')
+    revision=doc.get('mapping_revision')
+    if revision not in (None,B25.REVISION):raise ValueError('unknown mapping revision')
     audit=doc.get('catalog_audit',{})
     q=audit.get('quarantined_vci_rows',0)
     if type(q) is not int or q<0 or (q>0)!=(doc['sources']==BASE_SOURCES+['KBS_catalog']) or (q and audit.get('three_way_exact') is not True):raise ValueError('invalid catalog quarantine audit')
@@ -135,7 +150,7 @@ def validate(doc):
         if U.symbol(s)!=s or s in seen or r['exchange'] not in BOARDS or r['security_type']!='stock' or r['listing_status']!='unknown':raise ValueError('invalid catalog row')
         if not isinstance(lv,list) or any(not isinstance(x,list) or len(x)!=3 or type(x[0]) is not int or not 1<=x[0]<=4 or not all(isinstance(t,str) and t.strip() for t in x[1:]) for x in lv):raise ValueError('invalid ICB path')
         if [x[0] for x in lv]!=sorted(set(x[0] for x in lv)):raise ValueError('duplicate or unordered ICB levels')
-        expected=mapping(lv)
+        expected=mapping(lv,revision)
         if s in conflict_symbols:
             if lv:raise ValueError('conflicting ICB path must be empty')
             expected=(U.UNKNOWN,U.NO_CHILD,'icb_conflict')
@@ -156,7 +171,7 @@ def latest(root,asof):
 
 def summary(doc,previous=None):
     rows=doc['rows']; d={r['symbol']:r for r in rows};old={r['symbol']:r for r in previous['rows']} if previous else {}
-    return {'observed_date':doc['observed_date'],'total':len(rows),'boards':dict(collections.Counter(r['exchange'] for r in rows)),'icb_matched':sum(bool(r['icb']) for r in rows),'min_mapped':sum(r['mapping']=='min_label' for r in rows),'child_mapped':sum(r['child']!=U.NO_CHILD for r in rows),'mapping_states':dict(collections.Counter(r['mapping'] for r in rows)),'parents':dict(collections.Counter(r['parent'] for r in rows)),'missing_icb':[r['symbol'] for r in rows if not r['icb'] and r['mapping']!='icb_conflict'],'icb_conflict_symbols':doc.get('icb_conflict_symbols',[]),'unmapped_paths':[{'path':json.loads(k),'count':n} for k,n in collections.Counter(json.dumps(r['icb'],ensure_ascii=False) for r in rows if r['mapping']=='unmapped_icb').most_common()],'tech_sample':{s:{k:d[s][k] for k in ('exchange','parent','child','mapping','icb')} for s in TECH if s in d},'new_observations':len(set(d)-set(old)) if previous else None,'absent_since_previous':len(set(old)-set(d)) if previous else None,'board_changes':sum(d[s]['exchange']!=old[s]['exchange'] for s in d.keys()&old.keys()) if previous else None}
+    return {'observed_date':doc['observed_date'],'mapping_revision':doc.get('mapping_revision'),'total':len(rows),'boards':dict(collections.Counter(r['exchange'] for r in rows)),'icb_matched':sum(bool(r['icb']) for r in rows),'min_mapped':sum(r['mapping']=='min_label' for r in rows),'child_mapped':sum(r['child']!=U.NO_CHILD for r in rows),'mapping_states':dict(collections.Counter(r['mapping'] for r in rows)),'parents':dict(collections.Counter(r['parent'] for r in rows)),'missing_icb':[r['symbol'] for r in rows if not r['icb'] and r['mapping']!='icb_conflict'],'icb_conflict_symbols':doc.get('icb_conflict_symbols',[]),'unmapped_paths':[{'path':json.loads(k),'count':n} for k,n in collections.Counter(json.dumps(r['icb'],ensure_ascii=False) for r in rows if r['mapping']=='unmapped_icb').most_common()],'tech_sample':{s:{k:d[s][k] for k in ('exchange','parent','child','mapping','icb')} for s in TECH if s in d},'new_observations':len(set(d)-set(old)) if previous else None,'absent_since_previous':len(set(old)-set(d)) if previous else None,'board_changes':sum(d[s]['exchange']!=old[s]['exchange'] for s in d.keys()&old.keys()) if previous else None}
 
 def publish(root,doc,approved=False,kbs_approved=False):
     if approved is not True:raise ValueError('PUBLICATION_NOT_APPROVED')
@@ -199,7 +214,7 @@ def main():
         if a.audit_dir:
             from sector_mapping_audit_v33181b24 import write_audit
             r['mapping_audit_v33181b24']=write_audit(a.audit_dir,doc,r)
-            print('V33181B24_COVERAGE',json.dumps(r['mapping_audit_v33181b24'],ensure_ascii=True),flush=True)
+            print('V33181B25_COVERAGE',json.dumps(r['mapping_audit_v33181b24'],ensure_ascii=True),flush=True)
         if a.private_snapshot:Path(a.private_snapshot).write_text(json.dumps(doc,ensure_ascii=False),encoding='utf-8')
         if a.publish:
             path=publish(a.root,doc,approved=True,kbs_approved=os.environ.get('MIN_PUBLIC_KBS_CATALOG_APPROVED')=='true');r['published']=bool(path);r['path']=str(path) if path else ''

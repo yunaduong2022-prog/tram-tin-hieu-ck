@@ -28,7 +28,7 @@ jobs:
         if: ${{ always() && github.event.repository.private == true }}
         uses: actions/upload-artifact@v4
         with:
-          name: MIN-V33181B24-ICB-audit
+          name: MIN-V33181B25-ICB-audit
           path: |
             ${{ runner.temp }}/icb-audit/
             ${{ runner.temp }}/catalog-report.json
