@@ -1,0 +1,24 @@
+name: MIN PHR Money Flow Optimization F2A
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'pandas>=2,<3' 'plotly>=5.24,<7' 'streamlit>=1.51,<2' 'playwright>=1.50,<2' tzdata
+      - run: python -m py_compile app.py phr_money_flow_v3318f2.py
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_phr_money_flow_f2*.py' -v
+      - run: python -m playwright install --with-deps chromium
+      - run: PYTHONPATH=. python tests/phr_money_flow_browser_f2a.py
+      - run: echo PHR_MONEY_FLOW_F2A_SUCCESS

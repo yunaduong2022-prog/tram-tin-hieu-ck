@@ -4812,14 +4812,18 @@ def page_stock():
             if _phr_unified(code):
                 from phr_money_flow_v3318f2 import render as _phr_flow_f2
                 _phr_flow_f2(st, code, frames["D"], latest_date, dark=TH.is_dark(), eod=data_mode == MODE_EOD)
-                if st.checkbox("Hiển thị thống kê khối ngoại 10/20 phiên (giao diện cũ)", key="min_phr_f2_legacy"):
-                    _foreign(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
             else:
                 _foreign(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
-            # The optional DNSE/R2 view used to run only on the flow tab. Keep it opt-in.
-            if st.checkbox("Hiển thị dòng tiền DNSE (nếu đã cấu hình)", key="min302_onepage_dnse_flow"):
-                from dnse_online_private import render as _dnse
-                _dnse(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
+            # DNSE remains opt-in; collapse it only for PHR.
+            def _optional_dnse():
+                if st.checkbox("Hiển thị dòng tiền DNSE (nếu đã cấu hình)", key="min302_onepage_dnse_flow"):
+                    from dnse_online_private import render as _dnse
+                    _dnse(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
+            if _phr_unified(code):
+                with st.expander("Dòng tiền DNSE (tùy chọn)", expanded=False):
+                    _optional_dnse()
+            else:
+                _optional_dnse()
         try:
             if _phr_unified(code):
                 _render_phr_unified(st, code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, show_summary=False, interactive=True, dark=TH.is_dark(), events=_upcoming_events_below_chart, sector_strength=_render_sector_strength3189)
