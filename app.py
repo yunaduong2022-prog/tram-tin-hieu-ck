@@ -4798,6 +4798,8 @@ def page_stock():
             from live_peer_fa import make_lookup
             _caps,_funds=_wb_meta_maps(WY_KEY)
             _sector_strength(st,code,WL.GROUPS,raw,mkt,mkt_src,res_df,frames['D'],latest_date,_caps,make_lookup(frames['D'],_funds,latest_date,st=st),TH.is_dark(),open_symbol=_cap_open)
+            from sector_universe_ui_v33181 import render_stock as _sector_universe_stock
+            _sector_universe_stock(st, raw, latest_date, code)
         except (OSError,ValueError,TypeError,KeyError,ImportError,AttributeError,IndexError) as exc:
             st.caption('Chưa thể hiển thị sức mạnh ngành: '+type(exc).__name__+'. Không ảnh hưởng phân tích cổ phiếu hiện tại.')
 
@@ -5561,6 +5563,9 @@ def _route_inner():
                                          sector_loader=lambda n: _home_sector3304(_hose['frame'], latest_date, n),
                                          international_loader=UOM._fetch_all, hose_scope=_hose)
     if main == "Trang chủ":
+        # MIN_DYNAMIC_SECTOR_V33181: shared read-only coverage, not a scoring change.
+        from sector_universe_ui_v33181 import render_compact as _sector_universe_compact
+        _sector_universe_compact(st, raw, latest_date, "home")
         from investor_home_v3300 import render as _render_investor_home
         with st.container(key="min3300-home"):
             return _render_investor_home(st, raw, tuple(res_df["Mã"].astype(str).unique()), latest_date,
@@ -5586,6 +5591,8 @@ def _route_inner():
     if main == "Cổ phiếu" and sub == "Đa khung D-W-M":
         return page_mtf_levels()
     if main == "Thị trường" and sub == "Tổng quan":
+        from sector_universe_ui_v33181 import render_compact as _sector_universe_compact
+        _sector_universe_compact(st, raw, latest_date, "market")
         try:
             _waiting_overview = _wb_table()
             _buy_overview = _buy_now_table(_waiting_overview)
@@ -5621,6 +5628,9 @@ def _route_inner():
         return NNH.render(raw, mkt, WL.GROUPS, DATA_KEY + (pd.Timestamp.now().strftime("|%H%M") if _live else ""), live=_live, asof=f"{latest_date:%d/%m/%Y}")
     if main == "Ngành":
         import min_sector_ui_v3160 as MSI
+        if sub == "Tổng quan ngành":
+            from sector_universe_ui_v33181 import render as _sector_universe
+            _sector_universe(st, raw, latest_date)
         caps, funds = _wb_meta_maps(WY_KEY)
         def _sector_legacy(mode, sector=None):
             if mode == "rotation":
