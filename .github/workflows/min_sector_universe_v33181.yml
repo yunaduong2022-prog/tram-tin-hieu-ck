@@ -1,0 +1,20 @@
+name: MIN Dynamic Sector Universe V33181
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dynamic-universe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install 'pandas>=1.5,<4'
+      - run: python -m py_compile app.py sector_universe_v33181.py sector_universe_ui_v33181.py
+      - run: python -m unittest discover -s tests -p test_sector_universe_v33181.py -v
+      - run: python sector_universe_v33181.py
+      - run: echo DYNAMIC_SECTOR_V33181_SUCCESS
