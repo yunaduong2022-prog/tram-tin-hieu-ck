@@ -1,4 +1,4 @@
-"""Read-only ICB audit; no change to catalog mapping, snapshot schema or publish gates."""
+"""Read-only ICB audit; no mutation of catalog mapping, snapshots or publish gates."""
 import collections
 import csv
 import json
@@ -44,7 +44,8 @@ def write_csv(path, fields, records):
 
 def write_audit(directory, doc, report):
     from sector_universe_v33181 import TAX, NO_CHILD
-    from sector_master_v33181b2 import EXTRA
+    from sector_master_v33181b2 import EXTRA, legacy_mapping
+    from sector_icb_mapping_v33181b25 import RULES, REVISION
     out=Path(directory)
     out.mkdir(parents=True, exist_ok=True)
     rows=doc['rows']; cov=coverage(rows)
@@ -72,14 +73,14 @@ def write_audit(directory, doc, report):
                             proposed_parent='',proposed_child='',evidence='',review_status='NEEDS_REVIEW'))
     reviews.sort(key=lambda r:(-r['HOSE'],-r['total'],r['icb_path']))
     write_csv(out/'icb_mapping_review.csv',['icb_path','total',*BOARDS,'proposed_parent','proposed_child','evidence','review_status'],reviews)
-    taxonomy=sorted(set(TAX.values())|set(EXTRA.values()))
+    taxonomy=sorted(set(TAX.values())|set(EXTRA.values())|(set(RULES.values()) if doc.get("mapping_revision")==REVISION else set()))
     write_csv(out/'min_taxonomy.csv',['parent','child'],[dict(parent=p,child=c) for p,c in taxonomy])
     write_csv(out/'coverage_by_board.csv',['exchange',*cov['ALL'].keys()],[dict(exchange=b,**v) for b,v in cov.items()])
     invalid=report['catalog_diagnostic'].get('vci_invalid_details',[])
     write_csv(out/'vci_quarantine.csv',['symbol','raw_board','safe_to_quarantine'],invalid)
-    summary=dict(version='V33181B24',observed_at=doc['observed_at'],coverage=cov,
+    summary=dict(version=doc.get('mapping_revision') or 'V33181B24',observed_at=doc['observed_at'],coverage=cov,
                  distinct_unmapped_paths=len(reviews),publication_blocked_by_icb=bool(conflicts),
                  published=False,scope='read_only_probe',listing_status='not_verified',
-                 mapping_changes_applied=0,quarantined_vci_rows=len(invalid))
+                 mapping_changes_applied=sum(r['mapping']=='min_label' and legacy_mapping(r['icb'])[2]=='unmapped_icb' for r in rows),quarantined_vci_rows=len(invalid))
     (out/'coverage.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     return summary
