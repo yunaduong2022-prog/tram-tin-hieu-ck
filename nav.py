@@ -97,6 +97,10 @@ def _reset_sub():
     remembered = ss.get("_nav275_last_pages", {}).get(main)
     if main == "Cổ phiếu":
         remembered = normalize_sub(remembered, ss)
+        # V33162: clicking the main stock menu starts at the chart. Explicit goto still wins.
+        remembered = "Biểu đồ"
+        ss.pop("_min33162_section", None)
+        ss["_scroll_top"] = True
     if main == "Ngành":
         remembered = normalize_sector_sub(remembered)
     if main == "Bộ lọc & Backtest":
@@ -132,7 +136,9 @@ def render_nav():
         st.session_state["nav_main"], st.session_state["nav_sub"] = pending
         if st.session_state["nav_main"] == "Bộ lọc & Backtest":
             st.session_state["nav_filter_group"] = _filter_group_for_sub(st.session_state["nav_sub"])
-        if "rt_focus" not in st.session_state:       # chuyển trang bằng nút (vd. "Xem biểu đồ"): trang mới mở ở đầu trang, không giữ vị trí cuộn cũ
+        if tuple(pending) != ("Cổ phiếu", "Biểu đồ"):
+            st.session_state.pop("_min33162_section", None)
+        if "rt_focus" not in st.session_state and not st.session_state.get("_min33162_section"):       # chuyển trang bằng nút (vd. "Xem biểu đồ"): trang mới mở ở đầu trang, không giữ vị trí cuộn cũ
             st.session_state["_scroll_top"] = True   # (có rt_focus thì trang đích tự cuộn tới đúng thẻ)
     st.session_state.setdefault("nav_main", DEFAULT_MAIN)
     if st.session_state.get("nav_main") not in MENU:
@@ -153,7 +159,12 @@ def render_nav():
         st.session_state["_nav_last_main"] = main
         subs = MENU[main]
         sub = None
-        if subs:
+        if main == "Cổ phiếu":
+            # No intermediate widget: the existing OnePage anchor menu is the visible submenu.
+            normalized = normalize_sub(st.session_state.get("nav_sub"), st.session_state)
+            sub = normalized if normalized in subs else subs[0]
+            st.session_state["nav_sub"] = sub
+        elif subs:
             sub_parent = st
             if main == "Bộ lọc & Backtest":
                 current_sub = st.session_state.get("nav_sub")
@@ -178,10 +189,6 @@ def render_nav():
                 if main == "Ngành":
                     current = st.session_state.get("nav_sub")
                     normalized = normalize_sector_sub(current)
-                    if normalized != current: st.session_state["nav_sub"] = normalized
-                if main == "Cổ phiếu":
-                    current = st.session_state.get("nav_sub")
-                    normalized = normalize_sub(current, st.session_state)
                     if normalized != current: st.session_state["nav_sub"] = normalized
                 if st.session_state.get("nav_sub") not in subs:
                     st.session_state["nav_sub"] = subs[0]

@@ -4683,6 +4683,7 @@ def page_stock():
     from stock_workspace_v302 import preserve_state, valuation
     from stock_navigation_v311 import render_views, chart_identity, chart_config, presets, anchor, nav, render_layer_controls
     from stock_compact_header_v3314 import compact_css, technical_first
+    from stock_flat_navigation_v33162 import render_research_menu as _min33162_menu, INDEX as _min33162_index
     from chart_toolbar_v3193 import tf_label, quote_html, compact_defaults, add_indicator
     from adaptive_chart_v3192 import adaptive_rebalance as _adapt3193
     from stock_chart_layout_v312 import rebalance as rebalance3193
@@ -4699,7 +4700,6 @@ def page_stock():
     # The selector, watchlist, timeframe and indicators are native widgets in ONE row.
     st.html(workspace_css()+compact_css()+inline_css())
     st.html(hotfix_css())
-    anchor(st,"chart")
     _min3314_nav = st.container(key="min3314_nav_slot", gap=None)
     _min3314_warnings = st.container(gap=None)
     _min3313_chart_root = st.container(key="min3313_chart_first", gap=None)
@@ -4772,15 +4772,20 @@ def page_stock():
     def _render_phr_summary(st,code,header=""):
         return _phr_summary_impl(st,code,header=header,dark=TH.is_dark())
     _phr_top=None
-    if not _is_index:
-        with _min3314_nav:
-            if _phr_unified(code):
-                nav(st,technical_first(_phr_nav))
-            else: nav(st,technical_first([("chart","Tổng quan"),("technical","Kỹ thuật"),("overview","Doanh nghiệp"),("finance","Tài chính"),("valuation","Định giá"),("sector-strength","Sức mạnh ngành"),("flow","Dòng tiền"),("events","Tin & sự kiện")]))
-        if _phr_unified(code):
-            _phr_top=st.empty()
-            with _phr_top.container():
-                _render_phr_summary(st,code)
+    with _min3314_nav:
+        if _is_index:
+            _min33162_menu(st, list(_min33162_index), lambda: nav(st,list(_min33162_index)), NAV.goto)
+        elif _phr_unified(code):
+            _min33162_menu(st, technical_first(_phr_nav), lambda: nav(st,technical_first(_phr_nav)), NAV.goto)
+        else:
+            # Preserve the original standard OnePage destinations and labels.
+            _stock_items=technical_first([("chart","Tổng quan"),("technical","Kỹ thuật"),("overview","Doanh nghiệp"),("finance","Tài chính"),("valuation","Định giá"),("sector-strength","Sức mạnh ngành"),("flow","Dòng tiền"),("events","Tin & sự kiện")])
+            _min33162_menu(st, _stock_items, lambda: nav(st,_stock_items), NAV.goto)
+    if not _is_index and _phr_unified(code):
+        anchor(st,"chart")
+        _phr_top=st.empty()
+        with _phr_top.container():
+            _render_phr_summary(st,code)
 
     def _render_sector_strength3189():
         from stock_navigation_v311 import anchor
@@ -4819,8 +4824,12 @@ def page_stock():
 
     _min3178_compact = code == "PHR"
     with _min3313_quick_root:
+        if not _is_index and not _phr_unified(code):
+            anchor(st,"chart")
         summary_slot = st.container() if not _min3178_compact else st.container(key="min3178_technical")
     with _min3314_technical_anchor:
+        if _is_index:
+            anchor(st,"chart")
         anchor(st,"technical")
     tf = c2.selectbox("Khung thời gian", ["1H", "D", "W", "M"], index=1, format_func=tf_label, key="min302_tf", label_visibility="collapsed", help="1h: 1 giờ · D: Ngày · W: Tuần · M: Tháng")
     _indicator_menu = _min3193_icol.popover("ƒx Chỉ báo",use_container_width=True)
@@ -5656,6 +5665,8 @@ def _route_inner():
     if main == "Cổ phiếu" and sub == "Biểu đồ":
         return page_stock()
     if main == "Cổ phiếu" and sub == "Thống kê giao dịch":
+        from stock_flat_navigation_v33162 import render_statistics_menu
+        render_statistics_menu(st, set(INDEX_LIST) | set(E.INDEX_CODES), NAV.goto)
         return page_stock_group_v315(sub)
     if main == "Cổ phiếu" and sub in ST.TABS:
         return page_stock_tab(sub)
