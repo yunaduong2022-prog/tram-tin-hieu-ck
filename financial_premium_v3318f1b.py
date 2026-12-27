@@ -122,10 +122,12 @@ def render(st,code,dark=True,interactive=True):
     return render_data(st,'PHR',data,meta,source_caption(meta),dark=dark,interactive=interactive)
 
 def render_data(st,code,data,meta,caption,dark=True,interactive=True):
-    if code not in ('PHR','IDC'):return False
-    period_key='phr3171_fin_period' if code=='PHR' else 'idc_f3e1_fin_period'
-    chart_key='phr_f1b_' if code=='PHR' else 'idc_f3e1_'
-    anchor_prefix='phr-snapshot-' if code=='PHR' else 'idc-f3e1-'
+    if code not in ('PHR','IDC'):
+        from financial_dashboard_hose_v3318f3e2b import scope
+        if code not in scope() or meta.get('symbol')!=code:return False
+    period_key='phr3171_fin_period' if code=='PHR' else 'idc_f3e1_fin_period' if code=='IDC' else 'hose_f3e2b_fin_period_'+code
+    chart_key='phr_f1b_' if code=='PHR' else 'idc_f3e1_' if code=='IDC' else 'hose_f3e2b_'+code+'_'
+    anchor_prefix='phr-snapshot-' if code=='PHR' else 'idc-f3e1-' if code=='IDC' else 'hose-f3e2b-'+code.lower()+'-'
     st.html(head_html('02','Bức tranh tài chính — '+code,dark,subtitle='Vietcap · '+str(meta['period_end'])))
     mode=st.radio('Kỳ biểu đồ tài chính',MODES,horizontal=True,key=period_key) if interactive else 'Quý'
     d,ends=aggregate(data,mode)
