@@ -90,6 +90,7 @@ research_context_v30551.today=lambda:date(2026,12,11)
 import streamlit as st
 import stock_onepage_v3060 as page
 import financial_dashboard_general_v3318f3e1 as general
+import stock_research_hose_v3318f3e2 as hose_scope
 from unittest.mock import patch
 # Synthetic note fixture: production notes can be private or absent in CI.
 page.livestream_note=lambda code,root: '## Luận điểm đầu tư\\nNội dung kiểm thử bố cục.' if code=='IDC' else ''
@@ -102,7 +103,7 @@ if {active!r}:
     data,meta=aud(rows);meta['release']=general.APPROVED_RELEASE
     result=(data,meta)
 # Explicit offline fixture, no R2 access or credentials in CI. Real renderer is not mocked.
-with patch.object(general,'load',return_value=result):
+with patch.object(general,'load',return_value=result), patch.object(hose_scope,'eligible',return_value=False):
     render({code!r},GROUPS,{{'P/E':'8,34','P/B':'2,09'}},None,None,'Định giá tham khảo',flow=lambda:st.markdown('FLOW_CALLBACK'),events=lambda:st.markdown('EVENTS_CALLBACK'),foundation=True,navigation=True)''',default_timeout=120).run()
         check(a,code,active)
         a.run();check(a,code,active)

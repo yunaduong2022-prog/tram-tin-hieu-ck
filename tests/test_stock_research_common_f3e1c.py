@@ -40,7 +40,8 @@ class TestCommon(unittest.TestCase):
         self.assertEqual(C.risk_html('PHR'),'');self.assertEqual(C.risk_html('HPG'),'')
         for dark in (True,False):
             h=C.risk_html('IDC',dark);self.assertIn('Chi phí vốn',h);self.assertIn('Pháp lý',h);self.assertNotIn('duy nhất',h)
-    def test_flow_scope(self):
+    @patch('stock_research_hose_v3318f3e2.eligible',return_value=False)
+    def test_flow_scope(self,_):
         self.assertFalse(F.render(None,'IDC',None,None));self.assertFalse(F.render(None,'HPG',None,None,shared=True))
         st=Fake();self.assertTrue(F.render(st,'IDC',None,None,eod=False,shared=True));self.assertFalse(st.keys)
     def test_shared_flow_missing_latest(self):

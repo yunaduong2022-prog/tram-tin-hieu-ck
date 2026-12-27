@@ -8,7 +8,9 @@ NAV = (('technical','Kỹ thuật'),('chart','Tổng quan'),('overview','Kinh do
 NUMBERS = {'overview':'01','finance':'02','valuation':'03','flow':'04','broker':'05','thesis':'07'}
 
 def enabled(code):
-    return str(code).strip().upper() in PILOT
+    from stock_research_hose_v3318f3e2 import eligible
+    code=str(code).strip().upper()
+    return code in PILOT or (code!='PHR' and eligible(code))
 
 def heading(st,key,title,dark):
     from financial_premium_v3318f1b import head_html
