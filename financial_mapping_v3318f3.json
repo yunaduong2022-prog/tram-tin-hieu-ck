@@ -1,0 +1,36 @@
+{
+  "Income Statement.csv": {
+    "revenue": "isa3",
+    "parent_profit": "isa22",
+    "gross_profit": "isa5",
+    "operating_profit": "isa11",
+    "other_profit": "isa14",
+    "pretax_profit": "isa16",
+    "cogs": "isa4",
+    "financial_expense": "isa7",
+    "selling": "isa9",
+    "admin": "isa10",
+    "interest": "isa8"
+  },
+  "Balance Sheet.csv": {
+    "assets": "bsa53",
+    "current_assets": "bsa1",
+    "noncurrent_assets": "bsa23",
+    "cash": "bsa2",
+    "inventory": "bsa15",
+    "receivables": "bsa8",
+    "liabilities": "bsa54",
+    "equity": "bsa78",
+    "current_liabilities": "bsa55",
+    "noncurrent_liabilities": "bsa67",
+    "borrowings": [
+      "bsa56",
+      "bsa71"
+    ]
+  },
+  "Cash Flow.csv": {
+    "cfo": "cfa18",
+    "cfi": "cfa26",
+    "cff": "cfa34"
+  }
+}

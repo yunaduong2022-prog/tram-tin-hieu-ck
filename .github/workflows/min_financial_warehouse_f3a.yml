@@ -1,0 +1,20 @@
+name: Financial warehouse F3A research validation
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  financial-warehouse-f3a:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_financial_warehouse_v3318f3.py -v
+      - run: echo FINANCIAL_WAREHOUSE_F3A_SUCCESS
