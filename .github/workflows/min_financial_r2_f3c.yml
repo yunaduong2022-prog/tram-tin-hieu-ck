@@ -1,0 +1,21 @@
+name: Financial R2 F3C isolated transport validation
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  financial-r2-f3c:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_financial_warehouse_v3318f3.py -v
+      - run: python -m unittest discover -s tests -p test_financial_r2_v3318f3c.py -v
+      - run: echo FINANCIAL_R2_F3C_SUCCESS
