@@ -103,6 +103,8 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         import theme as _layout_theme
     def heading(key,label):
         if _layout_pilot and key != 'thesis':
+            if key == 'overview':
+                label = 'Hoạt động kinh doanh & tổng quan doanh nghiệp'
             _layout_heading(st,key,label,_layout_theme.is_dark())
         elif _layout_pilot:
             st.markdown('**'+label+'**')
@@ -120,7 +122,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         _f3e1_data=_load_financial_f3e1(st,code)
     left,right=st.columns([1,1.2]) if navigation and not _layout_pilot else (st.container(),st.container())
     with left:
-        heading('overview','Hoạt động kinh doanh & tổng quan doanh nghiệp' if _layout_pilot else 'Tổng quan doanh nghiệp')
+        heading('overview','Tổng quan doanh nghiệp')
         st.markdown('**'+code+' · '+p['name']+'**')
         st.caption(' · '.join(x for x in (p['sector'] or group,p['exchange']) if x))
         info=R.row_for(root,'thong_tin_chung.csv',code)
@@ -356,7 +358,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     else:st.caption('Chưa có dữ liệu dòng tiền giao dịch phù hợp.')
     show_glossary(st,'flow')
     if _layout_pilot:
-        heading('broker','Góc nhìn công ty chứng khoán')
+        _layout_heading(st,'broker','Góc nhìn công ty chứng khoán',_layout_theme.is_dark())
         _render_broker_section()
     if not foundation:
         st.divider()

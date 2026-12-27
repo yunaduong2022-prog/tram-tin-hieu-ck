@@ -59,7 +59,11 @@ class Layout(unittest.TestCase):
         self.assertIn('if not (_layout_pilot and _f3e1_data is not None):',s)
         self.assertIn("if _layout_pilot: anchor(st,'finance')",s)
         self.assertLess(s.index('_f3e1_data=_load_financial_f3e1'),s.index('left,right='))
-        self.assertIn("heading('broker','Góc nhìn công ty chứng khoán')",s);self.assertIn("_layout_heading(st,'thesis','Rủi ro cần theo dõi'",s)
+        self.assertIn("_layout_heading(st,'broker','Góc nhìn công ty chứng khoán',_layout_theme.is_dark())",s);self.assertIn("_layout_heading(st,'thesis','Rủi ro cần theo dõi'",s)
+        self.assertIn("label = 'Hoạt động kinh doanh & tổng quan doanh nghiệp'",s)
+        tree=ast.parse(s);render=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='render')
+        calls=sorted((n for n in ast.walk(render) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='heading'),key=lambda n:n.lineno)
+        self.assertEqual([(ast.literal_eval(n.args[0]),ast.literal_eval(n.args[1])) for n in calls],[('overview','Tổng quan doanh nghiệp'),('finance','Kết quả kinh doanh & sức khỏe tài chính'),('thesis','Luận điểm đầu tư'),('valuation','Định giá & so sánh cùng ngành'),('flow','Dòng tiền')])
         self.assertIn('Chưa có báo cáo CTCK phù hợp',s);self.assertIn('Chưa có nội dung rủi ro riêng',s)
     def test_quality_caution_preserved(self):
         st=Fake();m={'excluded_cash':['2026-Q2'],'points':272,'release':'a'*64}
