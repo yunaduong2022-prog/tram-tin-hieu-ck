@@ -10,7 +10,7 @@ class FlatStock(unittest.TestCase):
         items=M.section_items('PHR',phr_items=PHR)
         self.assertEqual(items[0],PHR[1]);self.assertEqual(len(items),10);self.assertEqual(set(items),set(PHR))
     def test_standard_no_fake_sections(self):
-        items=M.section_items('IDC');self.assertEqual(items,list(M.STANDARD));self.assertNotIn('broker',dict(items));self.assertNotIn('thesis',dict(items))
+        items=M.section_items('HPG');self.assertEqual(items,list(M.STANDARD));self.assertNotIn('broker',dict(items));self.assertNotIn('thesis',dict(items))
     def test_index(self):
         self.assertEqual(M.section_items('VNINDEX',{'VNINDEX'}),list(M.INDEX))
     def test_open_and_return_preserves_symbol(self):
