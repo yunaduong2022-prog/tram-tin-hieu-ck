@@ -116,12 +116,13 @@ def quality_note(data,q):
 
 def render(st,code,dark=True,interactive=True):
     if str(code).strip().upper()!='PHR':return False
-    try:data,meta=F.load_csv_series()
+    from financial_dashboard_r2_v3318f3d import load, source_caption
+    try:data,meta=load(st)
     except (OSError,ValueError,TypeError,KeyError,AttributeError):return False
     st.html(head_html('02','Bức tranh tài chính — PHR',dark,subtitle='Vietcap · '+str(meta['period_end'])))
     mode=st.radio('Kỳ biểu đồ tài chính',MODES,horizontal=True,key='phr3171_fin_period') if interactive else 'Quý'
     d,ends=aggregate(data,mode)
-    st.caption('Vietcap · CSV do người dùng cung cấp · '+meta['period_start']+'–'+meta['period_end']+' · công bố gần nhất '+meta['latest_public_date']+' · tỷ đồng · dữ liệu tĩnh, chưa tự cập nhật. Năm/TTM chỉ cộng đủ bốn quý; tài sản và nguồn vốn là số cuối kỳ.')
+    st.caption(source_caption(meta)+' '+meta['period_start']+'–'+meta['period_end']+' · công bố gần nhất theo nguồn '+meta['latest_public_date']+' · tỷ đồng. Năm/TTM chỉ cộng đủ bốn quý; tài sản và nguồn vốn là số cuối kỳ.')
     if not ends:
         for num,title,aid in (('02a','Kết quả kinh doanh','phr-snapshot-minkq'),('','Chất lượng tăng trưởng lợi nhuận','phr-snapshot-minprofit'),('02d','Lưu chuyển tiền tệ','phr-snapshot-mincash')):st.html(head_html(num,title,dark,aid))
         st.info('Chưa đủ dữ liệu cho kỳ đã chọn.');return True
