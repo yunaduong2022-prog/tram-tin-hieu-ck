@@ -4775,23 +4775,40 @@ def page_stock():
     _layout_pilot=not _is_index and _layout_enabled(code)
     _hose_premium=_layout_pilot and code not in ("PHR", "IDC")
     _hose_summary_slot=None
+    _overview_header=None
     _phr_top=None
+    from company_profile_v3318f3e2d import menu as _profile_menu, render as _render_company_profile
+    _separate_profile=not _is_index and (_phr_unified(code) or _layout_pilot)
+    if _phr_unified(code): _phr_nav=_profile_menu(_phr_nav)
+    if _layout_pilot: _layout_nav=_profile_menu(_layout_nav)
     with _min3314_nav:
         if _is_index:
             _min33162_menu(st, list(_min33162_index), lambda: nav(st,list(_min33162_index)), NAV.goto)
         elif _phr_unified(code):
             _min33162_menu(st, technical_first(_phr_nav), lambda: nav(st,technical_first(_phr_nav)), NAV.goto)
         elif _layout_pilot:
-            _min33162_menu(st, list(_layout_nav), lambda: _layout_render_nav(st,nav), NAV.goto)
+            _min33162_menu(st, list(_layout_nav), lambda: _layout_render_nav(st,lambda ui,items: nav(ui,_layout_nav)), NAV.goto)
         else:
             # Preserve the original standard OnePage destinations and labels.
             _stock_items=technical_first([("chart","Tổng quan"),("technical","Kỹ thuật"),("overview","Doanh nghiệp"),("finance","Tài chính"),("valuation","Định giá"),("sector-strength","Sức mạnh ngành"),("flow","Dòng tiền"),("events","Tin & sự kiện")])
             _min33162_menu(st, _stock_items, lambda: nav(st,_stock_items), NAV.goto)
-    if not _is_index and _phr_unified(code):
-        anchor(st,"chart")
-        _phr_top=st.empty()
-        with _phr_top.container():
-            _render_phr_summary(st,code)
+
+    _min3178_compact = code == "PHR"
+    if _hose_premium: _min3178_compact = True
+    with _min3313_quick_root:
+        if not _is_index and not _separate_profile:
+            anchor(st,"chart")
+        summary_slot = st.container() if not _min3178_compact else st.container(key="min3178_technical")
+        # Streamlit preserves allocation order even when content is populated later.
+        if _separate_profile:
+            anchor(st,"chart")
+            if _phr_unified(code):
+                _phr_top=st.empty()
+                with _phr_top.container():
+                    _render_phr_summary(st,code)
+            else:
+                _overview_header=st.empty()
+                _hose_summary_slot=st.empty()
 
     def _render_sector_strength3189():
         from stock_navigation_v311 import anchor
@@ -4834,22 +4851,19 @@ def page_stock():
             else:
                 _optional_dnse()
         try:
+            if _separate_profile:
+                try: _render_company_profile(st,code,dark=TH.is_dark())
+                except (OSError,ValueError,TypeError,KeyError,ImportError,ArithmeticError):
+                    st.caption("Hồ sơ DN chưa đọc được nguồn; các mục nghiên cứu khác vẫn hiển thị.")
             if _phr_unified(code):
-                _render_phr_unified(st, code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, show_summary=False, interactive=True, dark=TH.is_dark(), events=_upcoming_events_below_chart, sector_strength=_render_sector_strength3189)
+                _render_phr_unified(st, code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, show_summary=False, interactive=True, dark=TH.is_dark(), events=_upcoming_events_below_chart, sector_strength=_render_sector_strength3189, separate_profile=_separate_profile)
             else:
-                _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date, events=_upcoming_events_below_chart, foundation=True, navigation=True, sector_strength=_render_sector_strength3189, premium_summary_slot=_hose_summary_slot)
+                _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date, events=_upcoming_events_below_chart, foundation=True, navigation=True, sector_strength=_render_sector_strength3189, premium_summary_slot=_hose_summary_slot, separate_profile=_separate_profile)
         except (OSError, ValueError, TypeError, KeyError, ImportError) as _err:
             st.warning("Chưa thể hiển thị đầy đủ hồ sơ doanh nghiệp. Biểu đồ và phân tích kỹ thuật vẫn được giữ nguyên.")
         if not _events_done:
             _upcoming_events_below_chart()
 
-    _min3178_compact = code == "PHR"
-    if _hose_premium: _min3178_compact = True
-    with _min3313_quick_root:
-        if not _is_index and not _phr_unified(code):
-            anchor(st,"chart")
-        if _hose_premium: _hose_summary_slot=st.empty()
-        summary_slot = st.container() if not _min3178_compact else st.container(key="min3178_technical")
     with _min3314_technical_anchor:
         if _is_index:
             anchor(st,"chart")
@@ -4963,7 +4977,9 @@ def page_stock():
                 range_bar_ui(tf, len(_g), ns="dnse_")
                 CH.inject()
                 DT.inject(code, tf)
-        _stock_score_panel_below_chart()
+        if _separate_profile:
+            with summary_slot: _stock_score_panel_below_chart()
+        else: _stock_score_panel_below_chart()
         with st.expander("Phân tích kỹ thuật EOD · DNSE 1H", expanded=False):
             # Stock chart uses raw DNSE candles, while the cards below use confirmed EOD.
             # Compact provenance replaces duplicated DNSE prices/MA/RSI/MACD and the long caption.
@@ -5123,7 +5139,9 @@ def page_stock():
                 val = pd.to_numeric(hourly_g[key].iat[-1], errors='coerce')
                 st.caption(f"{label}: {val:.2f}" if pd.notna(val) else f"{label}: chưa đủ dữ liệu")
             st.caption('P/E, P/B, ROE và vốn hóa (nếu có) lấy từ hồ sơ EOD; giá/MA/RSI/MACD ở biểu đồ từ VCI 1H.')
-        _stock_score_panel_below_chart()
+        if _separate_profile:
+            with summary_slot: _stock_score_panel_below_chart()
+        else: _stock_score_panel_below_chart()
         _company_profile_below_chart()
         return
     with _settings_popover:
@@ -5235,6 +5253,8 @@ def page_stock():
                 _header_html=SC.chart_header(code, _chart_name(code), _metrics, _brand_tag(), _ohlc_header(code, tf, a["g"]), _ma_row_html(code, localized=True)) + MA_HEADER_CSS
                 with _phr_top.container():
                     _render_phr_summary(st,code,header=_header_html)
+            elif _overview_header is not None:
+                _overview_header.html(SC.chart_header(code, _chart_name(code), _metrics, _brand_tag(), _ohlc_header(code, tf, a["g"]), _ma_row_html(code, localized=True)) + MA_HEADER_CSS)
             else:
                 st.html(SC.chart_header(code, _chart_name(code), _metrics, _brand_tag(), _ohlc_header(code, tf, a["g"]), _ma_row_html(code, localized=True)) + MA_HEADER_CSS)
             _min3178_price_note = ("Giá biểu đồ: nghìn đồng/CP · "+str(E.TF_NAME[tf])+" · EOD "+str(_day or latest_date)[:10] if not _is_index else "Chỉ số · điểm")+" · MA tuần/tháng có thể chưa chốt; —: thiếu dữ liệu."

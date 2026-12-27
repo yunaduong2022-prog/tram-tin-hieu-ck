@@ -1,0 +1,28 @@
+name: HOSE company profile F3E2D
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  company-profile:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'streamlit>=1.51,<2' 'plotly>=5.24,<7' 'pandas>=2,<3' 'pypdf>=5,<7' 'Pillow>=10,<13' tzdata
+      - run: python -m unittest discover -s tests -p 'test_stock_research_hose_premium_f3e2c.py' -v
+      - run: python -m unittest discover -s tests -p 'test_technical_research_v3178.py' -v
+      - run: python -m unittest discover -s tests -p 'test_research_v3313.py' -v
+      - run: python tests/stock_research_hose_premium_f3e2c_smoke.py
+      - run: python -m unittest discover -s tests -p 'test_company_profile_f3e2d.py' -v
+      - run: python tests/company_profile_f3e2d_smoke.py
+      - run: echo STOCK_COMPANY_PROFILE_F3E2D_SUCCESS

@@ -65,7 +65,7 @@ def render_summary(st,code,header="",dark=True):
     st.caption('Luận điểm: lợi nhuận quý III tăng nhờ thu nhập khác, trong khi biên gộp giảm; cần kiểm chứng lịch thu tiền chuyển đổi đất.')
     return True
 
-def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show_summary=True,interactive=False,dark=True,events=None,sector_strength=None):
+def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show_summary=True,interactive=False,dark=True,events=None,sector_strength=None,separate_profile=False):
     if not enabled(code):return False
     import research_data_v301 as R
     from stock_navigation_v311 import anchor
@@ -110,7 +110,7 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
         manual=sections(shared) if shared else manual_notes(code,root)
         notes,_=saved_notes(code,root)
         info=R.row_for(root,'thong_tin_chung.csv',code)
-        with st.expander('Hồ sơ doanh nghiệp & tài liệu gốc'):
+        with st.expander('Mô hình kinh doanh & tài liệu gốc' if separate_profile else 'Hồ sơ doanh nghiệp & tài liệu gốc'):
             if manual.get('profile'):st.markdown(compact_markdown(manual['profile']))
             else:
                 for item in notes.get('profile',[]):st.markdown(item['text']);st.caption(item['source']+' · '+item['date'])
@@ -120,9 +120,9 @@ def render(st,code,groups,meta,price,day,valuation_note,flow=None,root=None,show
                     official=profile(code,root,today())
                     if official:st.markdown(official['text']);st.caption(official['source']+' · '+official['published'])
             website=R.source_url(info.get('Website'))
-            if website:st.markdown('[Website doanh nghiệp]('+website+')')
+            if website and not separate_profile:st.markdown('[Website doanh nghiệp]('+website+')')
             for key in ('Vốn điều lệ (tỷ)','%freefloat','%room NN còn lại'):
-                if R.clean(info.get(key)):st.write(key+': '+fmt(info[key]))
+                if not separate_profile and R.clean(info.get(key)):st.write(key+': '+fmt(info[key]))
     except (OSError,ValueError,TypeError,KeyError,ImportError) as exc:st.caption('Chưa đọc được hồ sơ nguồn cũ: '+type(exc).__name__)
     anchor(st,'finance')
     from financial_premium_v3318f1b import render as render_financial_premium
