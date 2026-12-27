@@ -1,4 +1,5 @@
 """MIN B1 read-only public source diagnostics; no authentication, no production writes."""
+import socket, http.client
 import argparse, collections, datetime as dt, hashlib, json, re, time, unicodedata, urllib.request, urllib.error, urllib.parse, zipfile
 from pathlib import Path
 from html.parser import HTMLParser
@@ -51,6 +52,20 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
 class Probe:
     def __init__(self,timeout=12): self.timeout=timeout; self.events=[]; self.blocked=set(); self.opener=urllib.request.build_opener(SafeRedirect())
     def get(self,name,url):
+        # B27 bounded retries for transient transport/server failures only.
+        # Never retry authorization/rate-limit blocks or bypass redirect guards.
+        for attempt in range(1,4):
+            x=self._get_once(name,url)
+            e=self.events[-1]; e['attempt']=attempt
+            transient=(e['status']=='HTTP_ERROR' and e.get('http_status') in (408,500,502,503,504)) or e.get('retryable_transport',False)
+            if x is not None and not rows(x) and (isinstance(x,list) or isinstance(x,dict) and isinstance(x.get('data'),list)):
+                e['status']='EMPTY_OR_UNSUCCESSFUL_ROWS'
+                transient=True
+            if x is not None and not (isinstance(x,list) or isinstance(x,dict) and isinstance(x.get('data'),list)):
+                e['status']='UNRECOGNIZED_ROW_SCHEMA'
+            if not transient or attempt==3: return x
+            time.sleep(attempt)
+    def _get_once(self,name,url):
         host=urllib.parse.urlsplit(url).hostname; e={'name':name,'url':url,'observed_at':now()}; self.events.append(e)
         if host in self.blocked: e['status']='SKIPPED_HOST_BLOCKED';return None
         req=urllib.request.Request(url,headers={'User-Agent':'MIN-Public-Data-Diagnostic/1.0','Accept':'application/json'})
@@ -64,5 +79,9 @@ class Probe:
             e['http_status']=ex.code; e['status']='HTTP_ERROR'
             if ex.code in (401,403,429): self.blocked.add(host)
         except (ValueError,UnicodeError): e['status']='INVALID_JSON_OR_HTML'
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.IncompleteRead, http.client.RemoteDisconnected) as ex:
+            reason=getattr(ex,'reason',ex)
+            e['status']='UNAVAILABLE'; e['error_type']=type(ex).__name__; e['reason_type']=type(reason).__name__
+            e['retryable_transport']=isinstance(reason,(TimeoutError,ConnectionError,socket.gaierror,http.client.IncompleteRead,http.client.RemoteDisconnected))
         except Exception as ex: e['status']='UNAVAILABLE';e['error_type']=type(ex).__name__
         return None

@@ -196,6 +196,24 @@ def publish(root,doc,approved=False,kbs_approved=False):
     finally:os.unlink(tmp)
     return path
 
+def source_status(events):
+    # Safe public aggregate only; no provider response bodies or symbol rows.
+    fields=('name','attempt','status','http_status','error_type','reason_type')
+    return [{**{k:e[k] for k in fields if k in e}, **({'root_type':e['schema']['root_type'],'row_count':e['schema']['row_count']} if 'schema' in e else {})} for e in events]
+
+def last_good_status(root,observed_at):
+    day=dt.datetime.fromisoformat(observed_at).date()
+    out=dict(status='NO_APPROVED_SNAPSHOT',used_as_live=False,published=False,observed_date=None,age_days=None)
+    try:
+        old=latest(root,day)
+        if old:
+            if old.get('icb_conflict_symbols'): raise ValueError('conflicted historical snapshot')
+            date=dt.date.fromisoformat(old['observed_date'])
+            out.update(status='RETAINED_NOT_USED',observed_date=old['observed_date'],age_days=(day-date).days)
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):
+        out['status']='INVALID_HISTORICAL_SNAPSHOT'
+    return out
+
 def main():
     p=argparse.ArgumentParser();p.add_argument('--root',default='data');p.add_argument('--report',required=True);p.add_argument('--private-snapshot');p.add_argument('--publish',action='store_true');p.add_argument('--audit-dir',help='Local-only detailed mapping audit');a=p.parse_args(); q=H.Probe(); report=Path(a.report)
     if a.publish and a.audit_dir:raise SystemExit('STOP: audit is probe-only')
@@ -218,11 +236,19 @@ def main():
             from sector_readiness_v33181b26 import readiness
             r['publication_readiness_v33181b26']=readiness(doc,r,a.root,a.audit_dir)
             print('V33181B26_READINESS',json.dumps(r['publication_readiness_v33181b26'],ensure_ascii=True),flush=True)
+            from sector_subindustry_v33181b27 import subindustry_audit
+            r['subindustry_v33181b27']=subindustry_audit(doc,a.audit_dir)
+            print('V33181B27_SUBINDUSTRY',json.dumps(r['subindustry_v33181b27'],ensure_ascii=True),flush=True)
         if a.private_snapshot:Path(a.private_snapshot).write_text(json.dumps(doc,ensure_ascii=False),encoding='utf-8')
         if a.publish:
             path=publish(a.root,doc,approved=True,kbs_approved=os.environ.get('MIN_PUBLIC_KBS_CATALOG_APPROVED')=='true');r['published']=bool(path);r['path']=str(path) if path else ''
+        print('V33181B27_SOURCE_STATUS',json.dumps(source_status(q.events),ensure_ascii=True),flush=True)
         report.write_text(json.dumps(r,ensure_ascii=False,indent=2),encoding='utf-8')
         print('V33181B2_ACTUAL_COVERAGE',json.dumps({k:r[k] for k in ('observed_date','total','boards','icb_matched','min_mapped','child_mapped','mapping_states')},ensure_ascii=True));print('DYNAMIC_SECTOR_V33181B2_PROBE_SUCCESS')
     except Exception as e:
-        report.write_text(json.dumps({'status':'STOP','reason':str(e),'http_checks':q.events,'catalog_diagnostic':audit,'icb_diagnostic':icb_audit},ensure_ascii=False,indent=2),encoding='utf-8');raise SystemExit('STOP: '+str(e))
+        # No fallback substitution: a previous approved snapshot remains untouched.
+        fallback=last_good_status(a.root,H.now())
+        print('V33181B27_SOURCE_STATUS',json.dumps(source_status(q.events),ensure_ascii=True),flush=True)
+        print('V33181B27_LAST_GOOD',json.dumps(fallback,ensure_ascii=True),flush=True)
+        report.write_text(json.dumps({'status':'STOP','reason':str(e),'http_checks':q.events,'catalog_diagnostic':audit,'icb_diagnostic':icb_audit,'last_good':fallback},ensure_ascii=False,indent=2),encoding='utf-8');raise SystemExit('STOP: '+str(e))
 if __name__=='__main__':main()
