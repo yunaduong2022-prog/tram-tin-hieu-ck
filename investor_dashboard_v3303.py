@@ -273,6 +273,9 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
             if _b28_doc is not None:
                 from sector_preview_ui_v33181b28 import home as _b28_home
                 _b28_home(st,_b28_doc,raw,asof,goto,open_symbol,set(codes))
+                with st.expander('Triển vọng ngành · đồng thuận CTCK',expanded=False):
+                    from sector_unified_ui_v33181b30 import consensus
+                    consensus(st,_b28_doc,goto,compact=True)
             else:
                 if hose_scope is not None:st.caption('Chỉ cổ phiếu HOSE có lịch sử trong kho; xếp hạng theo engine gốc.')
                 if sector_loader is not None:

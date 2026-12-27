@@ -71,7 +71,7 @@ def calculate(doc, raw, asof, benchmark, period, board='HOSE'):
     b=pd.Series(benchmark,dtype=float).copy(); b.index=pd.to_datetime(b.index,errors='coerce').normalize()
     b=b[~b.index.isna() & ~b.index.duplicated(keep=False)].sort_index()
     b=b.loc[b.index<=end]; b=b.where(b.gt(0)&b.lt(float('inf'))).dropna()
-    empty={'catalog':cat,'sectors':pd.DataFrame(),'stocks':pd.DataFrame(),'period':period,'asof':end,'reason':'','scores':pd.DataFrame()}
+    empty={'catalog':cat,'sectors':pd.DataFrame(),'stocks':pd.DataFrame(),'period':period,'asof':end,'reason':'','scores':pd.DataFrame(),'technical':pd.DataFrame()}
     if len(b)<=period or b.index[-1]!=end:
         return {**empty,'reason':'Thiếu VN-Index đúng ngày hoặc chưa đủ phiên.'}
     if end.date()>dt.date.fromisoformat(doc['observed_date']):
@@ -86,10 +86,10 @@ def calculate(doc, raw, asof, benchmark, period, board='HOSE'):
     # Existing absolute strength methodology, with official session grid preserved by a
     # benchmark marker row per session. Marker is never a group member.
     marker=pd.DataFrame({'Mã':'VNINDEX','Ngày':dates,'Giá đóng cửa':b.reindex(dates).values,'Khối lượng khớp lệnh':float('nan')})
-    scores,_,_=C.analytics(pd.concat([x,marker],ignore_index=True),b,cat['parents'],end)
+    scores,technical,_=C.analytics(pd.concat([x,marker],ignore_index=True),b,cat['parents'],end)
     if not sectors.empty and not scores.empty:
         sectors=sectors.merge(scores[['Ngành','Điểm ngành','Chất lượng điểm']],on='Ngành',how='left',validate='one_to_one')
-    return {**empty,'sectors':sectors,'stocks':stocks,'scores':scores}
+    return {**empty,'sectors':sectors,'stocks':stocks,'scores':scores,'technical':technical}
 
 
 def member_table(result, parent, child=None):

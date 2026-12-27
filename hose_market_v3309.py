@@ -90,6 +90,7 @@ def build(raw,asof,root=ROOT,identity=None):
 
 def scope_caption(ctx):
     n=len(ctx['codes']); q=sum(x['pct'] is not None for x in ctx['quotes'].values())
+    if ctx.get('preview_catalog'):return f'{n} mã HOSE theo snapshot B30 quan sát; chưa xác minh niêm yết · {q}/{n} mã có biến động giá'
     label=f'{n} cổ phiếu niêm yết HOSE theo danh mục SSI cùng phiên' if ctx['catalog_complete'] else f'{n} mã HOSE theo danh mục iBoard công khai; chưa xác minh đủ toàn sàn' if ctx.get('public_catalog') else f'{n} mã nhận diện HOSE trong kho hiện có; chưa xác minh đủ danh mục'
     return label+f' · {q}/{n} mã có biến động giá'
 

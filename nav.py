@@ -89,6 +89,24 @@ _SCROLL_TOP_JS = """<script>
 </script>"""
 
 
+def _sector_preview():
+    return bool(st.session_state.get('_min_b30_preview'))
+
+
+def _subs(main):
+    if main == 'Ngành' and _sector_preview():
+        from sector_unified_v33181b30 import TABS
+        return list(TABS)
+    return MENU[main]
+
+
+def _sector_route(sub):
+    if _sector_preview():
+        from sector_unified_v33181b30 import route
+        return route(sub)
+    return normalize_sector_sub(sub)
+
+
 def _reset_sub():
     ss = st.session_state
     main = ss.get("nav_main")
@@ -102,12 +120,12 @@ def _reset_sub():
         ss.pop("_min33162_section", None)
         ss["_scroll_top"] = True
     if main == "Ngành":
-        remembered = normalize_sector_sub(remembered)
+        remembered = _sector_route(remembered)
     if main == "Bộ lọc & Backtest":
         ss["nav_filter_group"] = FILTER_DEFAULT
         ss["nav_sub"] = FILTER_GROUPS[FILTER_DEFAULT][0]
     else:
-        ss["nav_sub"] = remembered if remembered in MENU[main] else (MENU[main] or [None])[0]
+        ss["nav_sub"] = remembered if remembered in _subs(main) else (_subs(main) or [None])[0]
 
 
 def goto(main: str, sub: str | None = None):
@@ -118,7 +136,7 @@ def goto(main: str, sub: str | None = None):
     StreamlitWidgetAlreadyInstantiatedError. Ta chỉ ghi "yêu cầu chuyển trang", rồi rerun;
     render_nav() ở đầu lượt sau sẽ áp dụng TRƯỚC khi tạo widget.
     """
-    default_sub = FILTER_GROUPS[FILTER_DEFAULT][0] if main == "Bộ lọc & Backtest" else (MENU[main] or [None])[0]
+    default_sub = FILTER_GROUPS[FILTER_DEFAULT][0] if main == "Bộ lọc & Backtest" else (_subs(main) or [None])[0]
     st.session_state["_nav_pending"] = (main, sub or default_sub)
     st.rerun()
 
@@ -157,7 +175,7 @@ def render_nav():
             main = st.session_state.get("_nav_last_main", DEFAULT_MAIN)
             st.session_state["nav_main"] = main
         st.session_state["_nav_last_main"] = main
-        subs = MENU[main]
+        subs = _subs(main)
         sub = None
         if main == "Cổ phiếu":
             # No intermediate widget: the existing OnePage anchor menu is the visible submenu.
@@ -188,7 +206,7 @@ def render_nav():
             with sub_parent.container(key="nav-sub"):
                 if main == "Ngành":
                     current = st.session_state.get("nav_sub")
-                    normalized = normalize_sector_sub(current)
+                    normalized = _sector_route(current)
                     if normalized != current: st.session_state["nav_sub"] = normalized
                 if st.session_state.get("nav_sub") not in subs:
                     st.session_state["nav_sub"] = subs[0]
