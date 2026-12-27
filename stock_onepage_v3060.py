@@ -65,7 +65,7 @@ def fmt(v):
     return (f'{n:,.2f}'.rstrip('0').rstrip('.').translate(str.maketrans(',.','.,')) if n is not None else R.clean(v)) or '—'
 
 
-def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frames_d=None,asof_prices=None,events=None,foundation=False,navigation=False,sector_strength=None):
+def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frames_d=None,asof_prices=None,events=None,foundation=False,navigation=False,sector_strength=None,premium_summary_slot=None):
     import streamlit as st
     from stock_profile_ui_v3062 import sections, compact_markdown, facts_html
     from research_glossary_v3181 import show_glossary
@@ -123,6 +123,14 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     elif _layout_pilot and code!='PHR':
         from financial_dashboard_hose_v3318f3e2b import load as _load_financial_hose
         _f3e1_data=_load_financial_hose(st,code,asof)
+    if premium_summary_slot is not None and _layout_pilot and code not in ('PHR','IDC'):
+        # Same read-only data object as the financial dashboard, no additional R2 fetch.
+        from stock_research_hose_premium_v3318f3e2c import render as _render_hose_summary
+        with premium_summary_slot.container():
+            try:
+                _render_hose_summary(st,code,_f3e1_data,p,groups,root,asof,price,day,_layout_theme.is_dark())
+            except (OSError,ValueError,TypeError,KeyError,ImportError,ArithmeticError):
+                st.caption('Tổng quan doanh nghiệp: chưa thể đọc đủ nguồn. Các mục chi tiết vẫn hiển thị.')
     left,right=st.columns([1,1.2]) if navigation and not _layout_pilot else (st.container(),st.container())
     with left:
         heading('overview','Tổng quan doanh nghiệp')
