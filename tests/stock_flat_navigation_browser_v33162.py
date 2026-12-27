@@ -20,6 +20,8 @@ st.caption('ROUTE:'+str(main)+'/'+str(sub))
 if main=='Cổ phiếu' and sub=='Biểu đồ':
     code=st.session_state['selected_code']
     items=F.section_items(code,{'VNINDEX'},phr_items=PHR_NAV)
+    from company_profile_v3318f3e2d import menu as profile_menu
+    if 'broker' in dict(items):items=profile_menu(items)
     # Real Streamlit wrapper nesting: the navigation parent is shorter than the page.
     with st.container(key='min33163_short_outer',gap=None):
         with st.container(key='min3314_nav_slot',gap=None):
@@ -76,7 +78,7 @@ def run():
                         expect(main.locator('button')).to_have_count(8)
                         main.get_by_text('Cổ phiếu',exact=False).click();route('Biểu đồ')
                         menu=page.locator('.st-key-min3314_nav_slot');links=menu.locator('nav.min311-nav a')
-                        expect(links).to_have_count(10);expect(links.first).to_contain_text('Kỹ thuật');expect(page.get_by_text('SYMBOL:PHR',exact=True)).to_be_visible()
+                        expect(links).to_have_count(11);expect(links.first).to_contain_text('Kỹ thuật');expect(page.get_by_text('SYMBOL:PHR',exact=True)).to_be_visible()
                         stats=menu.get_by_role('button',name='Thống kê giao dịch',exact=True);expect(stats).to_be_visible()
                         # On desktop, the stats button and anchor menu occupy the same row.
                         page.wait_for_function('''() => {const a=document.querySelector('.st-key-min3314_nav_slot nav.min311-nav');const b=document.querySelector('.st-key-min33162_open_stats button');if(!a||!b)return false;const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return x.width>0&&y.width>0&&x.right<=y.left+2&&Math.abs((x.top+x.bottom-y.top-y.bottom)/2)<24}''')
@@ -94,7 +96,7 @@ def run():
                                 const hit=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);
                                 return r.top>=-2&&r.top<250&&r.bottom<innerHeight&&q.width>0&&q.height>0&&a.contains(hit)&&(!active||a.getAttribute('aria-current')==='location');
                             }""",arg={'section':section,'active':active})
-                        for section in ('overview','finance','valuation','events','thesis','technical','overview'):
+                        for section in ('company-profile','overview','finance','valuation','events','thesis','technical','chart','overview'):
                             reachable(section)
                             menu.locator('a[href="#min311-'+section+'"]').click()
                             page.wait_for_function('(s)=>location.hash==="#min311-"+s',arg=section)
@@ -103,15 +105,15 @@ def run():
                         # Ensure the stats control is also genuinely clickable while pinned.
                         page.wait_for_function("""()=>{const b=document.querySelector('.st-key-min33162_open_stats button');if(!b)return false;const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))}""")
                         expect(stats).to_be_visible();stats.click();route('Thống kê giao dịch')
-                        sm=page.locator('.st-key-min33162_stats_menu');expect(sm.locator('[data-testid="stButtonGroup"] button')).to_have_count(11);expect(page.get_by_text('STATISTICS_RENDERER',exact=True)).to_be_visible()
+                        sm=page.locator('.st-key-min33162_stats_menu');expect(sm.locator('[data-testid="stButtonGroup"] button')).to_have_count(12);expect(page.get_by_text('STATISTICS_RENDERER',exact=True)).to_be_visible()
                         page.get_by_role('button',name='Simulate statistics selection HPG').click();route('Thống kê giao dịch')
-                        sm.locator('button').filter(has_text='Định giá').click();route('Biểu đồ')
+                        sm.locator('button').filter(has_text='Hồ sơ DN').click();route('Biểu đồ')
                         expect(page.get_by_text('SYMBOL:PHR',exact=True)).to_have_count(1)
-                        page.wait_for_function('location.hash==="#min311-valuation"')
-                        page.wait_for_function('''() => {const e=document.getElementById('min311-valuation'),m=document.querySelector('.st-key-min3314_nav_slot');return e&&m&&e.getBoundingClientRect().top>=m.getBoundingClientRect().bottom-5&&e.getBoundingClientRect().top<innerHeight}''')
+                        page.wait_for_function('location.hash==="#min311-company-profile"')
+                        page.wait_for_function('''() => {const e=document.getElementById('min311-company-profile'),m=document.querySelector('.st-key-min3314_nav_slot');return e&&m&&e.getBoundingClientRect().top>=m.getBoundingClientRect().bottom-5&&e.getBoundingClientRect().top<innerHeight}''')
                         # Stats retains its independent route and existing direct-open behavior.
                         stats.click();route('Thống kê giao dịch');page.get_by_role('button',name='Open HPG directly').click();route('Biểu đồ')
-                        expect(page.get_by_text('SYMBOL:HPG',exact=True)).to_have_count(1);expect(links).to_have_count(10)
+                        expect(page.get_by_text('SYMBOL:HPG',exact=True)).to_have_count(1);expect(links).to_have_count(11)
                         page.set_viewport_size({'width':390,'height':844})
                         menu.locator('a[href="#min311-technical"]').click();page.wait_for_function('location.hash==="#min311-technical"')
                         expect(stats).to_be_visible();page.wait_for_function('''() => {const e=document.querySelector('.st-key-min3314_nav_slot');const b=document.querySelector('.st-key-min33162_open_stats button');if(!e||!b)return false;const r=b.getBoundingClientRect();return e.scrollWidth<=e.clientWidth+3&&r.left>=0&&r.right<=innerWidth+3}''')

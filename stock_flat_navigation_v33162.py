@@ -105,7 +105,7 @@ def flat_css():
 def browser_script(section=None):
     """Measure the real sticky rows; resume one explicit section after stats."""
     # JSON plus a whitelist means no user-provided JavaScript or selectors.
-    if section is not None and section not in {k for k,_ in STANDARD} | {'broker','thesis'}:
+    if section is not None and section not in {k for k,_ in STANDARD} | {'broker','thesis','company-profile'}:
         section = 'technical'
     return r'''<script>(function(){
  const section=__SECTION__;
@@ -219,6 +219,8 @@ def render_statistics_menu(st, index_codes, goto):
     if RETURN_CODE not in state:
         state[RETURN_CODE]=state.get('selected_code')
     items=section_items(state.get(RETURN_CODE) or state.get('selected_code'),index_codes)
+    from company_profile_v3318f3e2d import menu as profile_menu
+    if 'broker' in dict(items):items=profile_menu(items)
     labels=dict(items+[(STATS_ID,STATISTICS)])
     with st.container(key='min33162_stats_menu',gap=None):
         st.html(flat_css())
