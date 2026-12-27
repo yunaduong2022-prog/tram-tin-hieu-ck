@@ -268,32 +268,38 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
     with z:
         with st.container(border=True):
             head('Ngành & cổ phiếu đáng chú ý')
-            if hose_scope is not None:st.caption('Chỉ cổ phiếu HOSE có lịch sử trong kho; xếp hạng theo engine gốc.')
-            if sector_loader is not None:
-                window=st.radio('Khung ngành',['Phiên','Tuần','Tháng','Quý'],horizontal=True,key='min3304_sector_period',label_visibility='collapsed')
-                try:
-                    sector_table=sector_loader({'Phiên':1,'Tuần':5,'Tháng':20,'Quý':60}[window]);leaders=sector_rows(sector_table)
-                except (ImportError,OSError,ValueError,TypeError,KeyError,AttributeError):sector_table=None;leaders=[]
-                if leaders:
-                    headers=st.columns([2.2,1,0.9,0.85],gap='small')
-                    for col,label in zip(headers,['Ngành','% kỳ','Mã','RS đpt']):col.markdown('<div class="min7group">'+esc(label)+'</div>',unsafe_allow_html=True)
-                    valid_codes=set(codes) if hose_scope is None else set(codes)&set(hose_scope['codes'])
-                    for i,(name,change,rs,code,leading) in enumerate(leaders):
-                        aa,bb,cc,dd=st.columns([2.2,1,0.9,0.85],gap='small')
-                        with aa:
-                            status='<br><small>Dẫn sóng</small>' if leading else ''
-                            st.markdown(f'<div class="min7sector"><b>{esc(name)}</b>{status}</div>',unsafe_allow_html=True)
-                        with bb:st.markdown(f'<div class="min7sector" style="color:{sign(change)}"><b>{esc(h._pct(change))}</b></div>',unsafe_allow_html=True)
-                        with cc:
-                            if code in valid_codes:st.button(code,key=f'min3307_stock_{i}_{code}',on_click=open_symbol,args=(code,),use_container_width=True)
-                            else:st.caption(code or '—')
-                            for extra in final.ranked_codes(sector_table,name,code,valid_codes)[1:]:
-                                st.button(extra,key=f'min3308_stock_{i}_{extra}',on_click=open_symbol,args=(extra,),use_container_width=True)
-                        with dd:st.markdown(f'<div class="min7sector" style="color:{sign(rs)}">{esc(h._fmt(rs))}</div>',unsafe_allow_html=True)
-                    st.caption('Thứ tự từ engine Dòng dẫn sóng MIN; tối đa 3 mã khi có bảng hạng cùng ngành/kỳ; RS đpt của ngành. Không phải tín hiệu mua.')
-                else:st.caption('Chưa có xếp hạng ngành hợp lệ cùng phiên.')
-            else:st.caption('Chưa kết nối engine ngành trong môi trường này.')
-            go('Sóng ngành dẫn dắt','Ngành','Dòng dẫn sóng','min3303_sector')
+            from sector_preview_v33181b28 import configured as _b28_configured
+            _b28_doc = _b28_configured(st) if is_eod else None
+            if _b28_doc is not None:
+                from sector_preview_ui_v33181b28 import home as _b28_home
+                _b28_home(st,_b28_doc,raw,asof,goto,open_symbol,set(codes))
+            else:
+                if hose_scope is not None:st.caption('Chỉ cổ phiếu HOSE có lịch sử trong kho; xếp hạng theo engine gốc.')
+                if sector_loader is not None:
+                    window=st.radio('Khung ngành',['Phiên','Tuần','Tháng','Quý'],horizontal=True,key='min3304_sector_period',label_visibility='collapsed')
+                    try:
+                        sector_table=sector_loader({'Phiên':1,'Tuần':5,'Tháng':20,'Quý':60}[window]);leaders=sector_rows(sector_table)
+                    except (ImportError,OSError,ValueError,TypeError,KeyError,AttributeError):sector_table=None;leaders=[]
+                    if leaders:
+                        headers=st.columns([2.2,1,0.9,0.85],gap='small')
+                        for col,label in zip(headers,['Ngành','% kỳ','Mã','RS đpt']):col.markdown('<div class="min7group">'+esc(label)+'</div>',unsafe_allow_html=True)
+                        valid_codes=set(codes) if hose_scope is None else set(codes)&set(hose_scope['codes'])
+                        for i,(name,change,rs,code,leading) in enumerate(leaders):
+                            aa,bb,cc,dd=st.columns([2.2,1,0.9,0.85],gap='small')
+                            with aa:
+                                status='<br><small>Dẫn sóng</small>' if leading else ''
+                                st.markdown(f'<div class="min7sector"><b>{esc(name)}</b>{status}</div>',unsafe_allow_html=True)
+                            with bb:st.markdown(f'<div class="min7sector" style="color:{sign(change)}"><b>{esc(h._pct(change))}</b></div>',unsafe_allow_html=True)
+                            with cc:
+                                if code in valid_codes:st.button(code,key=f'min3307_stock_{i}_{code}',on_click=open_symbol,args=(code,),use_container_width=True)
+                                else:st.caption(code or '—')
+                                for extra in final.ranked_codes(sector_table,name,code,valid_codes)[1:]:
+                                    st.button(extra,key=f'min3308_stock_{i}_{extra}',on_click=open_symbol,args=(extra,),use_container_width=True)
+                            with dd:st.markdown(f'<div class="min7sector" style="color:{sign(rs)}">{esc(h._fmt(rs))}</div>',unsafe_allow_html=True)
+                        st.caption('Thứ tự từ engine Dòng dẫn sóng MIN; tối đa 3 mã khi có bảng hạng cùng ngành/kỳ; RS đpt của ngành. Không phải tín hiệu mua.')
+                    else:st.caption('Chưa có xếp hạng ngành hợp lệ cùng phiên.')
+                else:st.caption('Chưa kết nối engine ngành trong môi trường này.')
+                go('Sóng ngành dẫn dắt','Ngành','Dòng dẫn sóng','min3303_sector')
     with k:
         with st.container(border=True):
             head('Dòng tiền giao dịch')

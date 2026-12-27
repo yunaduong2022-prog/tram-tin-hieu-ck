@@ -5656,6 +5656,13 @@ def _route_inner():
             return NNH.render(_hose['frame'], mkt, WL.GROUPS, DATA_KEY+'|HOSE3309|'+','.join(_hose['codes']), live=False, asof=f"{latest_date:%d/%m/%Y}")
         return NNH.render(raw, mkt, WL.GROUPS, DATA_KEY + (pd.Timestamp.now().strftime("|%H%M") if _live else ""), live=_live, asof=f"{latest_date:%d/%m/%Y}")
     if main == "Ngành":
+        # B28 local-only preview; other sector tabs retain legacy behavior.
+        if data_mode == MODE_EOD and sub in ("Tổng quan ngành", "Dòng dẫn sóng", "Sức mạnh cổ phiếu"):
+            from sector_preview_v33181b28 import configured as _b28_configured
+            _b28_doc = _b28_configured(st)
+            if _b28_doc is not None:
+                from sector_preview_ui_v33181b28 import sectors as _b28_sectors
+                return _b28_sectors(st, _b28_doc, raw, latest_date, _cap_open, set(res_df["Mã"].astype(str)))
         import min_sector_ui_v3160 as MSI
         caps, funds = _wb_meta_maps(WY_KEY)
         def _sector_legacy(mode, sector=None):
