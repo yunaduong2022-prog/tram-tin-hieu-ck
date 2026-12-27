@@ -6,7 +6,8 @@ from math import isfinite
 PILOT=('IDC',)
 
 def enabled(code):
-    return str(code).strip().upper() in PILOT
+    from stock_research_layout_v3318f3e1a import enabled as layout_enabled
+    return layout_enabled(code)
 
 def trend_state(note):
     # Use both displayed MA relations only. Missing/equality/rounded ambiguity are not trend signals.
@@ -45,8 +46,11 @@ RISK_PROFILES={'IDC':(
  ('Ghi nhận & thu tiền','Tiến độ bàn giao, điều khoản thanh toán, khoản phải thu và CFO.'),
  ('Điện, nước & dịch vụ','Sản lượng, giá bán, chi phí vận hành và biên lợi nhuận.'))}
 
-def risk_html(code,dark=True):
+def risk_html(code,dark=True,groups=None):
     from stock_research_presentation_v3318f3e1b import _wrap,_cards
     rows=RISK_PROFILES.get(code)
+    if not rows and groups is not None and enabled(code):
+        from stock_research_hose_v3318f3e2 import sector_risks
+        rows=sector_risks(code,groups)
     if not rows:return ''
     return _wrap('<b>Nhóm rủi ro cần theo dõi</b><small>Khung nghiên cứu định tính, không phải kết luận rủi ro đã xảy ra hay xếp hạng mức độ.</small>'+_cards([(t,escape(v)) for t,v in rows]),dark)

@@ -10,6 +10,9 @@ import nav as NAV
 import stock_flat_navigation_v33162 as F
 from stock_navigation_v311 import nav,anchor
 from stock_research_unified_v3172 import NAV as PHR_NAV
+# Deterministic provider catalog for real browser navigation; no network.
+import stock_research_hose_v3318f3e2 as hose_scope
+hose_scope.catalog=lambda *a,**k:{'stocks':{'HPG':{}}}
 st.set_page_config(layout='wide')
 st.session_state.setdefault('selected_code','PHR')
 main,sub=NAV.render_nav()
@@ -108,7 +111,7 @@ def run():
                         page.wait_for_function('''() => {const e=document.getElementById('min311-valuation'),m=document.querySelector('.st-key-min3314_nav_slot');return e&&m&&e.getBoundingClientRect().top>=m.getBoundingClientRect().bottom-5&&e.getBoundingClientRect().top<innerHeight}''')
                         # Stats retains its independent route and existing direct-open behavior.
                         stats.click();route('Thống kê giao dịch');page.get_by_role('button',name='Open HPG directly').click();route('Biểu đồ')
-                        expect(page.get_by_text('SYMBOL:HPG',exact=True)).to_have_count(1);expect(links).to_have_count(8)
+                        expect(page.get_by_text('SYMBOL:HPG',exact=True)).to_have_count(1);expect(links).to_have_count(10)
                         page.set_viewport_size({'width':390,'height':844})
                         menu.locator('a[href="#min311-technical"]').click();page.wait_for_function('location.hash==="#min311-technical"')
                         expect(stats).to_be_visible();page.wait_for_function('''() => {const e=document.querySelector('.st-key-min3314_nav_slot');const b=document.querySelector('.st-key-min33162_open_stats button');if(!e||!b)return false;const r=b.getBoundingClientRect();return e.scrollWidth<=e.clientWidth+3&&r.left>=0&&r.right<=innerWidth+3}''')

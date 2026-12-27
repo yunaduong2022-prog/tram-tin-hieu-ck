@@ -15,9 +15,11 @@ class Fake:
     def __init__(self):self.parts=[]
     def html(self,s):self.parts.append(s)
 class Layout(unittest.TestCase):
-    def test_pilot_scope(self):
+    @patch('stock_research_hose_v3318f3e2.eligible',return_value=False)
+    def test_pilot_scope(self,_):
         self.assertTrue(L.enabled('IDC'));self.assertFalse(L.enabled('PHR'));self.assertFalse(L.enabled('HPG'));self.assertFalse(L.enabled('VNINDEX'))
-    def test_nav_matches_phr(self):
+    @patch('stock_research_hose_v3318f3e2.eligible',return_value=False)
+    def test_nav_matches_phr(self,_):
         self.assertEqual(M.section_items('IDC'),list(L.NAV));self.assertEqual(len(set(k for k,v in L.NAV)),10)
         self.assertEqual(M.section_items('HPG'),list(M.STANDARD));self.assertEqual(M.section_items('VNINDEX',{'VNINDEX'}),list(M.INDEX))
     def test_nav_real_links_and_css(self):

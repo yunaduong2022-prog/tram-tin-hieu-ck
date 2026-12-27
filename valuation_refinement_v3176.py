@@ -23,6 +23,8 @@ def compare_text(k,a,b):
     return '—' if a is None or b is None else f'{(a-b)*100:+.2f}'.replace('.',',')+' đpt'
 
 def kpis(cur,stats,annual,benchmarks,years,d,peer_day,scope):
+    from stock_research_common_v3318f3e1c import enabled as shared_layout
+    archived=not d and shared_layout(cur.get('symbol'))
     out='<div class="vi3175-meta">'+esc(('WiData · định giá phiên '+str(peer_day)+' · '+str(d.get('financial_period','')) if d else 'Nguồn lưu trữ MIN Trading · '+str(peer_day or 'chưa có ngày')))+' · đpt = điểm phần trăm</div><div class="vi3175-kpis">'
     def card(label,value,sub,comparisons=()):
         from research_refinement_v3185 import kpi_definition
@@ -35,11 +37,11 @@ def kpis(cur,stats,annual,benchmarks,years,d,peer_day,scope):
         val=cur.get(k); b=benchmarks[k]['mean'];med=benchmarks[k]['median']
         hlabel=f'TB {years} năm' if k in ('pe','pb') else 'TB 3 năm tài chính'
         slabel='TB nhóm tham chiếu' if scope=='peer' and d else ('TB ngành' if d else 'TB rổ lưu trữ')
-        out+=card(LABELS[k]+(' TTM' if k!='pb' else ''),fmt(val,k),('Snapshot lưu trữ · '+str(peer_day or 'chưa rõ ngày') if not d and cur.get('symbol')=='IDC' else 'Theo phiên') if k in ('pe','pb') else (str(d.get('financial_period')) if d else 'Kỳ theo nguồn lưu trữ'),[(hlabel,fmt(hist,k)+' · '+compare_text(k,val,hist)),(slabel,fmt(b,k)+' · '+compare_text(k,val,b)),('Trung vị ngành' if d and scope=='all' else 'Trung vị nhóm',fmt(med,k))])
+        out+=card(LABELS[k]+(' TTM' if k!='pb' else ''),fmt(val,k),('Snapshot lưu trữ · '+str(peer_day or 'chưa rõ ngày') if archived else 'Theo phiên') if k in ('pe','pb') else (str(d.get('financial_period')) if d else 'Kỳ theo nguồn lưu trữ'),[(hlabel,fmt(hist,k)+' · '+compare_text(k,val,hist)),(slabel,fmt(b,k)+' · '+compare_text(k,val,b)),('Trung vị ngành' if d and scope=='all' else 'Trung vị nhóm',fmt(med,k))])
     def extra(k,div,unit,dec):
         v=numeric(cur.get(k));return '—' if v is None else f'{v/div:,.{dec}f}'.translate(str.maketrans(',.','.,'))+' '+unit
     for label,k,div,unit,dec in [('EPS TTM','eps',1,'đ',0),('BVPS','bvps',1,'đ',0),('Vốn hóa','market_cap',1e9,'tỷ',0),('CP lưu hành','shares',1e6,'triệu',1)]:
-        out+=card(label,extra(k,div,unit,dec),'Theo phiên · '+str(peer_day or '—'))
+        out+=card(label,extra(k,div,unit,dec),('Snapshot lưu trữ' if archived else 'Theo phiên')+' · '+str(peer_day or '—'))
     return out+'</div>'
 
 def annual_chart(rows,dark):

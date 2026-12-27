@@ -149,6 +149,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
                     if not _business_rendered and (not navigation or not render_profile(st,code,official)):st.markdown(official['text'])
                     st.caption('Nguồn: '+official['source']+' · '+official['published'])
                     st.markdown('[Công bố doanh nghiệp]('+official['url']+')')
+                elif _layout_pilot:st.caption('Chưa có hồ sơ mô hình kinh doanh được xác nhận trong nguồn hiện có.')
                 elif not foundation:st.caption('Chưa có thông tin mô hình kinh doanh.')
         if p["valuation"]:
             with st.expander("Định giá hồ sơ lưu trữ") if navigation else st.container():
@@ -178,8 +179,13 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     imported=[r for r in all_quarters if r["period"] in window(asof)]
     if not _f3e1_active or st.checkbox('Xem dữ liệu tài chính và dự phóng nguồn cũ · đối chiếu riêng',key='idc_f3e1_legacy_finance'):
         if all_quarters:
-            selection=st.radio('Kỳ hiển thị',['4 quý','8 quý','12 quý','Theo năm'],index=1,horizontal=True,key='min3064_period_'+code)
-            show_quarters(st,all_quarters,asof,'export_quarters_'+code,selection=selection)
+            _archive_premium=False
+            if _layout_pilot and code!='IDC':
+                from stock_research_hose_v3318f3e2 import render_archive
+                _archive_premium=render_archive(st,code,all_quarters,asof,_layout_theme.is_dark())
+            if not _archive_premium:
+                selection=st.radio('Kỳ hiển thị',['4 quý','8 quý','12 quý','Theo năm'],index=1,horizontal=True,key='min3064_period_'+code)
+                show_quarters(st,all_quarters,asof,'export_quarters_'+code,selection=selection)
             with st.expander('Bảng kết quả kinh doanh · '+last_period,expanded=False):
                 st.html(financial_table(all_quarters,last_period,ttm,quarter_yoy,ttm_yoy))
                 st.caption('Nguồn: Vietcap · Chưa đối chiếu BCTC gốc.')
@@ -344,9 +350,9 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     if not navigation:st.divider()
     if sector_strength is not None:sector_strength()
     heading('flow','Dòng tiền')
-    if _layout_pilot:
+    if _layout_pilot and code=='IDC':
         st.caption('Dòng tiền doanh nghiệp theo BCTC thuộc mục Tài chính. Dữ liệu CFO nguồn FA cũ chỉ để đối chiếu riêng; không thay thế kỳ R2 thiếu hoặc chưa đối soát.')
-    if not _layout_pilot or st.checkbox('Xem dòng tiền doanh nghiệp · nguồn FA/lưu trữ cũ',key='min_e1c_legacy_cfo_'+code):
+    if not _layout_pilot or code!='IDC' or st.checkbox('Xem dòng tiền doanh nghiệp · nguồn FA/lưu trữ cũ',key='min_e1c_legacy_cfo_'+code):
         st.markdown('**Dòng tiền doanh nghiệp**')
         q=quality(code,root)
         if q:
@@ -381,7 +387,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     if _layout_pilot:
         _layout_heading(st,'thesis','Rủi ro cần theo dõi',_layout_theme.is_dark())
         from stock_research_common_v3318f3e1c import risk_html
-        risk=risk_html(code,_layout_theme.is_dark())
+        risk=risk_html(code,_layout_theme.is_dark(),groups=groups)
         if risk:st.html(risk)
         if manual.get('risks'):
             with st.expander('Nhận định rủi ro lưu trữ · chưa cập nhật',expanded=False):
