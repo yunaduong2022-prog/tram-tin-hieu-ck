@@ -46,9 +46,10 @@ def historical_context(frames, code, daily, market_day):
 
 def history_html(ctx,dark=True):
     if ctx is None:return _wrap('<b>Góc nhìn đa khung thời gian</b><small>Chưa đủ dữ liệu lịch sử phù hợp.</small>',dark)
-    cards=_cards([(name,note_html(ctx['notes'][name])) for name,_ in HORIZONS])
+    from stock_research_common_v3318f3e1c import trend_html, range_html
+    cards=_cards([(name,trend_html(ctx['notes'][name],dark)+note_html(ctx['notes'][name])) for name,_ in HORIZONS])
     rng='Chưa đủ 20 nến ngày hợp lệ.' if ctx['low'] is None else f"Khoảng giá 20 phiên quan sát: {fmt_vn(ctx['low'])} – {fmt_vn(ctx['high'])} nghìn đồng/CP. Không phải vùng hỗ trợ/kháng cự đã xác nhận."
-    return _wrap('<b>Góc nhìn đa khung thời gian · tham chiếu lịch sử</b><small>EOD của mã '+escape(ctx['day'])+' · Giá đóng cửa '+fmt_vn(ctx['price'])+' nghìn đồng/CP · Không dùng làm tín hiệu hiện tại.</small>'+cards+'<div class="min-e1b-card"><b>Vị trí giá &amp; yếu tố theo dõi</b>'+escape(rng)+'<small>Kịch bản chỉ đánh giá khi đủ dữ liệu phiên mới nhất. Không phát sinh điểm TA, khuyến nghị hoặc backtest.</small></div>',dark)
+    return _wrap('<b>Góc nhìn đa khung thời gian · tham chiếu lịch sử</b><small>EOD của mã '+escape(ctx['day'])+' · Giá đóng cửa '+fmt_vn(ctx['price'])+' nghìn đồng/CP · Không dùng làm tín hiệu hiện tại.</small>'+cards+'<div class="min-e1b-card"><b>Vị trí giá &amp; yếu tố theo dõi</b>'+escape(rng)+range_html(ctx['price'],ctx['low'],ctx['high'],dark)+'<small>Kịch bản chỉ đánh giá khi đủ dữ liệu phiên mới nhất. Không phát sinh điểm TA, khuyến nghị hoặc backtest.</small></div>',dark)
 
 
 def business_html(profile,dark=True):
@@ -59,7 +60,7 @@ def business_html(profile,dark=True):
     donut=f'''<div class="min-e1b-card"><b>Cơ cấu doanh thu thuần · {escape(profile['period'])} (xấp xỉ)</b><div role="img" aria-label="Điện, nước, dịch vụ và BOT {share}%; doanh thu còn lại {other}%" style="margin:12px auto;width:142px;height:142px;border-radius:50%;background:conic-gradient(#51c9a8 0 {share}%,#88acf5 {share}% 100%);display:grid;place-items:center"><div style="width:102px;height:102px;border-radius:50%;display:grid;place-items:center;background:{'#233242' if dark else '#f4f7fa'};font-size:25px;font-weight:700">{share}%</div></div><div>● Điện, nước, dịch vụ và BOT: <b style="display:inline">{share}%</b></div><div>● Doanh thu còn lại: {other}%</div><small>{other}% là phần còn lại, chưa phân tách từng mảng.</small></div>'''
     drivers='<div class="min-e1b-card"><b>Động lực tăng trưởng · yếu tố theo dõi</b><p><strong>Khu công nghiệp</strong> — tiến độ cho thuê, bàn giao và ghi nhận doanh thu.</p><p><strong>Mở rộng quỹ đất</strong> — pháp lý, đầu tư hạ tầng và khả năng đưa vào khai thác.</p><p><strong>Điện, nước &amp; dịch vụ</strong> — nhu cầu sử dụng hạ tầng, sản lượng và hiệu quả hoạt động.</p><small>Đây là các yếu tố nghiên cứu, không phải dự báo chắc chắn.</small></div>'
     rows=[('Quỹ đất thương phẩm','Diện tích còn lại'),('Cho thuê đất','Diện tích ký hợp đồng / bàn giao'),('Dự án mới','Pháp lý và tiến độ'),('Doanh thu tương lai','Hợp đồng và thời điểm ghi nhận')]
-    tracker='<div class="min-e1b-card" style="margin-top:10px"><b>Danh mục dự án &amp; tiến độ · cần xác minh</b><table><thead><tr><th>Chỉ tiêu</th><th>Thông tin cần theo dõi</th><th>Dữ liệu chi tiết</th></tr></thead><tbody>'+''.join('<tr><td>'+a+'</td><td>'+b+'</td><td>Chưa xác minh</td></tr>' for a,b in rows)+'</tbody></table></div>'
+    tracker='<details class="min-e1b-card" style="margin-top:10px"><summary><strong>Danh mục dự án &amp; tiến độ · cần xác minh</strong></summary><table><thead><tr><th>Chỉ tiêu</th><th>Thông tin cần theo dõi</th><th>Dữ liệu chi tiết</th></tr></thead><tbody>'+''.join('<tr><td>'+a+'</td><td>'+b+'</td><td>Chưa xác minh</td></tr>' for a,b in rows)+'</tbody></table></details>'
     return _wrap('<div>Phát triển và cho thuê hạ tầng khu công nghiệp, kết hợp điện, nước, dịch vụ và BOT.</div>'+cards+'<div class="min-e1b-pair">'+donut+drivers+'</div>'+tracker+'<small>Kế hoạch quỹ đất không phải diện tích đã khai thác. Nguồn: '+escape(profile['source'])+' · '+escape(profile['date'])+'</small>',dark)
 
 
