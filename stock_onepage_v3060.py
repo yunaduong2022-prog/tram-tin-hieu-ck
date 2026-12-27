@@ -142,7 +142,11 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
                 from stock_official_v3067 import profile
                 official=profile(code,root,asof)
                 if official:
-                    if not navigation or not render_profile(st,code,official):st.markdown(official['text'])
+                    _business_rendered=False
+                    if _layout_pilot:
+                        from stock_research_presentation_v3318f3e1b import render_business
+                        _business_rendered=render_business(st,code,official,_layout_theme.is_dark())
+                    if not _business_rendered and (not navigation or not render_profile(st,code,official)):st.markdown(official['text'])
                     st.caption('Nguồn: '+official['source']+' · '+official['published'])
                     st.markdown('[Công bố doanh nghiệp]('+official['url']+')')
                 elif not foundation:st.caption('Chưa có thông tin mô hình kinh doanh.')

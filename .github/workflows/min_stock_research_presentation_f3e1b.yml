@@ -1,0 +1,24 @@
+name: IDC presentation F3E1B
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  presentation:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'streamlit>=1.51,<2' 'plotly>=5.24,<7' 'pandas>=2,<3' 'pypdf>=5,<7' 'Pillow>=10,<13' tzdata
+      - run: python -m unittest discover -s tests -p test_stock_research_presentation_f3e1b.py -v
+      - run: python tests/research311_navigation_smoke.py
+      - run: echo STOCK_RESEARCH_PRESENTATION_F3E1B_SUCCESS
