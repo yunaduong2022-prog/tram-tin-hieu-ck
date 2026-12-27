@@ -89,6 +89,7 @@ def render(st,code,dark=True,result=None):
     if result is None:return False
     from financial_premium_v3318f1b import render_data
     d,m=result
-    st.caption('Thử nghiệm IDC · Đã kiểm tra tính toàn vẹn và quan hệ kế toán; mới đối chiếu một phần với nguồn công bố, chưa xác minh độc lập toàn bộ kỳ/phạm vi hợp nhất. Không dùng cho FA, định giá hay backtest.')
-    if m['excluded_cash']:st.warning('Lưu chuyển tiền tệ chưa đối soát: '+', '.join(m['excluded_cash'])+'. Ẩn 3 chỉ tiêu tiền của kỳ này, không cộng Năm/TTM qua kỳ thiếu.')
-    return render_data(st,'IDC',d,m,'Vietcap · R2 · IDC thử nghiệm · '+str(m['points'])+' điểm qua kiểm tra nội bộ · release '+m['release'][:12]+' · chưa tự cập nhật.',dark=dark,interactive=True)
+    caution=' Chỉ đối chiếu một phần BCTC gốc; chưa xác minh toàn bộ kỳ/phạm vi hợp nhất; không dùng cho FA, định giá, backtest.'
+    if m['excluded_cash']:
+        caution+=' ⚠ Lưu chuyển tiền tệ '+', '.join(m['excluded_cash'])+' chưa đối soát: ẩn 3 chỉ tiêu, không cộng Năm/TTM qua kỳ thiếu.'
+    return render_data(st,'IDC',d,m,'Vietcap · R2 · IDC thử nghiệm · '+str(m['points'])+' điểm qua kiểm tra nội bộ · release '+m['release'][:12]+' · chưa tự cập nhật.'+caution,dark=dark,interactive=True)

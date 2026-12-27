@@ -27,6 +27,8 @@ def section_items(code, index_codes=(), *, phr_items=None):
                 phr_items = ()
         if phr_items:
             return sorted(phr_items, key=lambda item:item[0]!='technical')
+    from stock_research_layout_v3318f3e1a import enabled, NAV
+    if enabled(code):return list(NAV)
     return list(STANDARD)
 
 
