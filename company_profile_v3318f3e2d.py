@@ -97,26 +97,17 @@ def pie(st,rows,key,dark):
 def render(st,code,root=None,asof=None,dark=True):
     import research_data_v301 as R
     from stock_navigation_v311 import anchor
-    root=R.ROOT if root is None else root;asof=asof or date.today()
+    import company_profile_sources_v3318f3e2e as E
+    root=R.ROOT if root is None else root;asof=asof or E.today()
     anchor(st,KEY)
     from financial_premium_v3318f1b import head_html
     st.html(head_html('','Hồ sơ doanh nghiệp & cơ cấu cổ đông',dark))
-    try:p=R.profile(code,root);info=R.row_for(root,'thong_tin_chung.csv',code)
-    except (OSError,ValueError,TypeError,KeyError,UnicodeError):p={};info={}
-    snap=load_snapshot(root,code,asof);ident=snap.get('identity',{});fields=ident.get('fields',{})
-    if not isinstance(fields,dict):fields={}
-    with st.container(border=True):
-        st.markdown('**Thông tin doanh nghiệp · '+escape(code)+'**')
-        st.dataframe([{'Thông tin':k,'Giá trị':v or '—'} for k,v in [
-            ('Tên doanh nghiệp',text(fields.get('legal_name')) or text(p.get('name'))),('Sàn theo hồ sơ lưu trữ',text(p.get('exchange'))),('Ngành theo hồ sơ lưu trữ',text(p.get('sector'))),('Năm thành lập',text(fields.get('founded'))),('Ngày niêm yết',day(fields.get('listed'),asof)),('Trụ sở chính',text(fields.get('headquarters'))),('Vốn điều lệ (tỷ)',text(fields.get('charter_capital_bn')) or text(info.get('Vốn điều lệ (tỷ)'))),('CP lưu hành',text(fields.get('shares_outstanding')) or text(info.get('SLCP lưu hành (cp)'))),('Free-float (%)',text(info.get('%freefloat'))),('Room NN còn lại (%)',text(info.get('%room NN còn lại')))]],hide_index=True,use_container_width=True)
-        st.caption('Tên/sàn/ngành và thông tin chứng khoán: hồ sơ MIN lưu trữ; trường không có ngày nguồn không được coi là số hiện hành. Room còn lại không phải tỷ lệ sở hữu nước ngoài.')
-        if ident:source(st,ident)
-        url=safe_url(fields.get('website')) or safe_url(info.get('Website'))
-        if url:st.link_button('Website doanh nghiệp',url)
+    snap=E.archive(root,code,asof)
+    E.render_identity(st,code,root,asof,snap,dark)
     l,r=st.columns([1.5,1])
     with l:
         with st.container(border=True):
-            st.markdown('**Cổ đông lớn**')
+            st.markdown('**Cổ đông lớn / danh sách công bố**')
             sh=snap.get('shareholders',{});rows=shareholder_rows(sh,asof) if sh else []
             if rows:
                 st.dataframe([{'Cổ đông':x['name'],'Loại':x['kind'] or '—','Số cổ phiếu':fmt(x['shares'],0),'Tỷ lệ (%)':fmt(x['pct']),'Ngày số liệu':x['as_of']} for x in rows],hide_index=True,use_container_width=True);source(st,sh)
@@ -125,7 +116,9 @@ def render(st,code,root=None,asof=None,dark=True):
         with st.container(border=True):
             st.markdown('**Cơ cấu cổ đông**')
             points=ownership_chart(rows,sh['as_of']) if rows and sh.get('non_overlapping') is True else []
-            if points:pie(st,points,'min_e2d_holders_'+code,dark)
+            if points:
+                pie(st,points,'min_e2d_holders_'+code,dark)
+                st.caption('Theo danh sách công bố '+sh['as_of']+'; phần còn lại không phải free-float.')
             else:st.caption('Chưa đủ tỷ lệ cùng ngày, không trùng lặp để vẽ cơ cấu.')
             st.markdown('**Sở hữu theo nhóm**')
             g=snap.get('ownership_groups',{});points=group_chart(g,asof)
