@@ -119,20 +119,35 @@ def render(st,code,dark=True,interactive=True):
     from financial_dashboard_r2_v3318f3d import load, source_caption
     try:data,meta=load(st)
     except (OSError,ValueError,TypeError,KeyError,AttributeError):return False
-    st.html(head_html('02','Bức tranh tài chính — PHR',dark,subtitle='Vietcap · '+str(meta['period_end'])))
-    mode=st.radio('Kỳ biểu đồ tài chính',MODES,horizontal=True,key='phr3171_fin_period') if interactive else 'Quý'
+    return render_data(st,'PHR',data,meta,source_caption(meta),dark=dark,interactive=interactive)
+
+def render_data(st,code,data,meta,caption,dark=True,interactive=True):
+    if code not in ('PHR','IDC'):return False
+    period_key='phr3171_fin_period' if code=='PHR' else 'idc_f3e1_fin_period'
+    chart_key='phr_f1b_' if code=='PHR' else 'idc_f3e1_'
+    anchor_prefix='phr-snapshot-' if code=='PHR' else 'idc-f3e1-'
+    st.html(head_html('02','Bức tranh tài chính — '+code,dark,subtitle='Vietcap · '+str(meta['period_end'])))
+    mode=st.radio('Kỳ biểu đồ tài chính',MODES,horizontal=True,key=period_key) if interactive else 'Quý'
     d,ends=aggregate(data,mode)
-    st.caption(source_caption(meta)+' '+meta['period_start']+'–'+meta['period_end']+' · công bố gần nhất theo nguồn '+meta['latest_public_date']+' · tỷ đồng. Năm/TTM chỉ cộng đủ bốn quý; tài sản và nguồn vốn là số cuối kỳ.')
+    st.caption(caption+' '+meta['period_start']+'–'+meta['period_end']+' · công bố gần nhất theo nguồn '+meta['latest_public_date']+' · tỷ đồng. Năm/TTM chỉ cộng đủ bốn quý; tài sản và nguồn vốn là số cuối kỳ.')
     if not ends:
-        for num,title,aid in (('02a','Kết quả kinh doanh','phr-snapshot-minkq'),('','Chất lượng tăng trưởng lợi nhuận','phr-snapshot-minprofit'),('02d','Lưu chuyển tiền tệ','phr-snapshot-mincash')):st.html(head_html(num,title,dark,aid))
+        for num,title,aid in (('02a','Kết quả kinh doanh',anchor_prefix+'minkq'),('','Chất lượng tăng trưởng lợi nhuận',anchor_prefix+'minprofit'),('02d','Lưu chuyển tiền tệ',anchor_prefix+'mincash')):st.html(head_html(num,title,dark,aid))
         st.info('Chưa đủ dữ liệu cho kỳ đã chọn.');return True
     q=ends[-1];qs=ends[-8:];st.html(kpi_html(d,q,mode,dark))
+    if code=='IDC' and mode=='Quý':
+        previous=shift(q,-1)
+        parts=[]
+        for k in ('revenue','parent_profit','gross_profit'):
+            a,b=d[k].get(q),d[k].get(previous)
+            change=(a/b-1)*100 if a is not None and b is not None and b>0 else None
+            parts.append(F.METRICS[k][0]+' '+signed_pct(change))
+        st.caption('QoQ · '+' · '.join(parts))
     config={'displaylogo':False,'responsive':True}
-    def plot(kind):st.plotly_chart(figure(d,qs,mode,dark,kind),use_container_width=True,theme=None,key='phr_f1b_'+kind,config=config)
+    def plot(kind):st.plotly_chart(figure(d,qs,mode,dark,kind),use_container_width=True,theme=None,key=chart_key+kind,config=config)
     def table(keys):
         with st.expander('Xem số liệu '+mode.lower()+' · dấu gốc'):
             st.dataframe(raw_rows(d,qs,mode,keys),hide_index=True,use_container_width=True)
-    st.html(head_html('02a','Kết quả kinh doanh & chất lượng lợi nhuận',dark,'phr-snapshot-minkq','LNST mẹ · '+mode))
+    st.html(head_html('02a','Kết quả kinh doanh & chất lượng lợi nhuận',dark,anchor_prefix+'minkq','LNST mẹ · '+mode))
     a,b=st.columns(2,gap='small')
     with a:
         with st.container(border=True):
@@ -140,7 +155,7 @@ def render(st,code,dark=True,interactive=True):
     with b:
         with st.container(border=True):
             st.markdown('**Cơ cấu lợi nhuận**');plot('profit');table(F.GROUPS[3][1])
-    st.html(head_html('','Chất lượng tăng trưởng lợi nhuận',dark,'phr-snapshot-minprofit',period_label(q,mode)))
+    st.html(head_html('','Chất lượng tăng trưởng lợi nhuận',dark,anchor_prefix+'minprofit',period_label(q,mode)))
     st.info(quality_note(d,q))
     st.caption('LN thuần HĐKD có thể bao gồm tài chính và liên kết; không đồng nghĩa với lợi nhuận cốt lõi. Không cộng chồng các chỉ tiêu lợi nhuận.')
     st.html(head_html('02b','Tài sản & nguồn vốn',dark,subtitle='Số cuối kỳ · '+F.label(q)))
@@ -150,7 +165,7 @@ def render(st,code,dark=True,interactive=True):
             with st.container(border=True):
                 st.markdown('**Cơ cấu tài sản**' if kind=='assets' else '**Cơ cấu nguồn vốn**')
                 fig=donut(d,q,keys,total,dark)
-                if fig is not None:st.plotly_chart(fig,use_container_width=True,theme=None,key='phr_f1b_donut_'+kind,config=config)
+                if fig is not None:st.plotly_chart(fig,use_container_width=True,theme=None,key=chart_key+'donut_'+kind,config=config)
                 else:st.info('Chưa đủ dữ liệu cơ cấu cân đối.')
                 plot(kind);table(rawkeys)
     st.caption('Nợ vay là thành phần của nợ phải trả; đường nợ vay không cộng vào cột chồng. Tiền, tồn kho, phải thu và nợ ngắn/dài hạn có trong bảng chi tiết.')
@@ -160,6 +175,6 @@ def render(st,code,dark=True,interactive=True):
             st.html(head_html('02c','Cơ cấu chi phí',dark));plot('cost');table(F.GROUPS[4][1]);st.caption('Đảo dấu nguồn để khoản chi thông thường hướng lên; hoàn nhập vẫn hướng xuống. Lãi vay nằm trong chi phí tài chính, chỉ xem riêng trong bảng.')
     with b:
         with st.container(border=True):
-            st.html(head_html('02d','Lưu chuyển tiền tệ',dark,'phr-snapshot-mincash'));plot('cash');table(F.GROUPS[5][1]);st.caption('Dòng tiền giữ dấu thực thu/chi; không trộn lũy kế với số riêng quý.')
+            st.html(head_html('02d','Lưu chuyển tiền tệ',dark,anchor_prefix+'mincash'));plot('cash');table(F.GROUPS[5][1]);st.caption('Dòng tiền giữ dấu thực thu/chi; không trộn lũy kế với số riêng quý.')
     st.caption('— / khoảng trống = chưa có dữ liệu, không phải 0. Chỉ số tài chính nghiên cứu; không thay đổi FA, định giá hoặc tín hiệu giao dịch.')
     return True

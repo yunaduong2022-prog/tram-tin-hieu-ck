@@ -137,9 +137,13 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
                 st.caption("Định giá tham khảo · "+(p["valuation_date"] or "chưa rõ ngày"))
         website=R.source_url(info.get('Website'))
         if website:st.markdown('[Website doanh nghiệp]('+website+')')
+    _f3e1_data=None
+    if code=='IDC':
+        from financial_dashboard_general_v3318f3e1 import load as _load_financial_f3e1
+        _f3e1_data=_load_financial_f3e1(st,code)
     with right:
         heading('finance','Kết quả kinh doanh & sức khỏe tài chính')
-        if navigation and all_quarters:
+        if navigation and all_quarters and _f3e1_data is None:
             latest=next((q for q in all_quarters if q['period']==last_period),{})
             values=[]
             for k,label in [('revenue_vnd','Doanh thu quý'),('parent_profit_vnd','LNST công ty mẹ quý')]:
@@ -147,68 +151,74 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
                 if v is not None:values.append((label,fmt(v/1e9)+' tỷ',y))
             if values:st.html(facts_html(values));st.caption(last_period+' · Vietcap; chưa đối chiếu BCTC gốc.')
             render_ytd(st,all_quarters,asof,quarter_yoy)
+    _f3e1_active=False
+    if _f3e1_data is not None:
+        from financial_dashboard_general_v3318f3e1 import render as _render_financial_f3e1
+        import theme as _finance_theme_f3e1
+        _f3e1_active=_render_financial_f3e1(st,code,dark=_finance_theme_f3e1.is_dark(),result=_f3e1_data)
     try: quarters=quarterly(code,root,asof)
     except (ValueError,OSError,TypeError,KeyError):quarters=[]
     imported=[r for r in all_quarters if r["period"] in window(asof)]
-    if all_quarters:
-        selection=st.radio('Kỳ hiển thị',['4 quý','8 quý','12 quý','Theo năm'],index=1,horizontal=True,key='min3064_period_'+code)
-        show_quarters(st,all_quarters,asof,'export_quarters_'+code,selection=selection)
-        with st.expander('Bảng kết quả kinh doanh · '+last_period,expanded=False):
-            st.html(financial_table(all_quarters,last_period,ttm,quarter_yoy,ttm_yoy))
-            st.caption('Nguồn: Vietcap · Chưa đối chiếu BCTC gốc.')
-            st.caption('LNST mẹ và hợp nhất là hai chỉ tiêu riêng. TTM là tổng 4 quý liên tiếp. YoY chỉ tính khi đủ kỳ và mẫu số dương; không trộn nguồn.')
-        if quarters:
-            with st.expander('Báo cáo tài chính đã đối chiếu'):
-                st.caption('Nguồn: BCTC gốc, trình bày riêng với Vietcap.')
-                st.dataframe([{'Quý':r['period'],'Doanh thu (tỷ)':r['revenue_vnd']/1e9 if r['revenue_vnd'] is not None else None,'LNST mẹ (tỷ)':r['parent_profit_vnd']/1e9 if r['parent_profit_vnd'] is not None else None} for r in quarters],hide_index=True,use_container_width=True)
+    if not _f3e1_active or st.checkbox('Xem dữ liệu tài chính và dự phóng nguồn cũ · đối chiếu riêng',key='idc_f3e1_legacy_finance'):
+        if all_quarters:
+            selection=st.radio('Kỳ hiển thị',['4 quý','8 quý','12 quý','Theo năm'],index=1,horizontal=True,key='min3064_period_'+code)
+            show_quarters(st,all_quarters,asof,'export_quarters_'+code,selection=selection)
+            with st.expander('Bảng kết quả kinh doanh · '+last_period,expanded=False):
+                st.html(financial_table(all_quarters,last_period,ttm,quarter_yoy,ttm_yoy))
+                st.caption('Nguồn: Vietcap · Chưa đối chiếu BCTC gốc.')
+                st.caption('LNST mẹ và hợp nhất là hai chỉ tiêu riêng. TTM là tổng 4 quý liên tiếp. YoY chỉ tính khi đủ kỳ và mẫu số dương; không trộn nguồn.')
+            if quarters:
+                with st.expander('Báo cáo tài chính đã đối chiếu'):
+                    st.caption('Nguồn: BCTC gốc, trình bày riêng với Vietcap.')
+                    st.dataframe([{'Quý':r['period'],'Doanh thu (tỷ)':r['revenue_vnd']/1e9 if r['revenue_vnd'] is not None else None,'LNST mẹ (tỷ)':r['parent_profit_vnd']/1e9 if r['parent_profit_vnd'] is not None else None} for r in quarters],hide_index=True,use_container_width=True)
+                    st.markdown('Nguồn: '+' · '.join(f"[{r['period']} · {r['source']}]({r['url']})" for r in quarters))
+        elif quarters:
+            with st.container(border=True):
+                for col,k,label in zip(st.columns(2),('revenue_vnd','parent_profit_vnd'),('Doanh thu thuần (tỷ đồng)','LNST công ty mẹ (tỷ đồng)')):
+                    series=[(r['period'],r[k]/1e9) for r in quarters if r[k] is not None]
+                    with col:
+                        st.markdown('**'+label+'**')
+                        if series:st.bar_chart(pd.DataFrame(series,columns=['Quý','Giá trị']),x='Quý',y='Giá trị',height=180)
+                        else:st.caption('Chưa có dữ liệu.')
+                st.caption('BCTC hợp nhất · số liệu từng quý · không nội suy kỳ thiếu.')
                 st.markdown('Nguồn: '+' · '.join(f"[{r['period']} · {r['source']}]({r['url']})" for r in quarters))
-    elif quarters:
-        with st.container(border=True):
-            for col,k,label in zip(st.columns(2),('revenue_vnd','parent_profit_vnd'),('Doanh thu thuần (tỷ đồng)','LNST công ty mẹ (tỷ đồng)')):
-                series=[(r['period'],r[k]/1e9) for r in quarters if r[k] is not None]
-                with col:
-                    st.markdown('**'+label+'**')
-                    if series:st.bar_chart(pd.DataFrame(series,columns=['Quý','Giá trị']),x='Quý',y='Giá trị',height=180)
-                    else:st.caption('Chưa có dữ liệu.')
-            st.caption('BCTC hợp nhất · số liệu từng quý · không nội suy kỳ thiếu.')
-            st.markdown('Nguồn: '+' · '.join(f"[{r['period']} · {r['source']}]({r['url']})" for r in quarters))
-    else:st.caption('Chưa đủ dữ liệu doanh thu và LNST từng quý để vẽ biểu đồ.')
-    try: growth,refs=growth_rows(code,root,asof)
-    except (OSError,ValueError,TypeError,KeyError):growth,refs=[],[]
-    if growth:
-        with st.container(border=True):
-            st.markdown('**Tăng trưởng LNST công ty mẹ so với cùng kỳ (%)**')
-            fig=go.Figure(go.Bar(x=[k for k,_ in growth],y=[v for _,v in growth],marker_color=['#299e85' if v>=0 else '#c36c70' for _,v in growth],text=[fmt(v)+'%' for _,v in growth],textposition='auto'))
-            fig.update_layout(height=185,margin=dict(l=5,r=5,t=8,b=5),showlegend=False,yaxis=dict(ticksuffix='%'),xaxis=dict(categoryorder='array',categoryarray=[k for k,_ in growth]))
-            st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key='onepage_growth_'+code)
-            st.caption('Nguồn: Dữ liệu tài chính MIN Chứng Khoán'+(' · '+' · '.join(s+' ('+d+')' for s,d in refs) if refs else '')+' · không phải LNST tuyệt đối.')
-    # Existing explicitly sourced forecasts are quantitative reference data, not manual opinions.
-    try: forecasts=forecast_rows([x for x in public_context(code,root,asof) if public_allowed(code,x)])
-    except (OSError,ValueError,TypeError,KeyError):forecasts=[]
-    for f in forecasts:
-        with st.container(border=True):
-            st.markdown('**Dự phóng '+f['label']+' · '+f['source']+'**')
-            st.html(facts_html([(str(year)+'F'+(' · Ước tính' if status.startswith('Tính') else ''),fmt(val)+' tỷ đồng') for year,val,status in f['values']]))
-            st.caption('Dự phóng, không phải kết quả thực tế. Nguồn: ['+f['source']+' ('+f['date']+')]('+f['url']+').')
-    blocks=R.financial_blocks(code,root)
-    for i,b in enumerate(blocks):
-        visible,detail=separate_financial_facts(b,last_period,ttm,quarter_yoy,ttm_yoy) if all_quarters else (list(b['values'].items()),[])
-        with st.container(border=True):
-            st.markdown('**Hiệu quả hoạt động & sức khỏe tài chính · '+(b['period'] or 'Kỳ chưa xác định')+'**')
-            data=[(k if k not in ('Tăng trưởng LNST TTM YoY (%)','Tăng trưởng LNST TTM (%)','LNST TTM (tỷ)') else k+' · phạm vi theo nguồn',v) for k,v in visible]
-            if data:st.html(facts_html([(k,fmt(v)) for k,v in data]))
-            source_label=b['source'] or 'MIN Chứng Khoán · tổng hợp'
-            if source_label.startswith('ZIP financials-industry_2020-2026 (Vietcap; lịch sử chỉ số có SSI bổ sung)'):
-                source_label='Vietcap · SSI (lịch sử chỉ số)'
-            st.caption('Nguồn: '+source_label+(' · '+b['updated'] if b['updated'] else '')+' · Chưa đối chiếu độc lập.')
+        else:st.caption('Chưa đủ dữ liệu doanh thu và LNST từng quý để vẽ biểu đồ.')
+        try: growth,refs=growth_rows(code,root,asof)
+        except (OSError,ValueError,TypeError,KeyError):growth,refs=[],[]
+        if growth:
+            with st.container(border=True):
+                st.markdown('**Tăng trưởng LNST công ty mẹ so với cùng kỳ (%)**')
+                fig=go.Figure(go.Bar(x=[k for k,_ in growth],y=[v for _,v in growth],marker_color=['#299e85' if v>=0 else '#c36c70' for _,v in growth],text=[fmt(v)+'%' for _,v in growth],textposition='auto'))
+                fig.update_layout(height=185,margin=dict(l=5,r=5,t=8,b=5),showlegend=False,yaxis=dict(ticksuffix='%'),xaxis=dict(categoryorder='array',categoryarray=[k for k,_ in growth]))
+                st.plotly_chart(fig,use_container_width=True,config={'displayModeBar':False},key='onepage_growth_'+code)
+                st.caption('Nguồn: Dữ liệu tài chính MIN Chứng Khoán'+(' · '+' · '.join(s+' ('+d+')' for s,d in refs) if refs else '')+' · không phải LNST tuyệt đối.')
+        # Existing explicitly sourced forecasts are quantitative reference data, not manual opinions.
+        try: forecasts=forecast_rows([x for x in public_context(code,root,asof) if public_allowed(code,x)])
+        except (OSError,ValueError,TypeError,KeyError):forecasts=[]
+        for f in forecasts:
+            with st.container(border=True):
+                st.markdown('**Dự phóng '+f['label']+' · '+f['source']+'**')
+                st.html(facts_html([(str(year)+'F'+(' · Ước tính' if status.startswith('Tính') else ''),fmt(val)+' tỷ đồng') for year,val,status in f['values']]))
+                st.caption('Dự phóng, không phải kết quả thực tế. Nguồn: ['+f['source']+' ('+f['date']+')]('+f['url']+').')
+        blocks=R.financial_blocks(code,root)
+        for i,b in enumerate(blocks):
+            visible,detail=separate_financial_facts(b,last_period,ttm,quarter_yoy,ttm_yoy) if all_quarters else (list(b['values'].items()),[])
+            with st.container(border=True):
+                st.markdown('**Hiệu quả hoạt động & sức khỏe tài chính · '+(b['period'] or 'Kỳ chưa xác định')+'**')
+                data=[(k if k not in ('Tăng trưởng LNST TTM YoY (%)','Tăng trưởng LNST TTM (%)','LNST TTM (tỷ)') else k+' · phạm vi theo nguồn',v) for k,v in visible]
+                if data:st.html(facts_html([(k,fmt(v)) for k,v in data]))
+                source_label=b['source'] or 'MIN Chứng Khoán · tổng hợp'
+                if source_label.startswith('ZIP financials-industry_2020-2026 (Vietcap; lịch sử chỉ số có SSI bổ sung)'):
+                    source_label='Vietcap · SSI (lịch sử chỉ số)'
+                st.caption('Nguồn: '+source_label+(' · '+b['updated'] if b['updated'] else '')+' · Chưa đối chiếu độc lập.')
 
-            with st.expander('Chi tiết nguồn và phương pháp'):
-                if b['source']:st.caption('Nguồn chi tiết: '+b['source'])
-                if b['caution']:st.caption(b['caution'])
-                if detail:
-                    st.caption('Chỉ tiêu đối chiếu từ nguồn khác hoặc chưa xác định phạm vi. Không gộp với bảng Vietcap.')
-                    st.html(facts_html([(k,fmt(v)) for k,v in detail]))
-    if not blocks and not growth and not quarters and not all_quarters:st.caption('Chưa có số liệu tài chính phù hợp cho mã này.')
+                with st.expander('Chi tiết nguồn và phương pháp'):
+                    if b['source']:st.caption('Nguồn chi tiết: '+b['source'])
+                    if b['caution']:st.caption(b['caution'])
+                    if detail:
+                        st.caption('Chỉ tiêu đối chiếu từ nguồn khác hoặc chưa xác định phạm vi. Không gộp với bảng Vietcap.')
+                        st.html(facts_html([(k,fmt(v)) for k,v in detail]))
+        if not blocks and not growth and not quarters and not all_quarters:st.caption('Chưa có số liệu tài chính phù hợp cho mã này.')
     show_glossary(st,'financial')
     if navigation:
         from stock_sector_context_v312 import render_sector_context
