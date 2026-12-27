@@ -69,7 +69,7 @@ def render_stock(st,raw,asof,code):
     if doc is not None:
         from sector_preview_ui_v33181b28 import stock
         from nav import goto
-        st.caption('Bảng sức mạnh hiện hữu phía trên vẫn theo rổ nghiên cứu cũ; khối B28 bên dưới là xem trước độc lập.')
+        st.caption('Bảng sức mạnh hiện hữu phía trên vẫn theo rổ nghiên cứu cũ; khối B29 bên dưới là xem trước độc lập.')
         return stock(st,doc,raw,asof,code,goto)
     from sector_master_ui_v33181b2 import master_note
     if master_note(st,asof,code):return

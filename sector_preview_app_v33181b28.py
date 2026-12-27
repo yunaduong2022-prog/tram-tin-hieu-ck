@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 import sector_preview_v33181b28 as P
 import sector_preview_ui_v33181b28 as UI
-st.set_page_config(page_title='MIN · B28 xem trước',layout='wide')
+st.set_page_config(page_title='MIN · B29 xem trước',layout='wide')
 st.title('TRẠM TÍN HIỆU | Min Chứng Khoán')
 doc=P.configured(st)
 if doc is None:

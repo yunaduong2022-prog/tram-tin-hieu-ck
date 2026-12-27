@@ -5662,7 +5662,7 @@ def _route_inner():
         return NNH.render(raw, mkt, WL.GROUPS, DATA_KEY + (pd.Timestamp.now().strftime("|%H%M") if _live else ""), live=_live, asof=f"{latest_date:%d/%m/%Y}")
     if main == "Ngành":
         # B28 local-only preview; other sector tabs retain legacy behavior.
-        if data_mode == MODE_EOD and sub in ("Tổng quan ngành", "Dòng dẫn sóng", "Sức mạnh cổ phiếu"):
+        if data_mode == MODE_EOD and sub == "Dòng dẫn sóng":
             from sector_preview_v33181b28 import configured as _b28_configured
             _b28_doc = _b28_configured(st)
             if _b28_doc is not None:
