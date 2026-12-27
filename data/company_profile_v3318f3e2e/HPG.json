@@ -1,0 +1,39 @@
+{
+  "symbol": "HPG",
+  "identity": {
+    "verified": true,
+    "source": "HPG · BCTN 2025, mục 3.5 (bản lưu lịch sử; ngày công bố theo IR)",
+    "url": "https://file.hoaphat.com.vn/hoaphat-com-vn/2026/04/bao-cao-thuong-nien-2025-1.pdf#page=59",
+    "as_of": "2025-12-31",
+    "published": "2026-04-15",
+    "fields": {
+      "legal_name": "Công ty cổ phần Tập đoàn Hòa Phát",
+      "listed": "2007-11-15",
+      "charter_capital_bn": 76754.65855,
+      "shares_outstanding": 7675465855,
+      "website": "https://www.hoaphat.com.vn/"
+    }
+  },
+  "shareholders": {
+    "verified": true,
+    "source": "HPG · BCTN 2025, mục 3.5 (bản lưu lịch sử; ngày công bố theo IR)",
+    "url": "https://file.hoaphat.com.vn/hoaphat-com-vn/2026/04/bao-cao-thuong-nien-2025-1.pdf#page=59",
+    "as_of": "2025-12-31",
+    "published": "2026-04-15",
+    "rows": [
+      {
+        "name": "Trần Đình Long",
+        "shares": 1980000000,
+        "pct": 25.8,
+        "kind": "Cá nhân"
+      },
+      {
+        "name": "Vũ Thị Hiền",
+        "shares": 528000000,
+        "pct": 6.88,
+        "kind": "Cá nhân"
+      }
+    ],
+    "non_overlapping": true
+  }
+}

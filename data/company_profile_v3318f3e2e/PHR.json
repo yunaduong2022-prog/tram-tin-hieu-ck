@@ -1,0 +1,32 @@
+{
+  "symbol": "PHR",
+  "identity": {
+    "verified": true,
+    "source": "PHR · Tin ĐHĐCĐ thường niên 28/05/2026 trên website doanh nghiệp",
+    "url": "https://phr.vn/tin-tuc.aspx?catid=17&newsid=6408",
+    "as_of": "2026-05-28",
+    "published": "2026-05-28",
+    "fields": {
+      "legal_name": "Công ty cổ phần Cao su Phước Hòa",
+      "headquarters": "Xã Phước Hòa, TP. Hồ Chí Minh (địa chỉ công bố trên trang)",
+      "website": "https://phr.vn/"
+    }
+  },
+  "management": {
+    "verified": true,
+    "source": "PHR · Tin ĐHĐCĐ thường niên 28/05/2026 trên website doanh nghiệp",
+    "url": "https://phr.vn/tin-tuc.aspx?catid=17&newsid=6408",
+    "as_of": "2026-05-28",
+    "published": "2026-05-28",
+    "rows": [
+      {
+        "name": "Huỳnh Kim Nhựt",
+        "role": "Chủ tịch HĐQT"
+      },
+      {
+        "name": "Trần Hoàng Giang",
+        "role": "Tổng giám đốc"
+      }
+    ]
+  }
+}

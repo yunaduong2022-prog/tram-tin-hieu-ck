@@ -1,0 +1,98 @@
+{
+  "symbol": "FPT",
+  "identity": {
+    "verified": true,
+    "source": "FPT · BCTN 2025, mục Cơ cấu cổ đông (bản lưu lịch sử)",
+    "url": "https://bctn2025.fpt.com/wp-content/uploads/2026/04/BCTN-2025.pdf#page=33",
+    "as_of": "2025-12-31",
+    "published": "2026-04-10",
+    "fields": {
+      "legal_name": "Công ty Cổ phần FPT",
+      "listed": "2006-12-13",
+      "shares_outstanding": 1703507121,
+      "website": "https://fpt.com/"
+    }
+  },
+  "shareholders": {
+    "verified": true,
+    "source": "FPT · BCTN 2025, mục Cơ cấu cổ đông (bản lưu lịch sử)",
+    "url": "https://bctn2025.fpt.com/wp-content/uploads/2026/04/BCTN-2025.pdf#page=33",
+    "as_of": "2025-12-31",
+    "published": "2026-04-10",
+    "rows": [
+      {
+        "name": "Trương Gia Bình",
+        "shares": 117347966,
+        "pct": 6.89,
+        "kind": "Cá nhân"
+      },
+      {
+        "name": "SCIC",
+        "shares": 96585637,
+        "pct": 5.67,
+        "kind": "Tổ chức"
+      },
+      {
+        "name": "Công ty TNHH QT",
+        "shares": 62449511,
+        "pct": 3.67,
+        "kind": "Tổ chức"
+      },
+      {
+        "name": "PYN ELITE FUND (NON-UCITS)",
+        "shares": 30044600,
+        "pct": 1.76,
+        "kind": "Tổ chức"
+      },
+      {
+        "name": "Bùi Quang Ngọc",
+        "shares": 25255715,
+        "pct": 1.48,
+        "kind": "Cá nhân"
+      },
+      {
+        "name": "Trương Thị Thanh Thanh",
+        "shares": 25095835,
+        "pct": 1.47,
+        "kind": "Cá nhân"
+      },
+      {
+        "name": "Quỹ ETF DCVFMVN DIAMOND",
+        "shares": 22966161,
+        "pct": 1.35,
+        "kind": "Tổ chức"
+      },
+      {
+        "name": "NTASIAN DISCOVERY MASTER FUND",
+        "shares": 22250000,
+        "pct": 1.31,
+        "kind": "Tổ chức"
+      },
+      {
+        "name": "EMPLOYEES PROVIDENT FUND BOARD",
+        "shares": 20000000,
+        "pct": 1.17,
+        "kind": "Tổ chức"
+      },
+      {
+        "name": "FIRST SENTIER INVESTORS – FSSA ASIAN EQUITY PLUS FUND",
+        "shares": 17597379,
+        "pct": 1.03,
+        "kind": "Tổ chức"
+      }
+    ],
+    "non_overlapping": true
+  },
+  "ownership_groups": {
+    "verified": true,
+    "source": "FPT · BCTN 2025, mục Cơ cấu cổ đông (bản lưu lịch sử) · nhóm Nhà nước theo BCTN; trong nước ngoài Nhà nước = 61,27 − 5,67",
+    "url": "https://bctn2025.fpt.com/wp-content/uploads/2026/04/BCTN-2025.pdf#page=33",
+    "as_of": "2025-12-31",
+    "published": "2026-04-10",
+    "values": {
+      "domestic_nonstate": 55.6,
+      "foreign": 38.73,
+      "state": 5.67
+    }
+  }
+}
