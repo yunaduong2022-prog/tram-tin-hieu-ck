@@ -97,17 +97,30 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     has_context=bool(all_quarters or sector_key(code,groups))
     sections_to_show=[("overview","Tổng quan doanh nghiệp"),("finance","Kết quả kinh doanh & sức khỏe tài chính")]+([("thesis","Luận điểm đầu tư")] if has_thesis or has_context or not foundation else [])+[("valuation","Định giá & so sánh cùng ngành"),("flow","Dòng tiền")]
     numbers={key:i+1 for i,(key,_) in enumerate(sections_to_show)}
+    from stock_research_layout_v3318f3e1a import enabled as _layout_enabled, heading as _layout_heading
+    _layout_pilot=navigation and _layout_enabled(code)
+    if _layout_pilot:
+        import theme as _layout_theme
     def heading(key,label):
-        if navigation: anchor(st,key)
-        st.subheader(f'{numbers[key]:02d} · {label}')
+        if _layout_pilot and key != 'thesis':
+            _layout_heading(st,key,label,_layout_theme.is_dark())
+        elif _layout_pilot:
+            st.markdown('**'+label+'**')
+        else:
+            if navigation: anchor(st,key)
+            st.subheader(f'{numbers[key]:02d} · {label}')
     if navigation:
         anchor(st,"research")
         # The single research jump bar is placed above the summary in page_stock.
     else:st.divider()
     st.caption("MIN CHỨNG KHOÁN · NGHIÊN CỨU CỔ PHIẾU "+("V3.1.4.1" if navigation else "V3.1.0" if foundation else "V3.0.6.8"))
-    left,right=st.columns([1,1.2]) if navigation else (st.container(),st.container())
+    _f3e1_data=None
+    if code=='IDC':
+        from financial_dashboard_general_v3318f3e1 import load as _load_financial_f3e1
+        _f3e1_data=_load_financial_f3e1(st,code)
+    left,right=st.columns([1,1.2]) if navigation and not _layout_pilot else (st.container(),st.container())
     with left:
-        heading('overview','Tổng quan doanh nghiệp')
+        heading('overview','Hoạt động kinh doanh & tổng quan doanh nghiệp' if _layout_pilot else 'Tổng quan doanh nghiệp')
         st.markdown('**'+code+' · '+p['name']+'**')
         st.caption(' · '.join(x for x in (p['sector'] or group,p['exchange']) if x))
         info=R.row_for(root,'thong_tin_chung.csv',code)
@@ -137,12 +150,9 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
                 st.caption("Định giá tham khảo · "+(p["valuation_date"] or "chưa rõ ngày"))
         website=R.source_url(info.get('Website'))
         if website:st.markdown('[Website doanh nghiệp]('+website+')')
-    _f3e1_data=None
-    if code=='IDC':
-        from financial_dashboard_general_v3318f3e1 import load as _load_financial_f3e1
-        _f3e1_data=_load_financial_f3e1(st,code)
     with right:
-        heading('finance','Kết quả kinh doanh & sức khỏe tài chính')
+        if not (_layout_pilot and _f3e1_data is not None):
+            heading('finance','Kết quả kinh doanh & sức khỏe tài chính')
         if navigation and all_quarters and _f3e1_data is None:
             latest=next((q for q in all_quarters if q['period']==last_period),{})
             values=[]
@@ -153,6 +163,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
             render_ytd(st,all_quarters,asof,quarter_yoy)
     _f3e1_active=False
     if _f3e1_data is not None:
+        if _layout_pilot: anchor(st,'finance')
         from financial_dashboard_general_v3318f3e1 import render as _render_financial_f3e1
         import theme as _finance_theme_f3e1
         _f3e1_active=_render_financial_f3e1(st,code,dark=_finance_theme_f3e1.is_dark(),result=_f3e1_data)
@@ -268,24 +279,28 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     if values:
         if not navigation:st.html(facts_html(values))
         st.caption(valuation_note or 'Định giá tham khảo')
-    s=snapshot(notes.get('targets',[]),price,day,asof)
-    if s['rows']:
-        st.dataframe([{'CTCK':t['broker'],'Ngày':t['date'],'Khuyến nghị':t.get('rating') or '—','Giá mục tiêu (đ)':fmt(t['target_vnd']),'So với EOD':pct(t['gap'])} for t in s['rows']],hide_index=True,use_container_width=True)
-        if s['median'] is not None:
-            st.html(facts_html([('Trung vị mẫu (đ)',fmt(s['median'])),('Chênh lệch so với EOD',pct(s['gap']))]))
-        st.caption('Báo cáo đã đối chiếu trong 180 ngày · giá EOD '+str(day or 'chưa có')+' · không phải giá mục tiêu của MIN Chứng Khoán.')
-        st.markdown('Nguồn: '+' · '.join(f"[{t['broker']} ({t['date']})]({t['url']})" for t in s['rows']))
-    elif not foundation:st.caption('Chưa có giá mục tiêu CTCK được đối chiếu trong 180 ngày gần nhất.')
-    try:
-        mt=snapshot(manual_targets(code,root,asof),price,day,asof)
-    except (OSError,ValueError,TypeError,KeyError):mt={'rows':[]}
-    if mt['rows']:
-        with st.container(border=True):
-            st.markdown('**Giá mục tiêu CTCK · tham khảo**')
-            st.dataframe([{'CTCK':t['broker'],'Ngày':t['date'],'Khuyến nghị':t['rating'],'Giá mục tiêu (đ)':fmt(t['target_vnd']),'So với EOD':pct(t['gap'])} for t in mt['rows']],hide_index=True,use_container_width=True)
-            st.caption('Chưa đối chiếu độc lập; trình bày riêng với báo cáo đã đối chiếu.')
-            st.markdown('Nguồn: '+' · '.join(f"[{t['broker']} ({t['date']})]({t['url']})" for t in mt['rows']))
-    show_glossary(st,'broker')
+    def _render_broker_section():
+        s=snapshot(notes.get('targets',[]),price,day,asof)
+        if s['rows']:
+            st.dataframe([{'CTCK':t['broker'],'Ngày':t['date'],'Khuyến nghị':t.get('rating') or '—','Giá mục tiêu (đ)':fmt(t['target_vnd']),'So với EOD':pct(t['gap'])} for t in s['rows']],hide_index=True,use_container_width=True)
+            if s['median'] is not None:
+                st.html(facts_html([('Trung vị mẫu (đ)',fmt(s['median'])),('Chênh lệch so với EOD',pct(s['gap']))]))
+            st.caption('Báo cáo đã đối chiếu trong 180 ngày · giá EOD '+str(day or 'chưa có')+' · không phải giá mục tiêu của MIN Chứng Khoán.')
+            st.markdown('Nguồn: '+' · '.join(f"[{t['broker']} ({t['date']})]({t['url']})" for t in s['rows']))
+        elif not foundation:st.caption('Chưa có giá mục tiêu CTCK được đối chiếu trong 180 ngày gần nhất.')
+        try:
+            mt=snapshot(manual_targets(code,root,asof),price,day,asof)
+        except (OSError,ValueError,TypeError,KeyError):mt={'rows':[]}
+        if mt['rows']:
+            with st.container(border=True):
+                st.markdown('**Giá mục tiêu CTCK · tham khảo**')
+                st.dataframe([{'CTCK':t['broker'],'Ngày':t['date'],'Khuyến nghị':t['rating'],'Giá mục tiêu (đ)':fmt(t['target_vnd']),'So với EOD':pct(t['gap'])} for t in mt['rows']],hide_index=True,use_container_width=True)
+                st.caption('Chưa đối chiếu độc lập; trình bày riêng với báo cáo đã đối chiếu.')
+                st.markdown('Nguồn: '+' · '.join(f"[{t['broker']} ({t['date']})]({t['url']})" for t in mt['rows']))
+        show_glossary(st,'broker')
+        if _layout_pilot and not s['rows'] and not mt['rows']:
+            st.caption('Chưa có báo cáo CTCK phù hợp trong nguồn hiện có.')
+    if not _layout_pilot: _render_broker_section()
     vh=export_valuations(code,root,asof)
     if vh:
         from stock_research_quality_v3068 import render_comparison
@@ -340,6 +355,9 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     if flow:flow()
     else:st.caption('Chưa có dữ liệu dòng tiền giao dịch phù hợp.')
     show_glossary(st,'flow')
+    if _layout_pilot:
+        heading('broker','Góc nhìn công ty chứng khoán')
+        _render_broker_section()
     if not foundation:
         st.divider()
         st.subheader('06 · Sự kiện doanh nghiệp')
@@ -347,3 +365,10 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     else:
         from stock_events_v3055 import render as render_events
         render_events(code)
+    if _layout_pilot:
+        _layout_heading(st,'thesis','Rủi ro cần theo dõi',_layout_theme.is_dark())
+        if manual.get('risks'):
+            st.markdown(compact_markdown(manual['risks']))
+            st.caption('Nguồn: nhận định MIN Chứng Khoán · '+(manual.get('updated') or 'chưa rõ ngày cập nhật'))
+        else:
+            st.caption('Chưa có nội dung rủi ro riêng đã xác minh cho mã này.')

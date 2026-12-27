@@ -4771,12 +4771,16 @@ def page_stock():
             st.warning("Research PHR chưa sẵn sàng; sử dụng giao diện cổ phiếu chuẩn.")
     def _render_phr_summary(st,code,header=""):
         return _phr_summary_impl(st,code,header=header,dark=TH.is_dark())
+    from stock_research_layout_v3318f3e1a import enabled as _layout_enabled, NAV as _layout_nav, render_nav as _layout_render_nav, single_identity as _layout_single_identity
+    _layout_pilot=not _is_index and _layout_enabled(code)
     _phr_top=None
     with _min3314_nav:
         if _is_index:
             _min33162_menu(st, list(_min33162_index), lambda: nav(st,list(_min33162_index)), NAV.goto)
         elif _phr_unified(code):
             _min33162_menu(st, technical_first(_phr_nav), lambda: nav(st,technical_first(_phr_nav)), NAV.goto)
+        elif _layout_pilot:
+            _min33162_menu(st, list(_layout_nav), lambda: _layout_render_nav(st,nav), NAV.goto)
         else:
             # Preserve the original standard OnePage destinations and labels.
             _stock_items=technical_first([("chart","Tổng quan"),("technical","Kỹ thuật"),("overview","Doanh nghiệp"),("finance","Tài chính"),("valuation","Định giá"),("sector-strength","Sức mạnh ngành"),("flow","Dòng tiền"),("events","Tin & sự kiện")])
@@ -4941,8 +4945,9 @@ def page_stock():
         _main = _min3194_plot
         with _main:
             _figure = make_chart({"g": _g, "enough": False, "ma_values_source": "EOD"}, code, tf, _layers,
-                                 None if _mob else _metrics, _mob, _n, _drag,
+                                 None if _mob or _layout_pilot else _metrics, _mob, _n, _drag,
                                  sub_hdr_right=not _mob)
+            if _layout_pilot: _figure=_layout_single_identity(_figure,_brand_tag(),mobile=_mob)
             _figure=chart_identity(rebalance3193(_figure,mobile=_mob),code,_chart_name(code),tf,_last.strftime("%d/%m/%Y %H:%M"),mobile=_mob)
             _figure=_adapt3193(_figure,mobile=_mob,code=code,price=_close,change=_min3193_metric.get("px_chg",""),color=_min3193_metric.get("px_color",""))
             with st.container(key=plot_key(_figure,mobile=_mob),gap=None):
@@ -5092,8 +5097,9 @@ def page_stock():
         side_hour = st.expander("Chỉ báo tham khảo · 1H",expanded=False)
         with main_hour:
             figure = make_chart({'g': hourly_g, 'enough': False}, code, '1H', hourly_layers,
-                                None if mob else header_metrics, mob, bars, drag,
+                                None if mob or _layout_pilot else header_metrics, mob, bars, drag,
                                 sub_hdr_right=not mob)
+            if _layout_pilot: figure=_layout_single_identity(figure,_brand_tag(),mobile=mob)
             figure=chart_identity(rebalance3193(figure,mobile=mob),code,_chart_name(code),"1H",pd.Timestamp(hourly_g["Ngày"].iat[-1]).strftime("%d/%m/%Y %H:%M"),mobile=mob)
             figure=_adapt3193(figure,mobile=mob,code=code,price=close,change=_min3193_metric.get("px_chg",""),color=_min3193_metric.get("px_color",""))
             with st.container(key=plot_key(figure,mobile=mob),gap=None):
@@ -5166,7 +5172,8 @@ def page_stock():
         if mobile:
             _min3194_context.markdown(metrics_html(metric, code, _chart_name(code)), unsafe_allow_html=True)
         fig = make_chart({"g": g, "enough": False}, code, tf, safe_layers,
-                         None if mobile else metric, mobile=mobile, bars=min(len(g), BARS_SHOWN[tf]))
+                         None if mobile or _layout_pilot else metric, mobile=mobile, bars=min(len(g), BARS_SHOWN[tf]))
+        if _layout_pilot: fig=_layout_single_identity(fig,_brand_tag(),mobile=mobile)
         fig=chart_identity(rebalance3193(fig,mobile=mobile),code,_chart_name(code),tf,latest_symbol_date.strftime("%d/%m/%Y"),mobile=mobile,ma_html=_ma_row_html(code, localized=True))
         fig=_adapt3193(fig,mobile=mobile,code=code,price=close,change=metric[0].get("px_chg",""),color=col)
         with _min3194_plot:
