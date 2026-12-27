@@ -5179,7 +5179,16 @@ def page_stock():
         with _min3194_plot:
             with st.container(key=plot_key(fig,mobile=mobile),gap=None):
                 st.plotly_chart(fig, config=chart_config(mobile_chart_opts("Cuộn trang")[1] if mobile else desktop_chart_opts(),code,tf), **_STRETCH)
-        _stock_score_panel_below_chart()
+            if _layout_pilot and not mobile:
+                CH.inject()
+                DT.inject(code, tf)
+        if _layout_pilot:
+            from stock_research_presentation_v3318f3e1b import historical_context, history_html
+            with summary_slot:
+                st.html(history_html(historical_context(frames, code, E.clean_raw(base), latest_date), TH.is_dark()))
+                _stock_score_panel_below_chart()
+        else:
+            _stock_score_panel_below_chart()
         _company_profile_below_chart()
         return
     A = {t: analyze_cached(frames, code, t, DATA_KEY) for t in ("M", "W", "D")}
