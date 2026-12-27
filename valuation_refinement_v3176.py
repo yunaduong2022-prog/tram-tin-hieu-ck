@@ -35,7 +35,7 @@ def kpis(cur,stats,annual,benchmarks,years,d,peer_day,scope):
         val=cur.get(k); b=benchmarks[k]['mean'];med=benchmarks[k]['median']
         hlabel=f'TB {years} năm' if k in ('pe','pb') else 'TB 3 năm tài chính'
         slabel='TB nhóm tham chiếu' if scope=='peer' and d else ('TB ngành' if d else 'TB rổ lưu trữ')
-        out+=card(LABELS[k]+(' TTM' if k!='pb' else ''),fmt(val,k),'Theo phiên' if k in ('pe','pb') else (str(d.get('financial_period')) if d else 'Kỳ theo nguồn lưu trữ'),[(hlabel,fmt(hist,k)+' · '+compare_text(k,val,hist)),(slabel,fmt(b,k)+' · '+compare_text(k,val,b)),('Trung vị ngành' if d and scope=='all' else 'Trung vị nhóm',fmt(med,k))])
+        out+=card(LABELS[k]+(' TTM' if k!='pb' else ''),fmt(val,k),('Snapshot lưu trữ · '+str(peer_day or 'chưa rõ ngày') if not d and cur.get('symbol')=='IDC' else 'Theo phiên') if k in ('pe','pb') else (str(d.get('financial_period')) if d else 'Kỳ theo nguồn lưu trữ'),[(hlabel,fmt(hist,k)+' · '+compare_text(k,val,hist)),(slabel,fmt(b,k)+' · '+compare_text(k,val,b)),('Trung vị ngành' if d and scope=='all' else 'Trung vị nhóm',fmt(med,k))])
     def extra(k,div,unit,dec):
         v=numeric(cur.get(k));return '—' if v is None else f'{v/div:,.{dec}f}'.translate(str.maketrans(',.','.,'))+' '+unit
     for label,k,div,unit,dec in [('EPS TTM','eps',1,'đ',0),('BVPS','bvps',1,'đ',0),('Vốn hóa','market_cap',1e9,'tỷ',0),('CP lưu hành','shares',1e6,'triệu',1)]:
@@ -135,6 +135,11 @@ def render_html(code,years,d,archives,peer_label,peer_day,peers,dark,scope="all"
     note=assessment(code,years,stats,cur,{k:group_stats(full,k) for k in METRICS},"all",bool(d))
     html=style+'<div class="vi3175"><h3 id="min3177-valuation-panel" style="scroll-margin-top:120px">03 · Định giá &amp; hiệu quả sinh lời · '+esc(code)+' · V3.1.7.7</h3>'+top+note+'<div class="vi3175-grid"><div class="vi3175-panel">'+left+'</div><div class="vi3175-panel">'+right+'</div></div>'+annual_row+'<div class="vi3175-meta">'+(esc(d['source'])+' · truy xuất '+esc(d['retrieved'])+' · snapshot, không tự cập nhật. ' if d else '')+'Không thay đổi FA/TA hoặc dữ liệu giá trực tiếp. Nền định giá V3.1.7.6.</div></div>'
 
+    from stock_research_common_v3318f3e1c import enabled
+    if enabled(code) and not stats:
+        # Stack short archived history above the peer table; no large empty half-column.
+        html=html.replace('<div class="vi3175">','<div class="vi3175 min-e1c-archive">',1)
+        html+='<style>.min-e1c-archive .vi3175-grid{grid-template-columns:minmax(0,1fr)}</style>'
     if code=='PHR':
         from emerald_research_v3179 import valuation_html
         from research_final_v3188 import CSS as refine_css

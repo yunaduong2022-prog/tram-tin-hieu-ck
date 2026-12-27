@@ -287,14 +287,18 @@ def table(m):
         out.append(r)
     return pd.DataFrame(out)
 
-def render(st,code,daily,asof,dark=True,root='data',eod=True):
-    if code!='PHR':return False
+def render(st,code,daily,asof,dark=True,root='data',eod=True,*,shared=False):
+    from stock_research_common_v3318f3e1c import enabled
+    if code!='PHR' and not (shared and enabled(code)):return False
+    prefix='min_phr_f2_' if code=='PHR' else 'min_shared_f2_'+code+'_'
     if not eod:st.info('Dòng tiền Premium cần phiên EOD đã xác nhận; không trộn giá realtime.');return True
-    mode=st.radio('Kỳ dòng tiền',MODES,horizontal=True,key='min_phr_f2_period')
+    mode=st.radio('Kỳ dòng tiền',MODES,horizontal=True,key=prefix+'period')
     m=model(daily,code,asof,mode,root)
     if m is None or not m['dates']:
         st.warning('Chưa xác nhận lịch VN-Index cùng ngày EOD; không tính dòng tiền kỳ.');return True
-    st.caption(f"PHR · {m['dates'][0]} → {m['asof']} · {len(m['dates'])} phiên theo lịch VN-Index · tuần/tháng/quý tính từ đầu kỳ đến EOD; Phiên có thêm biểu đồ 20 phiên gần nhất.")
+    st.caption(f"{code} · {m['dates'][0]} → {m['asof']} · {len(m['dates'])} phiên theo lịch VN-Index · tuần/tháng/quý tính từ đầu kỳ đến EOD; Phiên có thêm biểu đồ 20 phiên gần nhất.")
+    if code!='PHR' and m['asof'] not in m['prices']:
+        st.caption('Chưa có giá của mã tại EOD thị trường đang chọn; chỉ hiển thị dữ liệu giao dịch có nguồn. Không lùi kỳ ngầm.')
     if not m['known']:st.warning('Lịch đầu kỳ chưa đủ bằng chứng; không tính tổng kỳ.')
     st.html(kpi_html(m,dark))
     st.html(summary_html(m,dark))
@@ -302,9 +306,9 @@ def render(st,code,daily,asof,dark=True,root='data',eod=True):
     for col,k in zip(st.columns(2,gap='small'),FILES):
         with col:
             with st.container(border=True):
-                st.markdown('**Giao dịch '+LABEL[k]+'**');st.plotly_chart(figure(m,k,dark),theme=None,use_container_width=True,key='min_phr_f2_'+k,config={'displaylogo':False})
+                st.markdown('**Giao dịch '+LABEL[k]+'**');st.plotly_chart(figure(m,k,dark),theme=None,use_container_width=True,key=prefix+k,config={'displaylogo':False})
     with st.container(border=True):
-        st.markdown('**Lũy kế mua bán ròng · chuỗi liên tục gần nhất**');st.html(cumulative_cards(m,dark));st.plotly_chart(figure(m,'cumulative',dark),theme=None,use_container_width=True,key='min_phr_f2_cumulative',config={'displaylogo':False})
+        st.markdown('**Lũy kế mua bán ròng · chuỗi liên tục gần nhất**');st.html(cumulative_cards(m,dark));st.plotly_chart(figure(m,'cumulative',dark),theme=None,use_container_width=True,key=prefix+'cumulative',config={'displaylogo':False})
         st.caption('Mỗi nhóm có mốc bắt đầu riêng, chỉ cộng trong chuỗi liên tục gần nhất; không so trực tiếp tổng lũy kế nếu khác kỳ, không nối qua phiên thiếu dữ liệu.')
     st.markdown('**Nhận định dòng tiền**');st.html(trend_html(m,dark))
     with st.expander('Nguồn và trạng thái dữ liệu',expanded=False):

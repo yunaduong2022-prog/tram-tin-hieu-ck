@@ -308,7 +308,10 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
             st.caption('Chưa có báo cáo CTCK phù hợp trong nguồn hiện có.')
     if not _layout_pilot: _render_broker_section()
     vh=export_valuations(code,root,asof)
-    if vh:
+    if vh and _layout_pilot:
+        st.caption('Vietcap / SSI theo kỳ báo cáo; không so chéo với hệ số phiên hoặc rổ FA khác ngày. Không kết luận mức chiết khấu từ các nguồn khác cơ sở.')
+        show_valuations(st,vh,'valuation_export_'+code,expanded=False)
+    elif vh:
         from stock_research_quality_v3068 import render_comparison
         raw_valuation=source_rows(code,root,'valuation.csv',asof,True)
         render_comparison(st,meta,raw_valuation,asof)
@@ -324,6 +327,7 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
             st.caption('Dữ liệu định giá tham chiếu · '+str(len(hist))+' mốc.')
             st.dataframe(d.reset_index(),hide_index=True,use_container_width=True)
     st.markdown('**So sánh doanh nghiệp cùng ngành**')
+    if _layout_pilot:st.caption('Bảng FA theo kỳ báo cáo; không phải cùng mốc với thẻ định giá snapshot phía trên. Không trộn các hệ số.')
     try:
         from stock_peer_fa_v3061 import render as render_peers
         render_peers(code,groups,root,frames_d,asof_prices)
@@ -340,23 +344,26 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     if not navigation:st.divider()
     if sector_strength is not None:sector_strength()
     heading('flow','Dòng tiền')
-    st.markdown('**Dòng tiền doanh nghiệp**')
-    q=quality(code,root)
-    if q:
-        st.html(facts_html([('CFO TTM (tỷ đồng)',fmt(q['cfo'])),('LNST hợp nhất TTM (tỷ đồng)',fmt(q['profit'])),('CFO/LNST hợp nhất TTM',format_pct(q['cfo']/q['profit']*100) if q['profit']>0 else '—')]))
-        st.caption(q['period']+' · Nguồn: bảng tổng hợp FA. Chưa đối chiếu BCTC gốc.')
-        with st.expander('Chi tiết nguồn dòng tiền'):
-            st.caption(q['note']+' · '+q['source'])
-    else:st.caption('Chưa có dòng tiền doanh nghiệp cùng cơ sở.')
-    from stock_research_quality_v3068 import render_cashflow_history
-    render_cashflow_history(st,quarters,code)
-    if foundation:
-        from stock_foundation_v310 import render_annual_cfo,cashflow_warning
-        render_annual_cfo(st,R.row_for(root,'bds_fa_inputs.csv',code),q,code)
-        caution=cashflow_warning(q)
-        if caution:st.caption(caution)
-        elif navigation and cashflow_comment(q):st.markdown(cashflow_comment(q))
-    show_glossary(st,'cash')
+    if _layout_pilot:
+        st.caption('Dòng tiền doanh nghiệp theo BCTC thuộc mục Tài chính. Dữ liệu CFO nguồn FA cũ chỉ để đối chiếu riêng; không thay thế kỳ R2 thiếu hoặc chưa đối soát.')
+    if not _layout_pilot or st.checkbox('Xem dòng tiền doanh nghiệp · nguồn FA/lưu trữ cũ',key='min_e1c_legacy_cfo_'+code):
+        st.markdown('**Dòng tiền doanh nghiệp**')
+        q=quality(code,root)
+        if q:
+            st.html(facts_html([('CFO TTM (tỷ đồng)',fmt(q['cfo'])),('LNST hợp nhất TTM (tỷ đồng)',fmt(q['profit'])),('CFO/LNST hợp nhất TTM',format_pct(q['cfo']/q['profit']*100) if q['profit']>0 else '—')]))
+            st.caption(q['period']+' · Nguồn: bảng tổng hợp FA. Chưa đối chiếu BCTC gốc.')
+            with st.expander('Chi tiết nguồn dòng tiền'):
+                st.caption(q['note']+' · '+q['source'])
+        else:st.caption('Chưa có dòng tiền doanh nghiệp cùng cơ sở.')
+        from stock_research_quality_v3068 import render_cashflow_history
+        render_cashflow_history(st,quarters,code)
+        if foundation:
+            from stock_foundation_v310 import render_annual_cfo,cashflow_warning
+            render_annual_cfo(st,R.row_for(root,'bds_fa_inputs.csv',code),q,code)
+            caution=cashflow_warning(q)
+            if caution:st.caption(caution)
+            elif navigation and cashflow_comment(q):st.markdown(cashflow_comment(q))
+        show_glossary(st,'cash')
     st.markdown('**Dòng tiền giao dịch**')
     if flow:flow()
     else:st.caption('Chưa có dữ liệu dòng tiền giao dịch phù hợp.')
@@ -373,8 +380,12 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         render_events(code)
     if _layout_pilot:
         _layout_heading(st,'thesis','Rủi ro cần theo dõi',_layout_theme.is_dark())
+        from stock_research_common_v3318f3e1c import risk_html
+        risk=risk_html(code,_layout_theme.is_dark())
+        if risk:st.html(risk)
         if manual.get('risks'):
-            st.markdown(compact_markdown(manual['risks']))
-            st.caption('Nguồn: nhận định MIN Chứng Khoán · '+(manual.get('updated') or 'chưa rõ ngày cập nhật'))
-        else:
+            with st.expander('Nhận định rủi ro lưu trữ · chưa cập nhật',expanded=False):
+                st.markdown(compact_markdown(manual['risks']))
+                st.caption('Nguồn: nhận định MIN Chứng Khoán · '+(manual.get('updated') or 'chưa rõ ngày cập nhật'))
+        elif not risk:
             st.caption('Chưa có nội dung rủi ro riêng đã xác minh cho mã này.')

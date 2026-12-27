@@ -4816,14 +4816,17 @@ def page_stock():
             if _phr_unified(code):
                 from phr_money_flow_v3318f2 import render as _phr_flow_f2
                 _phr_flow_f2(st, code, frames["D"], latest_date, dark=TH.is_dark(), eod=data_mode == MODE_EOD)
+            elif _layout_pilot:
+                from phr_money_flow_v3318f2 import render as _shared_flow_f2
+                _shared_flow_f2(st, code, frames["D"], latest_date, dark=TH.is_dark(), eod=data_mode == MODE_EOD, shared=True)
             else:
                 _foreign(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
-            # DNSE remains opt-in; collapse it only for PHR.
+            # DNSE remains opt-in; collapse it for premium layouts.
             def _optional_dnse():
                 if st.checkbox("Hiển thị dòng tiền DNSE (nếu đã cấu hình)", key="min302_onepage_dnse_flow"):
                     from dnse_online_private import render as _dnse
                     _dnse(code, frames["D"], latest_date, key="stock", dark=TH.is_dark())
-            if _phr_unified(code):
+            if _phr_unified(code) or _layout_pilot:
                 with st.expander("Dòng tiền DNSE (tùy chọn)", expanded=False):
                     _optional_dnse()
             else:
