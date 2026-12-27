@@ -4773,6 +4773,8 @@ def page_stock():
         return _phr_summary_impl(st,code,header=header,dark=TH.is_dark())
     from stock_research_layout_v3318f3e1a import enabled as _layout_enabled, NAV as _layout_nav, render_nav as _layout_render_nav, single_identity as _layout_single_identity
     _layout_pilot=not _is_index and _layout_enabled(code)
+    _hose_premium=_layout_pilot and code not in ("PHR", "IDC")
+    _hose_summary_slot=None
     _phr_top=None
     with _min3314_nav:
         if _is_index:
@@ -4835,16 +4837,18 @@ def page_stock():
             if _phr_unified(code):
                 _render_phr_unified(st, code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, show_summary=False, interactive=True, dark=TH.is_dark(), events=_upcoming_events_below_chart, sector_strength=_render_sector_strength3189)
             else:
-                _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date, events=_upcoming_events_below_chart, foundation=True, navigation=True, sector_strength=_render_sector_strength3189)
+                _render_company(code, WL.GROUPS, _stock_meta, _px, _day, _valuation_note, flow=_flow, frames_d=frames["D"], asof_prices=latest_date, events=_upcoming_events_below_chart, foundation=True, navigation=True, sector_strength=_render_sector_strength3189, premium_summary_slot=_hose_summary_slot)
         except (OSError, ValueError, TypeError, KeyError, ImportError) as _err:
             st.warning("Chưa thể hiển thị đầy đủ hồ sơ doanh nghiệp. Biểu đồ và phân tích kỹ thuật vẫn được giữ nguyên.")
         if not _events_done:
             _upcoming_events_below_chart()
 
     _min3178_compact = code == "PHR"
+    if _hose_premium: _min3178_compact = True
     with _min3313_quick_root:
         if not _is_index and not _phr_unified(code):
             anchor(st,"chart")
+        if _hose_premium: _hose_summary_slot=st.empty()
         summary_slot = st.container() if not _min3178_compact else st.container(key="min3178_technical")
     with _min3314_technical_anchor:
         if _is_index:
@@ -5248,6 +5252,7 @@ def page_stock():
                 from ma_horizon_v3202 import collect_ma_notes
                 _ma_notes=collect_ma_notes(frames,code,info["Giá"],fresh=_fresh)
                 _min3313_read_slot = st.empty() if _phr_unified(code) else None
+                if _hose_premium: _min3313_read_slot=st.empty()
                 _price_ctx=render_views(st,A,{h.split(" ·")[0]:v for h,v,_ in _ma_states},_plan,fresh=_fresh,valuation=_stock_meta,fa=_score_result,show_context=False,ma_notes=_ma_notes)
                 if _min3313_read_slot is not None:
                     from research_easy_read_v3313 import position_text
