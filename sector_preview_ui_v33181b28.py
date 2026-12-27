@@ -6,7 +6,7 @@ import min_sector_v3160 as C
 
 
 def _context(st,doc,asof):
-    st.caption(f'B29 · XEM TRƯỚC NỘI BỘ — HOSE · Danh mục {doc["observed_at"]} · EOD {str(asof)[:10]}.')
+    st.caption(f'B30 · XEM TRƯỚC NỘI BỘ — HOSE · Danh mục {doc["observed_at"]} · EOD {str(asof)[:10]}.')
     st.caption('Rổ quan sát hiện tại, không phải rổ lịch sử hoặc xác minh điều kiện giao dịch. GTGD = giá đóng cửa × khối lượng khớp, không phải mua ròng. Chưa publish.')
 
 
@@ -89,22 +89,24 @@ def home(st,doc,raw,asof,goto,open_symbol,openable):
     else:st.button('Xem danh mục ngành',key='b28_home_catalog',on_click=goto,args=('Ngành','Dòng dẫn sóng'))
 
 
-def _members(st,t,open_symbol,openable,key,names,caps):
+def _members(st,t,open_symbol,openable,key,names,caps,detail=None):
     t=I.enrich(t,names,caps);ranked=t.dropna(subset=['% kỳ'])
     cols=['Mã','Tên doanh nghiệp','% kỳ','RS kỳ','Vốn hóa TC (tỷ)','GTGD TB (tỷ)','GTGD tăng (%)']
     _frame(st,ranked.reindex(columns=cols).head(10))
     st.caption('Vốn hóa TC = tham chiếu kho nội bộ, chưa xác minh cùng ngày EOD. Không lọc vốn hóa.')
     _stock_links(st,ranked['Mã'].head(10).tolist(),open_symbol,openable,key+'_ranked')
     with st.expander('Xem cả ngành / nhóm · tất cả mã',expanded=False):
-        _frame(st,t,height=650)
+        if detail is not None:detail()
+        else:_frame(st,t,height=650)
         if len(t):
             code=st.selectbox('Mở mã trong toàn bộ danh mục',t['Mã'].tolist(),key=key+'_all')
             _open(st,code,open_symbol,openable,key+'_all_open')
 
 
-def sectors(st,doc,raw,asof,open_symbol,openable):
+def sectors(st,doc,raw,asof,open_symbol,openable,overview=None,screener=None,cap_map=None,fa_loader=None):
     _context(st,doc,asof);r=_calc(st,doc,raw,asof,_period(st,'b28_sector_period'));cat=r['catalog'];names,caps=I.reference_metadata();themes=I.themes(doc)
     if r['reason']:st.info(r['reason'])
+    if overview:overview(st,r)
     left,right=st.columns([1.15,1],gap='medium')
     with left:
         st.markdown('#### Sức mạnh ngành')
@@ -133,7 +135,17 @@ def sectors(st,doc,raw,asof,open_symbol,openable):
         children=sorted(cat['children'].get(parent,{}));child=st.selectbox('Ngành con chính thức',['Toàn ngành',*children],key='b28_child_'+parent)
         t=P.member_table(r,parent,None if child=='Toàn ngành' else child)
         st.caption(f'{len(t)} mã trong danh mục; {t["% kỳ"].count()} có hiệu suất đủ kỳ.')
-        _members(st,t,open_symbol,openable,'b29_'+parent+'_'+child,names,caps)
+        def detail():
+            from sector_unified_v33181b30 import full_members
+            minimum=st.number_input('Vốn hóa tham chiếu tối thiểu (tỷ)',min_value=0,step=500,key='b30_cap_'+parent+'_'+child)
+            sc=screener
+            if fa_loader is not None and sc is not None and st.checkbox('Tính FA cho các mã có dữ liệu',key='b30_fa_'+parent+'_'+child):
+                selected=sc[sc['Mã'].isin(t['Mã'])].copy()
+                if not selected.empty:sc=fa_loader(selected)
+            full=full_members(r,parent,None if child=='Toàn ngành' else child,cap_map if cap_map is not None else caps,sc,minimum)
+            st.caption(f'{len(full)}/{len(t)} mã qua bộ lọc · chỉ lọc bảng cổ phiếu, không đổi điểm/rổ ngành.')
+            _frame(st,full[['Mã','Giá','Vốn hóa TC (tỷ)','% kỳ','RS kỳ','Điểm kỹ thuật','Vị trí giá','Điểm FA','Trạng thái FA']],height=650)
+        _members(st,t,open_symbol,openable,'b29_'+parent+'_'+child,names,caps,detail=detail if overview else None)
         with st.expander('Ngành con đề xuất · không dùng để tính điểm',expanded=False):
             rr=P.research_rows(cat,parent)
             _frame(st,pd.DataFrame([{'Mã':z['symbol'],'Đề xuất':z['proposed_child'],'Trạng thái':z['state'],'Bằng chứng':z['evidence_url'] or z['reason']} for z in rr]))
@@ -174,7 +186,12 @@ def stock(st,doc,raw,asof,code,goto=None):
     period=_period(st,'b28_stock_period');r=_calc(st,doc,raw,asof,period);t=P.member_table(r,row['parent'])
     st.caption(f'{len(t)} mã cùng ngành HOSE · kỳ {period} phiên.')
     if r['reason']:st.info(r['reason'])
-    if not t.empty:_frame(st,t[t['Mã']==row['symbol']][['Mã','% kỳ','RS kỳ','GTGD TB (tỷ)']])
+    if not t.empty:
+        _frame(st,t[t['Mã']==row['symbol']][['Mã','% kỳ','RS kỳ','GTGD TB (tỷ)']])
+        with st.expander('So sánh sức mạnh cổ phiếu cùng ngành',expanded=True):
+            names,caps=I.reference_metadata();peer=I.enrich(t,names,caps)
+            st.caption('Cùng rổ và kỳ với Dòng dẫn sóng; xếp theo hiệu suất kỳ, không phải điểm kỹ thuật.')
+            _frame(st,peer[['Mã','Tên doanh nghiệp','% kỳ','RS kỳ','Vốn hóa TC (tỷ)','GTGD TB (tỷ)']],height=420)
     if goto and row['parent'] in cat['parents']:
         def go():
             st.session_state['b28_parent_pending']=row['parent'];goto('Ngành','Dòng dẫn sóng')
