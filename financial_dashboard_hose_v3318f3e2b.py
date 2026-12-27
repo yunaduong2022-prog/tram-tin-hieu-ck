@@ -68,29 +68,122 @@ def audit_db(db,symbols,asof):
             if result is not None:out[code]=result
         return out
 
+# Only fixed, non-secret diagnostic codes are retained per Streamlit session.
+_STATUS_KEY='min_f3e2b1_fin_status'
+_STATUS={
+    'SCOPE_UNAVAILABLE':'Không đọc được danh mục mã tài chính đã kiểm kê.',
+    'OUTSIDE_SCOPE':'Mã không thuộc danh mục tài chính doanh nghiệp đã kiểm kê.',
+    'HOSE_NOT_ELIGIBLE':'Chưa xác nhận mã trong catalog HOSE hợp lệ (tối đa 7 ngày).',
+    'CATALOG_ERROR':'Không kiểm tra được catalog HOSE.',
+    'SECRETS_UNAVAILABLE':'Không đọc được cấu hình tài chính.',
+    'HOSE_DISABLED':'Chưa bật cấu hình mở rộng tài chính HOSE (giá trị boolean true).',
+    'DASHBOARD_DISABLED':'Dashboard tài chính chưa được bật.',
+    'APPROVAL_REQUIRED':'Chưa đủ xác nhận quyền hiển thị hoặc bucket riêng tư.',
+    'CONFIG_INVALID':'Cấu hình kết nối hoặc release chưa hợp lệ.',
+    'RELEASE_MISMATCH':'Release cấu hình chưa khớp release được duyệt cho nhóm HOSE.',
+    'ASOF_INVALID':'Ngày nghiên cứu chưa hợp lệ.',
+    'R2_CLIENT_FAILED':'Không khởi tạo được kết nối đọc R2.',
+    'R2_VERIFY_FAILED':'Không tải hoặc xác minh được release R2.',
+    'R2_CHECKSUM_FAILED':'Release R2 không vượt qua kiểm tra toàn vẹn.',
+    'R2_BASELINE_FAILED':'Release R2 không khớp schema, metadata hoặc mẫu đối chiếu PHR.',
+    'R2_ACCESS_FAILED':'R2 từ chối truy cập hoặc không tìm thấy đối tượng.',
+    'AUDIT_FAILED':'Không hoàn tất đối soát dữ liệu kho tài chính.',
+    'PROVENANCE_FAILED':'Kho không khớp nguồn CSV đã kiểm kê hoặc có dữ liệu xung đột.',
+    'SYMBOL_NOT_QUALIFIED':'Mã chưa có đủ kỳ doanh thu, lợi nhuận mẹ, tài sản và vốn chủ đủ điều kiện.',
+    'READY':'Đã đọc release R2 và vượt kiểm tra nội bộ.',
+    'ROUTE_NOT_RUN':'Chưa đi qua nhánh đọc tài chính HOSE.',
+    'RENDER_NOT_ACTIVE':'Đã có dữ liệu nhưng dashboard chưa được hiển thị.',
+    'STATUS_UNAVAILABLE':'Chưa nhận được trạng thái bộ đọc tài chính.',
+}
+
+def _record(st,code,status,retry=False):
+    # No settings, URLs, credentials, exception messages, paths or source values.
+    try:st.session_state[_STATUS_KEY]=(code,status if status in _STATUS else 'STATUS_UNAVAILABLE',bool(retry))
+    except Exception:pass
+
+def status_for(st,code):
+    try:
+        x=st.session_state.get(_STATUS_KEY)
+        if isinstance(x,tuple) and len(x)==3 and x[0]==code and x[1] in _STATUS:
+            return x[1],x[2] is True
+    except Exception:pass
+    return 'STATUS_UNAVAILABLE',False
+
+def show_status(st,code,layout_active,rendered):
+    if code in ('PHR','IDC'):return
+    try:
+        if code not in scope():return
+    except Exception:
+        st.caption('F3E2B1 · '+code+' · SCOPE_UNAVAILABLE · '+_STATUS['SCOPE_UNAVAILABLE']);return
+    status,retry=status_for(st,code) if layout_active else ('ROUTE_NOT_RUN',False)
+    if status=='READY' and not rendered:status='RENDER_NOT_ACTIVE'
+    if rendered and status=='STATUS_UNAVAILABLE':return  # existing test doubles / no invented success
+    label='F3E2B1 · '+code+' · '+status+' · '+_STATUS[status]
+    if retry:label+=' Đang trong thời gian chống thử lại liên tục (120 giây).'
+    if not rendered:label+=' Đang dùng nguồn/giao diện dự phòng.'
+    st.caption(label)
+
+def _fetch_failure(exc):
+    # Classify only known static error strings; never display the exception itself.
+    if isinstance(exc,ValueError):
+        reason=str(exc)
+        if reason in ('Manifest checksum mismatch','Remote checksum mismatch','Remote size mismatch','Remote size overflow','Invalid size'):
+            return 'R2_CHECKSUM_FAILED'
+        if reason in ('PHR baseline mismatch','Downloaded metadata mismatch','Unexpected warehouse schema','Empty, future-dated or conflicting warehouse','Unsupported manifest','Invalid metadata'):
+            return 'R2_BASELINE_FAILED'
+    try:
+        if getattr(exc,'response',{}).get('ResponseMetadata',{}).get('HTTPStatusCode') in (401,403,404):return 'R2_ACCESS_FAILED'
+    except Exception:pass
+    return 'R2_VERIFY_FAILED'
+
 def load(st,code,asof):
     global _CACHE,_FAILURE
+    def stop(reason,retry=False):
+        _record(st,code,reason,retry);return None
+    if code in ('PHR','IDC'):return None
+    try:
+        if code not in scope():return stop('OUTSIDE_SCOPE')
+    except Exception:return stop('SCOPE_UNAVAILABLE')
     try:
         from stock_research_hose_v3318f3e2 import eligible
-        if code in ('PHR','IDC') or code not in scope() or not eligible(code):return None
+        if not eligible(code):return stop('HOSE_NOT_ELIGIBLE')
+    except Exception:return stop('CATALOG_ERROR')
+    try:
         raw=st.secrets;dash=raw.get('financial_dashboard',{})
-        if dash.get('hose_corporate_enabled') is not True:return None
+        if dash.get('hose_corporate_enabled') is not True:return stop('HOSE_DISABLED')
+        if dash.get('enabled') is not True:return stop('DASHBOARD_DISABLED')
+        if dash.get('display_rights_confirmed') is not True or dash.get('private_bucket_confirmed') is not True:return stop('APPROVAL_REQUIRED')
+    except Exception:return stop('SECRETS_UNAVAILABLE')
+    try:
         cfg=PHR.settings(raw)
-        if cfg is None:return None
+        if cfg is None:return stop('CONFIG_INVALID')
         c,release=cfg
-        if release!=RELEASE:return None
-        day=min(asof,PHR.today_vn());key=(hashlib.sha256(R.canonical(c)).hexdigest(),release,day.isoformat())
-    except Exception:return None
+        if release!=RELEASE:return stop('RELEASE_MISMATCH')
+        config_key=hashlib.sha256(R.canonical(c)).hexdigest()
+    except Exception:return stop('CONFIG_INVALID')
+    try:
+        day=min(asof,PHR.today_vn());key=(config_key,release,day.isoformat())
+    except Exception:return stop('ASOF_INVALID')
+    def from_cache(results):
+        result=results.get(code)
+        if result is None:return stop('SYMBOL_NOT_QUALIFIED')
+        _record(st,code,'READY');return deepcopy(result)
     with LOCK:
-        if _CACHE is not None and _CACHE[0]==key:return deepcopy(_CACHE[1].get(code))
-        if _FAILURE is not None and _FAILURE[0]==key and time.monotonic()-_FAILURE[1]<120:return None
+        if _CACHE is not None and _CACHE[0]==key:return from_cache(_CACHE[1])
+        if _FAILURE is not None and _FAILURE[0]==key and time.monotonic()-_FAILURE[1]<120:return stop(_FAILURE[2],True)
+        stage='R2_CLIENT_FAILED'
         try:
             with tempfile.TemporaryDirectory(prefix='min-hose-fin-') as td, closing(R.client(c)) as s3:
+                stage='R2_VERIFY_FAILED'
                 db=Path(td)/'warehouse.sqlite';R.fetch(s3,c['bucket'],release,db,F.CSV_EXTRACT)
+                stage='AUDIT_FAILED'
                 result=audit_db(db,scope(),day)
-        except Exception:
-            _FAILURE=(key,time.monotonic());return None
-        _CACHE=(key,result);_FAILURE=None;return deepcopy(result.get(code))
+        except Exception as exc:
+            reason=stage
+            if stage=='R2_VERIFY_FAILED':reason=_fetch_failure(exc)
+            elif stage=='AUDIT_FAILED' and isinstance(exc,ValueError) and str(exc) in ('CSV provenance mismatch','Conflicting warehouse','Unexpected source or duplicate'):reason='PROVENANCE_FAILED'
+            _FAILURE=(key,time.monotonic(),reason);return stop(reason)
+        _CACHE=(key,result);_FAILURE=None;return from_cache(result)
 
 def render(st,code,result,dark=True):
     if result is None or code not in scope() or code in ('PHR','IDC'):return False

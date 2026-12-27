@@ -184,6 +184,9 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         else:
             from financial_dashboard_hose_v3318f3e2b import render as _render_financial_hose
             _f3e1_active=_render_financial_hose(st,code,_f3e1_data,dark=_finance_theme_f3e1.is_dark())
+    if navigation and code not in ('PHR','IDC'):
+        from financial_dashboard_hose_v3318f3e2b import show_status as _show_hose_fin_status
+        _show_hose_fin_status(st,code,_layout_pilot,_f3e1_active)
     try: quarters=quarterly(code,root,asof)
     except (ValueError,OSError,TypeError,KeyError):quarters=[]
     imported=[r for r in all_quarters if r["period"] in window(asof)]
