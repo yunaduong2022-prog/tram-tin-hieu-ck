@@ -64,6 +64,13 @@ def render(st,raw,asof):
     st.caption('Các biểu đồ và bảng điểm hiện hữu vẫn sử dụng rổ nghiên cứu cũ; danh mục động chưa thay thế công thức xếp hạng.')
 
 def render_stock(st,raw,asof,code):
+    from sector_preview_v33181b28 import configured
+    doc = configured(st)
+    if doc is not None:
+        from sector_preview_ui_v33181b28 import stock
+        from nav import goto
+        st.caption('Bảng sức mạnh hiện hữu phía trên vẫn theo rổ nghiên cứu cũ; khối B28 bên dưới là xem trước độc lập.')
+        return stock(st,doc,raw,asof,code,goto)
     from sector_master_ui_v33181b2 import master_note
     if master_note(st,asof,code):return
     try:u=_load(st,raw,asof); r=next((x for x in u['rows'] if x['symbol']==str(code).strip().upper()),None)
