@@ -120,6 +120,9 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     if code=='IDC':
         from financial_dashboard_general_v3318f3e1 import load as _load_financial_f3e1
         _f3e1_data=_load_financial_f3e1(st,code)
+    elif _layout_pilot and code!='PHR':
+        from financial_dashboard_hose_v3318f3e2b import load as _load_financial_hose
+        _f3e1_data=_load_financial_hose(st,code,asof)
     left,right=st.columns([1,1.2]) if navigation and not _layout_pilot else (st.container(),st.container())
     with left:
         heading('overview','Tổng quan doanh nghiệp')
@@ -146,6 +149,9 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
                     if _layout_pilot:
                         from stock_research_presentation_v3318f3e1b import render_business
                         _business_rendered=render_business(st,code,official,_layout_theme.is_dark())
+                        if not _business_rendered and code!='PHR':
+                            from financial_dashboard_hose_v3318f3e2b import render_business as _render_business_hose
+                            _business_rendered=_render_business_hose(st,code,official,_layout_theme.is_dark(),root,asof,groups)
                     if not _business_rendered and (not navigation or not render_profile(st,code,official)):st.markdown(official['text'])
                     st.caption('Nguồn: '+official['source']+' · '+official['published'])
                     st.markdown('[Công bố doanh nghiệp]('+official['url']+')')
@@ -173,11 +179,15 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
         if _layout_pilot: anchor(st,'finance')
         from financial_dashboard_general_v3318f3e1 import render as _render_financial_f3e1
         import theme as _finance_theme_f3e1
-        _f3e1_active=_render_financial_f3e1(st,code,dark=_finance_theme_f3e1.is_dark(),result=_f3e1_data)
+        if code=='IDC':
+            _f3e1_active=_render_financial_f3e1(st,code,dark=_finance_theme_f3e1.is_dark(),result=_f3e1_data)
+        else:
+            from financial_dashboard_hose_v3318f3e2b import render as _render_financial_hose
+            _f3e1_active=_render_financial_hose(st,code,_f3e1_data,dark=_finance_theme_f3e1.is_dark())
     try: quarters=quarterly(code,root,asof)
     except (ValueError,OSError,TypeError,KeyError):quarters=[]
     imported=[r for r in all_quarters if r["period"] in window(asof)]
-    if not _f3e1_active or st.checkbox('Xem dữ liệu tài chính và dự phóng nguồn cũ · đối chiếu riêng',key='idc_f3e1_legacy_finance'):
+    if not _f3e1_active or st.checkbox('Xem dữ liệu tài chính và dự phóng nguồn cũ · đối chiếu riêng',key='idc_f3e1_legacy_finance' if code=='IDC' else 'hose_f3e2b_legacy_finance_'+code):
         if all_quarters:
             _archive_premium=False
             if _layout_pilot and code!='IDC':
@@ -350,9 +360,9 @@ def render(code,groups,meta,price,day,valuation_note,flow=None,root=R.ROOT,frame
     if not navigation:st.divider()
     if sector_strength is not None:sector_strength()
     heading('flow','Dòng tiền')
-    if _layout_pilot and code=='IDC':
+    if _layout_pilot and (code=='IDC' or _f3e1_active):
         st.caption('Dòng tiền doanh nghiệp theo BCTC thuộc mục Tài chính. Dữ liệu CFO nguồn FA cũ chỉ để đối chiếu riêng; không thay thế kỳ R2 thiếu hoặc chưa đối soát.')
-    if not _layout_pilot or code!='IDC' or st.checkbox('Xem dòng tiền doanh nghiệp · nguồn FA/lưu trữ cũ',key='min_e1c_legacy_cfo_'+code):
+    if not _layout_pilot or (code!='IDC' and not _f3e1_active) or st.checkbox('Xem dòng tiền doanh nghiệp · nguồn FA/lưu trữ cũ',key='min_e1c_legacy_cfo_'+code):
         st.markdown('**Dòng tiền doanh nghiệp**')
         q=quality(code,root)
         if q:
