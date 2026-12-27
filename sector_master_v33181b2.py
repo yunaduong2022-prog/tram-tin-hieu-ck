@@ -215,6 +215,9 @@ def main():
             from sector_mapping_audit_v33181b24 import write_audit
             r['mapping_audit_v33181b24']=write_audit(a.audit_dir,doc,r)
             print('V33181B25_COVERAGE',json.dumps(r['mapping_audit_v33181b24'],ensure_ascii=True),flush=True)
+            from sector_readiness_v33181b26 import readiness
+            r['publication_readiness_v33181b26']=readiness(doc,r,a.root,a.audit_dir)
+            print('V33181B26_READINESS',json.dumps(r['publication_readiness_v33181b26'],ensure_ascii=True),flush=True)
         if a.private_snapshot:Path(a.private_snapshot).write_text(json.dumps(doc,ensure_ascii=False),encoding='utf-8')
         if a.publish:
             path=publish(a.root,doc,approved=True,kbs_approved=os.environ.get('MIN_PUBLIC_KBS_CATALOG_APPROVED')=='true');r['published']=bool(path);r['path']=str(path) if path else ''
