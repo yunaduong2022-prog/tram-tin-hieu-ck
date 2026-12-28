@@ -83,3 +83,13 @@ jobs:
           git commit -m 'Update CafeF and SSI market EOD summary'
           git pull --rebase origin main
           git push origin HEAD:main
+      - name: Verify EOD coverage after saving valid records (V3319)
+        if: ${{ always() }}
+        run: python min_eod_coverage_v3319.py --repo . --out "$RUNNER_TEMP/min-eod-coverage.json"
+      - name: Upload EOD coverage report (V3319)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIN-V3319-EOD-coverage
+          path: ${{ runner.temp }}/min-eod-coverage.json
+          if-no-files-found: warn

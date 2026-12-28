@@ -25,5 +25,14 @@ def run():
                     hs=[x.proto.body for x in a.get('html')];assert sum('<section class="min-e2c-summary">' in x for x in hs)==1;assert any('Bức tranh tài chính — HPG' in x for x in hs)
             else:assert 'Chưa có bộ R2 đủ điều kiện' in h[0] and 'Vietcap · R2 · Q3/2026' not in h[0]
         print(code,'PASS',flush=True)
+    # Same route and synthetic finance fixture, but on the effective transfer day.
+    post=SCRIPT.replace('FIXTURE_DAY=date(2026,12,27)','FIXTURE_DAY=date(2026,12,28)')
+    assert post!=SCRIPT
+    a=AppTest.from_string(post.replace('ROOT_PATH',repr(str(ROOT))),default_timeout=120).run()
+    a.selectbox(key='symbol').set_value('PVS').run();assert not a.exception, a.exception
+    h=[x.proto.body for x in a.get('html') if '<section class="min-e2c-summary">' in x.proto.body]
+    assert len(h)==1 and h[0].count("class='min-e2c-card'")==8 and 'PVS · ' in h[0]
+    assert 'Chưa có bộ R2 đủ điều kiện' in h[0] and 'Vietcap · R2 · Q3/2026' not in h[0]
+    print('PVS post-transfer premium without R2 PASS',flush=True)
     print('STOCK_RESEARCH_HOSE_PREMIUM_F3E2C_RUNTIME_SUCCESS')
 if __name__=='__main__':run()

@@ -50,7 +50,8 @@ def observations(data_dir,day):
     target=_date(day)
     if not target:return []
     root=Path(data_dir)
-    return list(_event_rows(root,target))+list(_catalog_rows(root,target))
+    from listing_transfer_20261228 import observations as transfer_observations
+    return list(_event_rows(root,target))+list(_catalog_rows(root,target))+list(transfer_observations(target))
 
 def save_catalog(data_dir, observed_date, info,source='SSI_STOCK_INFO_OBSERVED'):
     """Persist a partial observation, not a universe. Preserve older observations;
