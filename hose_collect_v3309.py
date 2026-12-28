@@ -3,6 +3,7 @@ import argparse, datetime as dt, json, os, re, time, csv
 from pathlib import Path
 from decimal import Decimal, InvalidOperation
 from cafef_market_daily import VN, INDEX_CODES
+from listing_transfer_20261228 import max_hose_count
 FAST='https://fc-data.ssi.com.vn/api/v2/Market/'
 
 def field(r,k):return next((v for a,v in r.items() if a.lower()==k.lower()),None)
@@ -48,7 +49,7 @@ def parse_catalog(rows,dates,day):
         if kind not in ('ST','S'):continue
         if not re.fullmatch(r'[A-Z][A-Z0-9]{2}',c):raise ValueError('unexpected equity code')
         stocks[c]={'name':str(field(r,'SymbolName') or ''),'listed':number(field(r,'ListedShare'))}
-    if not 200<=len(stocks)<=700:raise ValueError('implausible catalog coverage')
+    if not 200<=len(stocks)<=max_hose_count(day):raise ValueError('implausible catalog coverage')
     return dict(schema=1,date=day,market='HOSE',source='SSI FastConnect Securities',complete=True,stocks=stocks)
 
 def parse_prices(rows,day):

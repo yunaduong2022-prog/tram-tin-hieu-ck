@@ -27,6 +27,14 @@ def eligible(code,root=ROOT,asof=None):
     code=str(code).strip().upper()
     if not re.fullmatch(r'[A-Z][A-Z0-9]{2}',code):return False
     x=catalog(root,asof)
+    # Official dated transfer evidence can enable research without a public SSI catalog.
+    # This does not assert that a stock traded or change index membership.
+    from listing_transfer_20261228 import CODES, CUTOVER
+    from security_master import evidence
+    day=asof or datetime.now(timezone(timedelta(hours=7))).date()
+    if code in CODES and day.isoformat()>=CUTOVER:
+        r=evidence(Path(root)/'data',day.isoformat()).get(code)
+        return bool(r and r.get('exchange')=='HOSE' and r.get('security_type')=='stock')
     return bool(x and code in x['stocks'])
 
 def archive_series(rows,asof):

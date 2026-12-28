@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from cafef_market_daily import latest_session, VN
 from ssi_market_breadth import index_close, integer
+from listing_transfer_20261228 import max_hose_count
 
 SOURCE = 'Tin24h (bản lưu VTC News)'
 SCOPE = 'HOSE_PUBLISHED_ARCHIVE'
@@ -42,7 +43,7 @@ def validate(x,day,close):
     p=close_decimal(x['index_close'])
     if abs(p-close_decimal(close))>Decimal('.02'): raise ValueError('index close mismatch')
     up,down,flat,ceiling,floor=[integer(x[k]) for k in ('up','down','flat','ceiling','floor')]
-    if not 200<=up+down+flat<=700 or ceiling>up or floor>down: raise ValueError('invalid breadth')
+    if not 200<=up+down+flat<=max_hose_count(day) or ceiling>up or floor>down: raise ValueError('invalid breadth')
     return dict(x,up=up,down=down,flat=flat,ceiling=ceiling,floor=floor)
 
 def unique(pattern,text):

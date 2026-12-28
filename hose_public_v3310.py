@@ -8,6 +8,7 @@ from pathlib import Path
 from decimal import Decimal, InvalidOperation
 from cafef_market_daily import VN
 from hose_collect_v3309 import sessions
+from listing_transfer_20261228 import max_hose_count
 
 CAT='https://iboard-query.ssi.com.vn/stock/stock-info'
 BOARD='https://iboard-query.ssi.com.vn/stock/group/HOSE'
@@ -50,7 +51,7 @@ def public_catalog(payload, now):
         c=str(x.get('symbol','')).strip().upper()
         if not re.fullmatch(r'[A-Z][A-Z0-9]{2}',c) or c in seen: raise ValueError('invalid catalog code')
         seen.add(c); stocks[c]={'name':str(x.get('clientName') or x.get('fullName') or x.get('name') or ''),'listed':None}
-    if not 200<=len(stocks)<=700: raise ValueError('catalog coverage')
+    if not 200<=len(stocks)<=max_hose_count(now.astimezone(VN).date().isoformat()): raise ValueError('catalog coverage')
     now=now.astimezone(VN)
     return dict(schema=1,date=now.date().isoformat(),market='HOSE',source=BOARD_SOURCE,complete=False,stocks=stocks,retrieved=now.isoformat())
 
@@ -61,7 +62,7 @@ def load_catalog(root,day):
         observed=dt.datetime.fromisoformat(x['retrieved'])
         if observed.tzinfo is None or observed.astimezone(VN).date().isoformat()!=day:return None
         stocks=x['stocks']
-        if not isinstance(stocks,dict) or not 200<=len(stocks)<=700:return None
+        if not isinstance(stocks,dict) or not 200<=len(stocks)<=max_hose_count(day):return None
         if any(not re.fullmatch(r'[A-Z][A-Z0-9]{2}',c) or not isinstance(v,dict) for c,v in stocks.items()):return None
         return x
     except (OSError,KeyError,ValueError,TypeError,AttributeError):return None
@@ -91,7 +92,7 @@ def public_board(catalog,board,day,now):
         if str(x.get('type','')).upper() not in ('S','ST','STOCK'): continue
         if not re.fullmatch(r'[A-Z][A-Z0-9]{2}',c) or c in seen: raise ValueError('invalid catalog code')
         seen.add(c); stocks[c]={'name':str(x.get('clientName') or x.get('fullName') or x.get('name') or ''),'listed':None}
-    if not 200<=len(stocks)<=700: raise ValueError('catalog coverage')
+    if not 200<=len(stocks)<=max_hose_count(day): raise ValueError('catalog coverage')
     quotes={}; active=set(); unknown=set(); observed=set()
     for x in rows(board):
         c=str(x.get('stockSymbol',x.get('symbol',''))).upper().strip()
@@ -141,7 +142,7 @@ def load(root,kind,day):
         x=json.loads(path(root,kind,day).read_text(encoding='utf8'))
         if x['schema']==1 and x['date']==day and x['market']=='HOSE' and x['source']==(BOARD_SOURCE if kind=='board' else INDEX_SOURCE):
             if kind=='board':
-                if not isinstance(x.get('stocks'),dict) or not isinstance(x.get('quotes'),dict) or not 200<=len(x['stocks'])<=700 or x.get('complete') is not False:return None
+                if not isinstance(x.get('stocks'),dict) or not isinstance(x.get('quotes'),dict) or not 200<=len(x['stocks'])<=max_hose_count(day) or x.get('complete') is not False:return None
                 if any(c not in x['stocks'] or not isinstance(q,dict) or q.get('state') not in ('ceiling','floor','up','down','flat') or not isinstance(q.get('pct'),(int,float)) or not math.isfinite(q['pct']) for c,q in x['quotes'].items()):return None
             return x
     except (OSError,ValueError,KeyError,TypeError):pass
