@@ -31,13 +31,19 @@ def load_private(path, address, root=ROOT):
     return doc
 
 
-def configured(st):
+def configured(st, asof=None):
     """Opt-in by local operator only; no URL, session or upload can enable it."""
     path = os.environ.get(ENV)
     if not path:
         return None
     try:
-        return load_private(path, st.get_option('server.address'))
+        address = st.get_option('server.address')
+        if asof is not None:
+            from sector_sync_v33181b32 import refresh
+            doc, note = refresh(path, address, asof, ROOT, loader=load_private)
+            if note: st.caption(note)
+            return doc
+        return load_private(path, address)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         st.warning('B28 xem trước: snapshot nội bộ không hợp lệ hoặc máy chủ không ở localhost. Giữ giao diện cũ.')
         return None

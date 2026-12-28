@@ -40,6 +40,19 @@ class SharedScope(unittest.TestCase):
             self.assertEqual(ctx['quotes']['PVS']['price'],10)
             self.assertIsNone(ctx['quotes']['IDC']['price'])
             self.assertEqual(ctx['quotes']['HPG']['pct'],0)
+            with patch.object(I,'read_index',lambda x:(x,'fixture')):
+                preview=H.build(raw,CUTOVER,root,{},observed_codes=['PVS','HPG','ZZZ'])
+            self.assertEqual(preview['codes'],['HPG','PVS','ZZZ'])
+            self.assertTrue(preview['preview_catalog'])
+            self.assertFalse(preview['catalog_complete'])
+            self.assertIsNone(preview['quotes']['PVS']['pct'])
+            self.assertEqual(preview['quotes']['PVS']['price'],10)
+            self.assertIsNone(preview['quotes']['ZZZ']['pct'])
+            self.assertIn('B32',H.scope_caption(preview))
+            with patch.object(I,'read_index',lambda x:(x,'fixture')):
+                empty=H.build(raw,CUTOVER,root,{},observed_codes=[])
+            self.assertEqual(empty['codes'],[])
+            self.assertTrue(empty['preview_catalog'])
     def test_partial_roster_missing_eod(self):
         k={s:dict(exchange='HOSE',security_type='stock') for s in CODES|{'HPG'}}
         p={s:10 for s in CODES}; l={(CUTOVER,s):(CUTOVER,s,'HOSE',10,10.7,9.3,'fixture') for s in CODES}

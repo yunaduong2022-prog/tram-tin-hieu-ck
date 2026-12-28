@@ -22,7 +22,7 @@ def archive(root,kind,asof):
     except (OSError,ValueError,KeyError,TypeError):pass
     return None
 
-def build(raw,asof,root=ROOT,identity=None):
+def build(raw,asof,root=ROOT,identity=None,observed_codes=None):
     """Catalog must be same-date and complete to claim total universe. Existing catalog fallback is explicitly partial."""
     asof=pd.Timestamp(asof).normalize(); x=h._clean(raw); x=x[x[h.DAY]<=asof]
     cat=archive(root,'catalog',asof); official=bool(cat and cat.get('complete') is True and isinstance(cat.get('stocks'),dict) and len(cat['stocks'])>=200)
@@ -58,6 +58,8 @@ def build(raw,asof,root=ROOT,identity=None):
         for c in CODES:
             if known.get(c,{}).get('exchange')!='HOSE' or known.get(c,{}).get('security_type')!='stock':stocks.pop(c,None)
         codes=set(stocks)
+    if observed_codes is not None:
+        codes=set(observed_codes); stocks={c:stocks.get(c,{}) for c in codes}; official=False
     filtered=raw[raw[h.CODE].astype(str).str.strip().str.upper().isin(codes|set(h.INDEX)|{'UPCOM'})].copy() if isinstance(raw,pd.DataFrame) and h.CODE in raw else pd.DataFrame(columns=[h.CODE,h.DAY,h.CLOSE,h.VOL])
     ix,_=h.read_index(raw); ix=h._clean(ix); calendar=pd.DatetimeIndex(ix.loc[(ix[h.CODE]=='VNINDEX')&(ix[h.DAY]<=asof),h.DAY].unique()).sort_values()[-252:]
     if len(calendar)==0 or calendar[-1]!=asof:calendar=pd.DatetimeIndex([])
@@ -101,11 +103,11 @@ def build(raw,asof,root=ROOT,identity=None):
         elif c in r and not (day(asof)==CUTOVER and c in CODES):
             pct=r[c]['change'];quotes[c]={'pct':pct,'state':'up' if pct>0 else 'down' if pct<0 else 'flat','price':r[c]['price'],'source':'EOD · so với đóng cửa trước'}
         else:quotes[c]={'pct':None,'state':'unknown','price':r[c]['price'] if c in r else None,'source':'Chưa đủ dữ liệu tham chiếu'}
-    return dict(codes=sorted(codes),catalog_complete=official,stocks=stocks,frame=filtered,metric_raw=metric_raw,stats=base,basis=basis,metric_sources=metric_sources,quotes=quotes,ssi_days=len(files),date=asof,public_catalog=bool(provider_catalog and not official))
+    return dict(codes=sorted(codes),catalog_complete=official,stocks=stocks,frame=filtered,metric_raw=metric_raw,stats=base,basis=basis,metric_sources=metric_sources,quotes=quotes,ssi_days=len(files),date=asof,public_catalog=bool(provider_catalog and not official),preview_catalog=observed_codes is not None)
 
 def scope_caption(ctx):
     n=len(ctx['codes']); q=sum(x['pct'] is not None for x in ctx['quotes'].values())
-    if ctx.get('preview_catalog'):return f'{n} mã HOSE theo snapshot B30 quan sát; chưa xác minh niêm yết · {q}/{n} mã có biến động giá'
+    if ctx.get('preview_catalog'):return f'{n} mã HOSE theo snapshot B32 quan sát; chưa xác minh niêm yết · {q}/{n} mã có biến động giá'
     label=f'{n} cổ phiếu niêm yết HOSE theo danh mục SSI cùng phiên' if ctx['catalog_complete'] else f'{n} mã HOSE theo danh mục iBoard và bằng chứng sàn; chưa xác minh đủ toàn sàn' if ctx.get('public_catalog') else f'{n} mã nhận diện HOSE trong kho hiện có; chưa xác minh đủ danh mục'
     return label+f' · {q}/{n} mã có biến động giá'
 
