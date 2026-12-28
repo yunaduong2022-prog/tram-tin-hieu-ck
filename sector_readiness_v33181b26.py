@@ -4,6 +4,7 @@ Never changes canonical catalog, listing status, publication gates or scoring.
 import datetime as dt
 import json
 from pathlib import Path
+from listing_transfer_20261228 import max_hose_count
 from sector_icb_mapping_v33181b25 import key, lookup
 from sector_universe_v33181 import symbol
 from sector_mapping_audit_v33181b24 import coverage, write_csv
@@ -61,7 +62,7 @@ def hose_archive(root, day, live):
     if (day-d).days>ARCHIVE_DAYS: return base,[]
     try:
         x=json.loads(p.read_text(encoding='utf-8-sig'));stamp=dt.datetime.fromisoformat(x['retrieved']);stocks=x['stocks']
-        if x['schema']!=1 or x['date']!=p.stem or x['market']!='HOSE' or x['source']!='SSI iBoard công khai' or x['complete'] is not False or stamp.utcoffset()!=dt.timedelta(hours=7) or stamp.date()!=d or not isinstance(stocks,dict) or not 200<=len(stocks)<=700 or any(symbol(s)!=s or not isinstance(v,dict) or v.get('listed') is not None for s,v in stocks.items()): raise ValueError('invalid archive')
+        if x['schema']!=1 or x['date']!=p.stem or x['market']!='HOSE' or x['source']!='SSI iBoard công khai' or x['complete'] is not False or stamp.utcoffset()!=dt.timedelta(hours=7) or stamp.date()!=d or not isinstance(stocks,dict) or not 200<=len(stocks)<=max_hose_count(p.stem) or any(symbol(s)!=s or not isinstance(v,dict) or v.get('listed') is not None for s,v in stocks.items()): raise ValueError('invalid archive')
     except (OSError,ValueError,KeyError,TypeError,AttributeError):
         base['status']='INVALID_ARCHIVE';return base,[]
     old=set(stocks);common=old&live
