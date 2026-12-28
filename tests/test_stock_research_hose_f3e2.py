@@ -67,13 +67,26 @@ class TestHOSE(unittest.TestCase):
     def test_layout_nav_risks(self):
         with tempfile.TemporaryDirectory() as t:
             snapshot(t);actual=H.catalog(t,DAY)
-            with patch.object(H,'catalog',return_value=actual):
+            real_eligible=H.eligible
+            with patch.object(H,'catalog',return_value=actual), patch.object(H,'eligible',side_effect=lambda code,root=H.ROOT,asof=None:real_eligible(code,t,asof or DAY)):
                 for s in SYMBOLS:
                     if s=='PHR':self.assertFalse(L.enabled(s));continue
                     self.assertTrue(L.enabled(s));self.assertTrue(C.enabled(s));self.assertEqual(N.section_items(s),list(L.NAV))
                 self.assertTrue(L.enabled('IDC'));self.assertFalse(L.enabled('PVS'));self.assertEqual(N.section_items('PVS'),list(N.STANDARD));self.assertEqual(N.section_items('VNINDEX',{'VNINDEX'}),list(N.INDEX))
                 h=C.risk_html('MBB',groups={'Ngân hàng':['MBB']});self.assertIn('Nợ xấu',h);self.assertNotIn('Nhu cầu thuê KCN',h)
                 h=C.risk_html('HPG',groups={'Thép':['HPG']});self.assertIn('Nguyên liệu',h);self.assertNotIn('3.550',h)
+    def test_transfer_layout_cutover(self):
+        from listing_transfer_20261228 import CUTOVER
+        with tempfile.TemporaryDirectory() as t:
+            snapshot(t)
+            real_eligible=H.eligible
+            for day,expected in ((DAY,False),(date.fromisoformat(CUTOVER),True),(date(2027,1,12),False)):
+                with patch.object(H,'eligible',side_effect=lambda code,root=H.ROOT,asof=None:real_eligible(code,t,asof or day)):
+                    self.assertEqual(L.enabled('PVS'),expected)
+                    self.assertEqual(C.enabled('PVS'),expected)
+                    self.assertEqual(N.section_items('PVS'),list(L.NAV if expected else N.STANDARD))
+                    self.assertFalse(L.enabled('ZZZ'))
+                    self.assertFalse(L.enabled('VNINDEX'))
     def test_archive_missing_future_duplicate(self):
         r=rows();d,dates=H.archive_series(r,DAY);self.assertEqual(d['revenue'][(2025,1)],Decimal(1));self.assertEqual(P.aggregate(d,'Năm')[0]['revenue'][(2025,4)],Decimal(10))
         r[1]['parent_profit_vnd']=None;r[0]['revenue_vnd']='0';r.append(dict(r[2],revenue_vnd='999'));r.append(dict(period='2026-Q3',published='2027-01-01',revenue_vnd='123'))

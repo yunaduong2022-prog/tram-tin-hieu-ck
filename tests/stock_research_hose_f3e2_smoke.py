@@ -11,6 +11,7 @@ SCRIPT='''import sys
 sys.path[:0]=[ROOT_PATH,ROOT_PATH+'/tests']
 import streamlit as st
 from datetime import date
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from stock_onepage_v3060 import render
 import stock_onepage_v3060 as page
@@ -21,13 +22,15 @@ from watchlist import GROUPS
 import research_context_v30551
 import stock_financial_history_v3063 as history
 from test_stock_research_hose_f3e2 import parsed_rows
-research_context_v30551.today=lambda:date(2026,12,27)
+FIXTURE_DAY=date(2026,12,27)
+research_context_v30551.today=lambda:FIXTURE_DAY
+real_eligible=H.eligible
 page.livestream_note=lambda code,root:''
 page.manual_notes=lambda code,root:dict(thesis='',risks='',sources='',updated='',profile='')
 code=st.selectbox('Mã',('HPG','FPT','KBC','MBB','PVS'),key='symbol')
 # Dated synthetic rows to exercise finance even when CI omits vendor data.
 real_source=history.source_rows
-with patch.object(H,'catalog',return_value={'stocks':{k:{} for k in ('HPG','FPT','KBC','MBB')}}), patch.object(history,'source_rows',side_effect=lambda *a,**kw:parsed_rows(a[0],real_source) if a[2]=='quarterly.csv' else real_source(*a,**kw)):
+with TemporaryDirectory() as fixture_root, patch.object(H,'eligible',side_effect=lambda code,root=H.ROOT,asof=None:real_eligible(code,fixture_root,asof or FIXTURE_DAY)), patch.object(H,'catalog',return_value={'stocks':{k:{} for k in ('HPG','FPT','KBC','MBB')}}), patch.object(history,'source_rows',side_effect=lambda *a,**kw:parsed_rows(a[0],real_source) if a[2]=='quarterly.csv' else real_source(*a,**kw)):
     nav(st,section_items(code));anchor(st,'technical');anchor(st,'chart')
     render(code,GROUPS,{},None,None,'',flow=lambda:st.markdown('FLOW_CALLBACK'),events=lambda:(anchor(st,'events'),st.markdown('EVENTS_CALLBACK')),foundation=True,navigation=True,sector_strength=lambda:anchor(st,'sector-strength'))
 '''
