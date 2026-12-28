@@ -48,7 +48,7 @@ class Investment(unittest.TestCase):
     def test_display_missing_and_numeric_copy(self):
         import sector_preview_ui_v33181b28 as UI
         class St:
-            def dataframe(self,styler,**kwargs):self.view=styler.data;styler._compute()
-        t=pd.DataFrame({'Mã':['A','B'],'% kỳ':[1.2,float('nan')],'Vốn hóa TC (tỷ)':[None,20.]});st=St();UI._frame(st,t);self.assertEqual(st.view['% kỳ'].tolist(),['+1.20','—']);self.assertEqual(st.view['Vốn hóa TC (tỷ)'].tolist(),['—','20.00']);self.assertTrue(pd.isna(t.iloc[1]['% kỳ']))
+            def dataframe(self,styler,**kwargs):self.view=styler.data;self.styler=styler;styler._compute()
+        t=pd.DataFrame({'Mã':['A','B'],'% kỳ':[1.2,float('nan')],'Vốn hóa TC (tỷ)':[None,20.]});st=St();UI._frame(st,t);self.assertEqual(st.view['% kỳ'].iloc[0],1.2);self.assertTrue(pd.isna(st.view['% kỳ'].iloc[1]));self.assertEqual(st.styler._display_funcs[(0,1)](1.2),'+1.20');self.assertEqual(st.styler._display_funcs[(1,1)](float('nan')),'—');self.assertEqual(st.styler._display_funcs[(1,2)](20.),'20.00');self.assertTrue(pd.isna(t.iloc[1]['% kỳ']))
 
 if __name__=='__main__':unittest.main()

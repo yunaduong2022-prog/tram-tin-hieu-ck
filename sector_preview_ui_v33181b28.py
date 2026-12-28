@@ -28,24 +28,15 @@ def _period(st,key):
 
 _SIGNED={'% kỳ','RS kỳ','GTGD tăng (%)'}
 
+
 def _frame(st,table,height=380,**kwargs):
     if table.empty:st.info('Chưa có dữ liệu phù hợp.');return
-    # Format only a display copy; numerical sorting and calculations already use raw values.
-    view=table.copy()
-    for c in view.columns:
-        if c in _SIGNED:
-            view[c]=view[c].map(lambda v:'—' if pd.isna(v) else f'{float(v):+.2f}')
-        elif pd.api.types.is_numeric_dtype(view[c]):
-            view[c]=view[c].map(lambda v:'—' if pd.isna(v) else f'{float(v):,.2f}')
-        else:view[c]=view[c].where(view[c].notna(),'—').replace('', '—')
-    def colors(v):
-        return 'color: #29a87d; font-weight:600' if str(v).startswith('+') and v!='+0.00' else 'color: #d95b68; font-weight:600' if str(v).startswith('-') else ''
-    styler=view.style
-    subset=[c for c in view if c in _SIGNED]
-    if subset:
-        if hasattr(styler,'map'):styler=styler.map(colors,subset=subset)
-        else:styler=styler.applymap(colors,subset=subset)
-    st.dataframe(styler,hide_index=True,use_container_width=True,height=min(height,42+35*len(view)),**kwargs)
+    from min_table_alignment_v33181b31 import sector_display, native_alignment
+    # Preserve numeric dtypes for native sorting and keep all row-selection arguments.
+    styler=sector_display(table,_SIGNED)
+    options=dict(kwargs)
+    options['column_config']=native_alignment(styler.data,options.get('column_config'))
+    st.dataframe(styler,hide_index=True,width='stretch',height=min(height,42+35*len(table)),**options)
 
 
 def _open(st,code,callback,openable,key):
