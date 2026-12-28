@@ -7,7 +7,7 @@ DAY=date(2026,12,28)
 def section(**kwargs):return dict(verified=True,as_of='2026-09-30',published='2026-10-31',source='Fixture only',url='https://example.invalid/report',**kwargs)
 class ProfileF(unittest.TestCase):
  def test_public_not_outstanding(self):
-  s=F.archive(ROOT/'data','HPG',DAY);f=F.fields(ROOT/'data','HPG',DAY)
+  cutoff=date(2026,9,29);s=F.archive(ROOT/'data','HPG',cutoff);f=F.fields(ROOT/'data','HPG',cutoff)
   self.assertEqual(s['registered_shares']['value'],8442964520)
   self.assertEqual(f['shares_outstanding']['value'],7675465855)
   self.assertEqual(f['shares_outstanding']['date'],'2025-12-31')

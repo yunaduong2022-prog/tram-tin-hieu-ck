@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "symbol": "HPG",
+  "record_class": "public_issuer_facts",
+  "review_status": "primary_document_checked",
+  "retrieved": "2026-12-28",
+  "identity": {
+    "verified": true,
+    "source": "HPG · BCTC hợp nhất Q3/2026, thuyết minh trang 28 (PDF trang 29)",
+    "url": "https://file.hoaphat.com.vn/hoaphat-com-vn/2026/11/bao-cao-tai-chinh-hop-nhat-quy-iii-2026.pdf#page=29",
+    "as_of": "2026-09-30",
+    "published": "2026-10-29",
+    "fields": {
+      "charter_capital_bn": 84429.6452,
+      "shares_outstanding": 8442964520,
+      "headquarters": "KCN Phố Nối A, xã Nguyễn Văn Linh, tỉnh Hưng Yên"
+    }
+  }
+}
