@@ -45,6 +45,12 @@ def basic(root,code,asof,cat=None):
     entry=(cat or {}).get('stocks',{}).get(code)
     result={'name':M.text((entry or {}).get('name')) or (M.text(p.get('name')) if p.get('name')!=code else '') or code,
             'exchange':'HOSE' if entry is not None else '', 'exchange_date':(cat or {}).get('date','') if entry is not None else '', 'sector':'', 'sector_source':''}
+    from listing_transfer_20261228 import CUTOVER, CODES
+    if asof.isoformat()>=CUTOVER and code in CODES:
+        from security_master import evidence
+        ev=evidence(Path(root),asof.isoformat()).get(code,{})
+        result.update(exchange=ev.get('exchange','') if ev.get('security_type')=='stock' else '',exchange_date=ev.get('evidence_date',''),exchange_source=ev.get('source',''))
+    else:result['exchange_source']='SSI_PUBLIC_CATALOG' if entry is not None else ''
     groups=[g for g,syms in W.GROUPS.items() if code in syms and g not in R.EXCLUDED and g not in ('Đầu tư công',)]
     if len(groups)==1:result.update(sector=groups[0],sector_source='Rổ ngành MIN (tham khảo, không phải phân ngành chính thức)')
     elif len(groups)>1:result.update(sector=' / '.join(groups),sector_source='Nhiều rổ MIN (tham khảo)')
@@ -93,7 +99,7 @@ def render_identity(st,code,root,asof,snap,dark):
     def note(k):
         r=f.get(k,{});return ('Số liệu '+r['date']+' · '+r['source']) if r.get('date') else r.get('source','Chưa có nguồn phù hợp')
     st.markdown('**'+M.escape(code)+' · '+M.escape(str(f.get('legal_name',{}).get('value') or b['name']))+'**')
-    st.caption(('HOSE · danh mục SSI '+b['exchange_date']+' (không xác nhận trạng thái giao dịch)' if b['exchange'] else 'Chưa có danh mục sàn đủ điều kiện')+' · '+(b['sector'] or 'Chưa phân nhóm')+' · '+b['sector_source'])
+    st.caption((b['exchange']+' · '+b.get('exchange_source','')+' · '+b['exchange_date']+' (không xác nhận trạng thái giao dịch)' if b['exchange'] else 'Chưa có danh mục sàn đủ điều kiện')+' · '+(b['sector'] or 'Chưa phân nhóm')+' · '+b['sector_source'])
     cols=st.columns(4)
     for col,(key,label,places) in zip(cols,[('charter_capital_bn','Vốn điều lệ (tỷ)',2),('shares_outstanding','CP lưu hành',0),('free_float_pct','Free-float (%)',2),('foreign_room_pct','Room NN còn lại (%)',2)]):
         with col:

@@ -168,7 +168,7 @@ def render_identity(st,code,root,asof,snap,dark,items=None):
     def show(k,n=None):
         v=f.get(k,{}).get('value');return M.fmt(v,n) if n is not None else str(v) if v is not None else '—'
     st.markdown('**'+escape(code)+' · '+escape(str(f.get('legal_name',{}).get('value') or b['name']))+'**')
-    st.caption(('HOSE · danh mục SSI '+b['exchange_date']+' (không xác nhận trạng thái giao dịch)' if b['exchange'] else 'Chưa có danh mục sàn đủ điều kiện')+' · '+(b['sector'] or 'Chưa phân nhóm')+' · '+b['sector_source'])
+    st.caption((b['exchange']+' · '+b.get('exchange_source','')+' · '+b['exchange_date']+' (không xác nhận trạng thái giao dịch)' if b['exchange'] else 'Chưa có danh mục sàn đủ điều kiện')+' · '+(b['sector'] or 'Chưa phân nhóm')+' · '+b['sector_source'])
     bg='linear-gradient(115deg,#20383e,#243140)' if dark else 'linear-gradient(115deg,#e8f5f1,#eef2f8)';fg='#ecf4f8' if dark else '#17323d';muted='#b0c0ce' if dark else '#466372';border='#354856' if dark else '#cbdce4'
     parts=[]
     for k,label,n in [('charter_capital_bn','Vốn điều lệ (tỷ)',2),('shares_outstanding','CP lưu hành',0),('free_float_pct','Free-float (%)',2),('foreign_room_pct','Room NN còn lại (%)',2)]:
