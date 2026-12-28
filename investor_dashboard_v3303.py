@@ -269,7 +269,7 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
         with st.container(border=True):
             head('Ngành & cổ phiếu đáng chú ý')
             from sector_preview_v33181b28 import configured as _b28_configured
-            _b28_doc = _b28_configured(st) if is_eod else None
+            _b28_doc = _b28_configured(st, asof) if is_eod else None
             if _b28_doc is not None:
                 from sector_preview_ui_v33181b28 import home as _b28_home
                 _b28_home(st,_b28_doc,raw,asof,goto,open_symbol,set(codes))

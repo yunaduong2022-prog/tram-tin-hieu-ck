@@ -6,7 +6,7 @@ import min_sector_v3160 as C
 
 
 def _context(st,doc,asof):
-    st.caption(f'B30 · XEM TRƯỚC NỘI BỘ — HOSE · Danh mục {doc["observed_at"]} · EOD {str(asof)[:10]}.')
+    st.caption(f'B32 · XEM TRƯỚC NỘI BỘ — HOSE · Danh mục {doc["observed_at"]} · EOD {str(asof)[:10]}.')
     st.caption('Rổ quan sát hiện tại, không phải rổ lịch sử hoặc xác minh điều kiện giao dịch. GTGD = giá đóng cửa × khối lượng khớp, không phải mua ròng. Chưa publish.')
 
 
@@ -33,7 +33,11 @@ def _frame(st,table,height=380,**kwargs):
     if table.empty:st.info('Chưa có dữ liệu phù hợp.');return
     from min_table_alignment_v33181b31 import sector_display, native_alignment
     # Preserve numeric dtypes for native sorting and keep all row-selection arguments.
-    styler=sector_display(table,_SIGNED)
+    # All-null numeric columns have no numeric ordering to preserve; mixed columns keep native numeric nulls.
+    view=table.copy()
+    all_null=[c for c in view if view[c].isna().all()]
+    for c in all_null:view[c]='—'
+    styler=sector_display(view,_SIGNED-set(all_null))
     options=dict(kwargs)
     options['column_config']=native_alignment(styler.data,options.get('column_config'))
     st.dataframe(styler,hide_index=True,width='stretch',height=min(height,42+35*len(table)),**options)
@@ -54,10 +58,11 @@ def _stock_links(st,codes,callback,openable,key):
 
 
 def _metrics(st,row):
+    from sector_sync_v33181b32 import metric_card
     cols=st.columns(3)
     for col,key,label,suffix in zip(cols,['% kỳ','RS kỳ','GTGD tăng (%)'],['Hiệu suất','RS so VN-Index','GTGD so kỳ trước'],['%',' đpt','%']):
         val=row.get(key) if row is not None else None
-        col.metric(label,'—' if pd.isna(val) else f'{val:+.2f}{suffix}')
+        metric_card(col,label,'—' if pd.isna(val) else f'{val:+.2f}{suffix}', 'neutral' if pd.isna(val) or val==0 else 'green' if val>0 else 'red')
     st.caption(I.note(row))
 
 
@@ -81,11 +86,19 @@ def home(st,doc,raw,asof,goto,open_symbol,openable):
 
 
 def _members(st,t,open_symbol,openable,key,names,caps,detail=None):
-    t=I.enrich(t,names,caps);ranked=t.dropna(subset=['% kỳ'])
+    from sector_sync_v33181b32 import short_name, filter_members
+    t=I.enrich(t,names,caps);t['Tên doanh nghiệp']=t['Tên doanh nghiệp'].map(short_name)
+    a,b=st.columns(2)
+    cap=a.selectbox('Vốn hóa TC tối thiểu (tỷ)',[0,1000,5000,10000],key=key+'_cap32')
+    liq=b.selectbox('GTGD TB tối thiểu (tỷ)',[0,1,5,10,20],key=key+'_liq32')
+    ranked=filter_members(t.dropna(subset=['% kỳ']),cap,liq)
     cols=['Mã','Tên doanh nghiệp','% kỳ','RS kỳ','Vốn hóa TC (tỷ)','GTGD TB (tỷ)','GTGD tăng (%)']
     _frame(st,ranked.reindex(columns=cols).head(10))
-    st.caption('Vốn hóa TC = tham chiếu kho nội bộ, chưa xác minh cùng ngày EOD. Không lọc vốn hóa.')
-    _stock_links(st,ranked['Mã'].head(10).tolist(),open_symbol,openable,key+'_ranked')
+    st.caption('Vốn hóa TC = tham chiếu nội bộ, chưa xác minh cùng ngày EOD. Bộ lọc chỉ áp dụng bảng dẫn dắt; không đổi rổ ngành.')
+    choices=[c for c in ranked['Mã'].head(10) if c in openable]
+    if choices:
+        code=st.selectbox('Mã phân tích',choices,key=key+'_ranked_select')
+        st.button('Mở phân tích '+code,key=key+'_ranked_open',on_click=open_symbol,args=(code,))
     with st.expander('Xem cả ngành / nhóm · tất cả mã',expanded=False):
         if detail is not None:detail()
         else:_frame(st,t,height=650)
@@ -119,7 +132,7 @@ def sectors(st,doc,raw,asof,open_symbol,openable,overview=None,screener=None,cap
         _frame(st,table,height=550,key=table_key,on_select=pick,selection_mode='single-row')
         parent=st.session_state['b28_sector_parent']
         st.caption('Đang xem: '+parent+' · chọn một hàng trong bảng để đổi ngành.')
-        st.caption('— = chưa đủ dữ liệu; Độ phủ = số mã đủ giá / số mã trong rổ.')
+        st.caption('— / None = chưa đủ dữ liệu; Độ phủ = số mã đủ giá / số mã trong rổ.')
     with right:
         st.markdown('#### '+parent+' · Cổ phiếu dẫn dắt')
         row=d.loc[d['Ngành']==parent].iloc[0];_metrics(st,row)
@@ -154,6 +167,17 @@ def sectors(st,doc,raw,asof,open_symbol,openable,overview=None,screener=None,cap
     with st.expander('Kiểm định độ phủ dữ liệu EOD',expanded=False):
         b,_=C.sector_benchmark(raw,None,P.ROOT/'data/index_prices.csv',asof)
         audit=I.price_gap_audit(doc,raw,asof,b)
+        from sector_sync_v33181b32 import coverage_summary, previous_observation, board_changes
+        import os
+        coverage=coverage_summary(doc,raw,asof,b)
+        previous=previous_observation(doc,os.environ.get(P.ENV),st.get_option('server.address'),P.ROOT,P.load_private)
+        if previous is not None:
+            changes=board_changes(previous,doc)
+            coverage['Thay đổi sàn theo nguồn']=coverage['Mã'].map({c:a+' → '+z for c,(a,z) in changes.items()}).fillna('—')
+            st.caption(f"So danh mục {previous['observed_date']} → {doc['observed_date']}: {sum(a=='HNX' and z=='HOSE' for a,z in changes.values())} mã đổi HNX → HOSE theo nguồn; chưa xác minh niêm yết.")
+        else:st.caption('Chưa có snapshot ngày trước để đối chiếu chuyển sàn theo từng mã.')
+        st.caption(f'{int(coverage["Có giá EOD"].sum())}/{len(coverage)} mã có giá cuối phiên trong kho EOD; không suy diễn giá thiếu.')
+        st.download_button('Tải danh sách độ phủ theo mã (nội bộ)',coverage.to_csv(index=False).encode('utf-8-sig'),'MIN_B32_PRICE_COVERAGE.csv','text/csv',key='b32_price_coverage')
         counts=audit.groupby(['Kỳ','Trạng thái']).size().rename('Số mã').reset_index()
         _frame(st,counts)
         st.download_button('Tải báo cáo thiếu giá CSV (nội bộ)',audit.to_csv(index=False).encode('utf-8-sig'),'MIN_B29_EOD_COVERAGE.csv','text/csv',key='b29_gap_download')

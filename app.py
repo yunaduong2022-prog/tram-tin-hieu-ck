@@ -4818,11 +4818,11 @@ def page_stock():
             return
         try:
             from sector_preview_v33181b28 import configured as _stock_b30_configured
-            _stock_b30_doc = _stock_b30_configured(st)
+            _stock_b30_doc = _stock_b30_configured(st, latest_date)
             if _stock_b30_doc is not None:
                 anchor(st,'sector-strength')
                 from sector_preview_ui_v33181b28 import stock as _stock_b30_render
-                return _stock_b30_render(st,_stock_b30_doc,raw,latest_date,code,NAV.goto)
+                return _stock_b30_render(st,_stock_b30_doc,load_eod(EOD_CSV, os.path.getmtime(EOD_CSV)),latest_date,code,NAV.goto)
             from stock_sector_strength_v3189 import render as _sector_strength
             from live_peer_fa import make_lookup
             _caps,_funds=_wb_meta_maps(WY_KEY)
@@ -5597,8 +5597,9 @@ def _route_inner():
     _route_flow_bookmark(st.session_state, st.query_params)
     _route_stock_bookmark(st.session_state, st.query_params, set(res_df['Mã'].astype(str)))
     from sector_preview_v33181b28 import configured as _b30_configured
-    _b30_doc = _b30_configured(st) if data_mode == MODE_EOD else None
+    _b30_doc = _b30_configured(st, latest_date) if data_mode == MODE_EOD else None
     st.session_state['_min_b30_preview'] = _b30_doc is not None
+    _b32_raw = load_eod(EOD_CSV, os.path.getmtime(EOD_CSV)) if _b30_doc is not None else raw
     main, sub = NAV.render_nav()
     if main == "Tin tức":
         from market_news_navigation_v33161 import render as render_market_news
@@ -5613,19 +5614,21 @@ def _route_inner():
             _identity = _stock_master_identity()
         except (ImportError, OSError, ValueError, KeyError, TypeError, AttributeError):
             _identity = {}
-        _hose = HS.build(raw, latest_date, identity=_identity)
+        _fresh_preview = _b30_doc is not None and _b30_doc['observed_date'] >= str(pd.Timestamp(latest_date).date())
+        _observed = [r['symbol'] for r in _b30_doc['rows'] if r['exchange']=='HOSE'] if _fresh_preview else None
+        _hose = HS.build(_b32_raw, latest_date, identity=_identity, observed_codes=_observed)
     def _hose_map(compact=False):
         caps, _ = _wb_meta_maps(WY_KEY)
-        if _b30_doc is not None:
+        if _b30_doc is not None and _b30_doc['observed_date'] >= str(pd.Timestamp(latest_date).date()):
             from sector_unified_v33181b30 import heatmap_groups, heatmap_context
             _ctx = heatmap_context(_b30_doc, _hose)
-            st.caption('B30 · phân ngành snapshot nội bộ '+str(_b30_doc['observed_date'])+'; màu giá giữ nguyên nguồn EOD.')
+            st.caption('B32 · phân ngành snapshot nội bộ '+str(_b30_doc['observed_date'])+'; màu giá giữ nguyên nguồn EOD.')
             return HS.heatmap(st, _ctx, heatmap_groups(_b30_doc, _ctx['codes']), caps, TH.is_dark(), _cap_open, set(res_df['Mã']), key='min3309_home' if compact else 'min3309_market', compact=compact)
         return HS.heatmap(st, _hose, WL.GROUPS, caps, TH.is_dark(), _cap_open, set(res_df['Mã']), key='min3309_home' if compact else 'min3309_market', compact=compact)
     if main == "Trang chủ" and _hose is not None:
         from investor_home_v3300 import render as _render_investor_home
         with st.container(key="min3300-home"):
-            return _render_investor_home(st, raw, tuple(res_df["Mã"].astype(str).unique()), latest_date,
+            return _render_investor_home(st, _b32_raw, tuple(res_df["Mã"].astype(str).unique()), latest_date,
                                          _MARKET_EOD_STALE, True, NAV.goto, _cap_open, TH.is_dark(),
                                          index_loader=lambda: VV.index_daily(raw), compact_heatmap=lambda: _hose_map(True),
                                          sector_loader=lambda n: _home_sector3304(_hose['frame'], latest_date, n),
@@ -5693,7 +5696,7 @@ def _route_inner():
             st.caption('B30 · dùng chung danh mục ngành; mở mục Ngành để xem phân tích chuyên sâu.')
             st.button('Mở Dòng dẫn sóng',key='b30_market_sector',on_click=NAV.goto,args=('Ngành','Dòng dẫn sóng'))
             from sector_unified_ui_v33181b30 import render as _b30_render
-            return _b30_render(st,'Dòng dẫn sóng',_b30_doc,raw,latest_date,_cap_open,set(res_df['Mã'].astype(str)),NAV.goto,res_df)
+            return _b30_render(st,'Dòng dẫn sóng',_b30_doc,_b32_raw,latest_date,_cap_open,set(res_df['Mã'].astype(str)),NAV.goto,res_df)
         _live = data_mode == MODE_LIVE          # giá trực tiếp: đổi khoá cache theo phút để số liệu nhóm luôn mới
         if _hose is not None:
             st.caption(HS.scope_caption(_hose))
@@ -5704,7 +5707,7 @@ def _route_inner():
         if _b30_doc is not None:
             from sector_unified_ui_v33181b30 import render as _b30_render
             _caps30, _funds30 = _wb_meta_maps(WY_KEY)
-            return _b30_render(st, sub, _b30_doc, raw, latest_date, _cap_open, set(res_df['Mã'].astype(str)), NAV.goto, res_df, _caps30,
+            return _b30_render(st, sub, _b30_doc, _b32_raw, latest_date, _cap_open, set(res_df['Mã'].astype(str)), NAV.goto, res_df, _caps30,
                                lambda selected: FAF.enrich(selected, frames["D"], _funds30, latest_date, WY_KEY, st, VP))
         import min_sector_ui_v3160 as MSI
         caps, funds = _wb_meta_maps(WY_KEY)

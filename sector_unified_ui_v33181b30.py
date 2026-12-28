@@ -15,17 +15,18 @@ def _period(st,key):return V._period(st,key)
 
 def overview(st,r):
     import plotly.graph_objects as go
+    from sector_sync_v33181b32 import metric_card, heat_color
     d=I.sector_table(r); scores=r['scores']; states=['Dẫn dắt','Cải thiện','Suy yếu','Tụt hậu']
     with st.expander('Tổng quan ngành · bản đồ nhiệt và trạng thái RS',expanded=True):
         cols=st.columns(4)
-        for c,label in zip(cols,states):c.metric(label,str(int(scores['Trạng thái'].eq(label).sum())) if not scores.empty else '—')
+        for c,label,tone in zip(cols,states,['green','blue','amber','red']):metric_card(c,label,str(int(scores['Trạng thái'].eq(label).sum())) if not scores.empty else '—',tone)
         st.caption(f'{len(r["catalog"]["parents"])} ngành chính · trạng thái RS20 độc lập với kỳ hiệu suất; ngành thiếu dữ liệu không được gán trung tính.')
         if not d.empty:
-            x=d['% kỳ']; colors=['#657080' if pd.isna(v) else '#247b59' if v>0 else '#a84456' if v<0 else '#80713b' for v in x]
+            x=d['% kỳ']; colors=[heat_color(v) for v in x]
             label=[n+'<br>'+('—' if pd.isna(v) else f'{v:+.2f}%') for n,v in zip(d['Ngành'],x)]
             fig=go.Figure(go.Treemap(labels=label,parents=['']*len(d),values=[1]*len(d),marker=dict(colors=colors),customdata=d['Độ phủ'],hovertemplate='%{label}<br>Độ phủ %{customdata}<extra></extra>'))
             fig.update_layout(height=250,margin=dict(l=0,r=0,t=0,b=0));st.plotly_chart(fig,use_container_width=True,key='b30_overview_heatmap')
-            st.caption('Ô bằng nhau · hiệu suất bình quân kỳ đã chọn, xám = thiếu độ phủ; không đại diện vốn hóa.')
+            st.caption('Ô bằng nhau · hiệu suất bình quân kỳ đã chọn, xám = thiếu độ phủ; cường độ màu theo |hiệu suất| (giới hạn 10%); không đại diện vốn hóa.')
 
 def rotation(st,doc,raw,asof):
     import plotly.express as px
