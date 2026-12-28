@@ -98,12 +98,14 @@ def render(st,code,root=None,asof=None,dark=True):
     import research_data_v301 as R
     from stock_navigation_v311 import anchor
     import company_profile_sources_v3318f3e2e as E
+    import company_profile_v3318f3e2f as F
     root=R.ROOT if root is None else root;asof=asof or E.today()
     anchor(st,KEY)
     from financial_premium_v3318f1b import head_html
     st.html(head_html('','Hồ sơ doanh nghiệp & cơ cấu cổ đông',dark))
-    snap=E.archive(root,code,asof)
-    E.render_identity(st,code,root,asof,snap,dark)
+    items=F.records(root,code,asof)
+    snap=F.archive(root,code,asof,items)
+    F.render_identity(st,code,root,asof,snap,dark,items)
     l,r=st.columns([1.5,1])
     with l:
         with st.container(border=True):

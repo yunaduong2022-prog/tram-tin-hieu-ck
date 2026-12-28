@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "symbol": "SJS",
+  "record_class": "public_vsdc_notice",
+  "registered_shares": {
+    "verified": true,
+    "source": "VSDC · thông báo điều chỉnh số lượng chứng khoán đăng ký",
+    "url": "https://vsdc.vn/vi/ad/204344",
+    "as_of": "2026-12-24",
+    "published": "2026-12-24",
+    "value": 327221465
+  }
+}

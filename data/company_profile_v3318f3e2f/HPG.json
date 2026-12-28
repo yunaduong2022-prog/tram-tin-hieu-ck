@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "symbol": "HPG",
+  "record_class": "public_vsdc_notice",
+  "registered_shares": {
+    "verified": true,
+    "source": "VSDC · thông báo điều chỉnh số lượng chứng khoán đăng ký",
+    "url": "https://vsdc.vn/vi/ad/197459",
+    "as_of": "2026-06-29",
+    "published": "2026-06-29",
+    "value": 8442964520
+  }
+}
