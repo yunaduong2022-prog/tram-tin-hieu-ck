@@ -46,12 +46,28 @@ def _catalog_rows(root,target):
             yield from rows
         except (OSError,ValueError,TypeError,KeyError):continue
 
+def public_hose_observations(root, target):
+    """Partial, dated SSI public stock catalog; never proof of trading.
+    Enable for the post-transfer universe only, without rewriting history.
+    """
+    from listing_transfer_20261228 import CUTOVER
+    if target.isoformat()<CUTOVER:return
+    from hose_public_v3310 import load_catalog
+    for p in sorted((root/'hose_public_v3310'/'catalog').glob('*.json')):
+        day=_date(p.stem)
+        if not day or not 0<=(target-day).days<=14:continue
+        doc=load_catalog(root.parent,p.stem)
+        if doc is None:continue
+        for code in doc['stocks']:
+            yield code,dict(symbol=code,exchange='HOSE',security_type='stock',evidence_date=p.stem,listing_status='unknown',source='SSI_IBOARD_PUBLIC_CATALOG_HINT')
+
+
 def observations(data_dir,day):
     target=_date(day)
     if not target:return []
     root=Path(data_dir)
     from listing_transfer_20261228 import observations as transfer_observations
-    return list(_event_rows(root,target))+list(_catalog_rows(root,target))+list(transfer_observations(target))
+    return list(_event_rows(root,target))+list(_catalog_rows(root,target))+list(public_hose_observations(root,target))+list(transfer_observations(target))
 
 def save_catalog(data_dir, observed_date, info,source='SSI_STOCK_INFO_OBSERVED'):
     """Persist a partial observation, not a universe. Preserve older observations;

@@ -43,6 +43,21 @@ def build(raw,asof,root=ROOT,identity=None,observed_codes=None):
     if provider_catalog and not official:
         # Observation-date catalog only; never backdate a current roster.
         stocks=provider_catalog['stocks'];codes=set(stocks)
+    # Shared dated evidence supplements partial catalogs, not official membership.
+    from listing_transfer_20261228 import CUTOVER, CODES
+    if day(asof)>=CUTOVER and not official:
+        from security_master import evidence
+        known=evidence(Path(root)/'data',day(asof))
+        stocks=dict(stocks)
+        for c,r in known.items():
+            if r.get('exchange')=='HOSE' and r.get('security_type')=='stock':
+                stocks.setdefault(c,{'name':'','listed':None})
+            elif r.get('exchange')!='HOSE' or r.get('security_type')=='other':
+                stocks.pop(c,None)
+        # A transferred symbol without valid current evidence cannot be revived by legacy identity.
+        for c in CODES:
+            if known.get(c,{}).get('exchange')!='HOSE' or known.get(c,{}).get('security_type')!='stock':stocks.pop(c,None)
+        codes=set(stocks)
     if observed_codes is not None:
         codes=set(observed_codes); stocks={c:stocks.get(c,{}) for c in codes}; official=False
     filtered=raw[raw[h.CODE].astype(str).str.strip().str.upper().isin(codes|set(h.INDEX)|{'UPCOM'})].copy() if isinstance(raw,pd.DataFrame) and h.CODE in raw else pd.DataFrame(columns=[h.CODE,h.DAY,h.CLOSE,h.VOL])
@@ -85,15 +100,15 @@ def build(raw,asof,root=ROOT,identity=None,observed_codes=None):
             quotes[c]={'pct':pct,'state':state,'price':price/1000,'source':SOURCE}
         elif public and c in public.get('quotes',{}):
             quotes[c]=public['quotes'][c]
-        elif c in r:
+        elif c in r and not (day(asof)==CUTOVER and c in CODES):
             pct=r[c]['change'];quotes[c]={'pct':pct,'state':'up' if pct>0 else 'down' if pct<0 else 'flat','price':r[c]['price'],'source':'EOD · so với đóng cửa trước'}
-        else:quotes[c]={'pct':None,'state':'unknown','price':None,'source':'Chưa đủ dữ liệu'}
+        else:quotes[c]={'pct':None,'state':'unknown','price':r[c]['price'] if c in r else None,'source':'Chưa đủ dữ liệu tham chiếu'}
     return dict(codes=sorted(codes),catalog_complete=official,stocks=stocks,frame=filtered,metric_raw=metric_raw,stats=base,basis=basis,metric_sources=metric_sources,quotes=quotes,ssi_days=len(files),date=asof,public_catalog=bool(provider_catalog and not official),preview_catalog=observed_codes is not None)
 
 def scope_caption(ctx):
     n=len(ctx['codes']); q=sum(x['pct'] is not None for x in ctx['quotes'].values())
     if ctx.get('preview_catalog'):return f'{n} mã HOSE theo snapshot B32 quan sát; chưa xác minh niêm yết · {q}/{n} mã có biến động giá'
-    label=f'{n} cổ phiếu niêm yết HOSE theo danh mục SSI cùng phiên' if ctx['catalog_complete'] else f'{n} mã HOSE theo danh mục iBoard công khai; chưa xác minh đủ toàn sàn' if ctx.get('public_catalog') else f'{n} mã nhận diện HOSE trong kho hiện có; chưa xác minh đủ danh mục'
+    label=f'{n} cổ phiếu niêm yết HOSE theo danh mục SSI cùng phiên' if ctx['catalog_complete'] else f'{n} mã HOSE theo danh mục iBoard và bằng chứng sàn; chưa xác minh đủ toàn sàn' if ctx.get('public_catalog') else f'{n} mã nhận diện HOSE trong kho hiện có; chưa xác minh đủ danh mục'
     return label+f' · {q}/{n} mã có biến động giá'
 
 def heatmap(st,ctx,groups,caps,dark,open_symbol=None,openable=(),key='hose3309',compact=False):

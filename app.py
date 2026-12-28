@@ -2567,6 +2567,8 @@ def _stock_master_identity():
     paths = [root/'price_limits_daily.csv', root/'xep_hang_nganh.csv', root/'security_listing_events.csv', Path('watchlist.py')]
     for folder in ('stock_catalog_v3153','security_master_daily','security_catalog_daily','security_catalog_fastconnect_daily'):
         paths.extend(sorted((root/folder).glob('*.json')))
+    paths.extend(sorted((root/'hose_public_v3310'/'catalog').glob('*.json')))
+    paths.append(Path('listing_transfer_20261228.py'))
     sig = tuple((str(p),os.path.getmtime(p)) for p in paths if p.is_file())
     codes = tuple(sorted(set(latest_df['Mã'].astype(str).str.upper()) | set(res_df['Mã'].astype(str).str.upper())))
     return _stock_master_identity_cached(str(latest_date)[:10], codes, sig)

@@ -16,3 +16,5 @@ jobs:
       - run: python -m pip install pandas requests
       - run: python -m unittest discover -s tests -p test_min_eod_coverage_v3319.py -v
       - run: python -m unittest discover -s tests -p test_listing_transfer_20261228.py -v
+      - run: python -m unittest discover -s tests -p test_min_v3319b_shared_scope.py -v
+      - run: echo MIN_V3319B_SHARED_SCOPE_SUCCESS

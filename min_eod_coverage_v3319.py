@@ -25,9 +25,12 @@ def summarize(day, rows, known, prices, limits, breadth, now):
     if unknown: reasons.append('EOD_EXCHANGE_UNKNOWN')
     if missing_limits: reasons.append('EXACT_LIMITS_MISSING_OR_CONFLICT')
     if not breadth: reasons.append('EXACT_BREADTH_MISSING')
+    expected_hose={s for s,r in known.items() if r.get('exchange')=='HOSE' and r.get('security_type')=='stock'}
+    hose_missing=sorted(expected_hose-fresh)
+    if transfer and hose_missing: reasons.append('KNOWN_HOSE_EOD_UNRESOLVED_NOT_PROOF_OF_NO_TRADE')
     if wrong: reasons.append('TRANSFER_CLASSIFICATION_UNRESOLVED')
     if missing: reasons.append('TRANSFER_EOD_UNRESOLVED_NOT_PROOF_OF_NO_TRADE')
-    return dict(date=day,status='INCOMPLETE' if reasons else 'CHECKED_SCOPE_ONLY',reasons=reasons,stock_eod_count=len(fresh),audit_count=len(rows),audit_states=dict(Counter(r['data_status'] for r in rows)),exchange_unknown=unknown,limits_unresolved=missing_limits,transfer_roster_count=len(CODES) if transfer else 0,transfer_exchange_unresolved=wrong,transfer_eod_unresolved=missing,transfer_eod_present=len(CODES&fresh) if transfer else 0,transfer_stale=[s for s in missing if by_symbol.get(s,{}).get('data_status')=='STALE_EOD'],note='Git data only; absence does not prove no trading. Not a certification of total market, R2, or production.')
+    return dict(date=day,status='INCOMPLETE' if reasons else 'CHECKED_SCOPE_ONLY',reasons=reasons,stock_eod_count=len(fresh),known_hose_count=len(expected_hose),known_hose_eod_present=len(expected_hose&fresh),known_hose_eod_unresolved=hose_missing,audit_count=len(rows),audit_states=dict(Counter(r['data_status'] for r in rows)),exchange_unknown=unknown,limits_unresolved=missing_limits,transfer_roster_count=len(CODES) if transfer else 0,transfer_exchange_unresolved=wrong,transfer_eod_unresolved=missing,transfer_eod_present=len(CODES&fresh) if transfer else 0,transfer_stale=[s for s in missing if by_symbol.get(s,{}).get('data_status')=='STALE_EOD'],note='Git data only; absence does not prove no trading. Not a certification of total market, R2, or production.')
 
 
 def inspect(root,now):
