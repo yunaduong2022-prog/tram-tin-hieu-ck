@@ -42,7 +42,13 @@ def full_members(result,parent,child=None,cap_map=None,screener=None,min_cap=0):
     for field in ('Giá','Vị trí giá'):
         t[field]=t['Mã'].map(stock[field]) if field in stock else None
     sc=screener if isinstance(screener,pd.DataFrame) else pd.DataFrame()
-    sc=sc.drop_duplicates().drop_duplicates('Mã',keep=False).set_index('Mã') if 'Mã' in sc else pd.DataFrame()
+    # Only scalar fields used by this view participate in duplicate detection.
+    # The screener also carries list-valued alerts/reasons that pandas cannot hash.
+    if 'Mã' in sc:
+        fields=[c for c in ('Mã','Score','Điểm FA','Trạng thái FA') if c in sc]
+        sc=sc.loc[:,fields].drop_duplicates().drop_duplicates('Mã',keep=False).set_index('Mã')
+    else:
+        sc=pd.DataFrame()
     for src,dst in [('Score','Điểm kỹ thuật'),('Điểm FA','Điểm FA'),('Trạng thái FA','Trạng thái FA')]:
         t[dst]=t['Mã'].map(sc[src]) if src in sc else None
     t['Trạng thái FA']=t['Trạng thái FA'].fillna('Chưa đánh giá')
