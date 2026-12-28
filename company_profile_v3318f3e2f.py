@@ -100,7 +100,8 @@ def records(root,code,asof):
                     s=raw.get('identity')
                     if valid_section('identity',s,asof):items.append(('identity',s))
         except (OSError,ValueError,TypeError,UnicodeError):pass
-    return items+load_records(root,code,asof)
+    from company_profile_latest_v3318f3e2g import public_records
+    return items+load_records(root,code,asof)+public_records(root,code,asof)
 
 def archive(root,code,asof,items=None):
     items=records(root,code,asof) if items is None else items
@@ -129,12 +130,12 @@ def fields(root,code,asof,items=None):
         if r and r.get('date') and r['date']<=asof.isoformat():
             # Preserve its documented confirmation date for PHR, not the effective date as publication.
             pub='2026-12-17' if code=='PHR' and k=='shares_outstanding' else r['date']
-            xs.append(dict(r,as_of=r['date'],published=pub))
+            if pub<=asof.isoformat():xs.append(dict(r,as_of=r['date'],published=pub))
         s=choose(xs,lambda x:x['value'])
         if s:
             v=s['value']
             if k in ('charter_capital_bn','shares_outstanding','free_float_pct','foreign_room_pct'):v=M.numeric(v)
-            result[k]=dict(value=v,date=s['as_of'],published=s['published'],source=s['source'],url=s['url'])
+            result[k]=dict(value=v,date=s['as_of'],published=s['published'],source=s['source'],url=s['url'],retrieved=s.get('retrieved'))
         elif not xs and r:result[k]=r
     return result
 
@@ -162,6 +163,7 @@ def audit(root,asof):
     return dict(asof=asof.isoformat(),catalog_date=(cat or {}).get('date'),catalog_count=len(codes),coverage=dict(counts),pilots={r['symbol']:r for r in detail if r['symbol'] in PILOTS},rows=detail,note='Coverage of stored observations, not a certified listing universe or proof of current data.')
 
 def render_identity(st,code,root,asof,snap,dark,items=None):
+    from company_profile_latest_v3318f3e2g import freshness,history
     cat=E.catalog(root,asof);b=E.basic(root,code,asof,cat);f=fields(root,code,asof,items)
     def show(k,n=None):
         v=f.get(k,{}).get('value');return M.fmt(v,n) if n is not None else str(v) if v is not None else '—'
@@ -171,6 +173,7 @@ def render_identity(st,code,root,asof,snap,dark,items=None):
     parts=[]
     for k,label,n in [('charter_capital_bn','Vốn điều lệ (tỷ)',2),('shares_outstanding','CP lưu hành',0),('free_float_pct','Free-float (%)',2),('foreign_room_pct','Room NN còn lại (%)',2)]:
         r=f.get(k,{ });note=('Ngày số liệu '+r['date']) if r.get('date') else 'Chưa có nguồn phù hợp'
+        if freshness(k,r.get('date'),asof)=='REVIEW_DUE':note+=' · Cần rà soát mới'
         parts.append(f'<div style="min-width:0;padding:12px 14px;background:{bg};border:1px solid {border};border-radius:10px;color:{fg}"><div style="font-size:12px;color:{muted}">{escape(label)}</div><div style="font-size:21px;font-weight:700;margin:5px 0;overflow-wrap:anywhere">{escape(show(k,n))}</div><div style="font-size:11px;color:{muted}">{escape(note)}</div></div>')
     st.html('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px">'+''.join(parts)+'</div>')
     reg=snap.get('registered_shares');ref=references(root,asof,cat).get(code)
@@ -188,5 +191,10 @@ def render_identity(st,code,root,asof,snap,dark,items=None):
         with st.expander('Nguồn & ngày số liệu từng trường'):
             for k,r in f.items():
                 st.caption(dict(legal_name='Tên pháp lý',founded='Năm thành lập',listed='Ngày niêm yết',headquarters='Trụ sở',website='Website',charter_capital_bn='Vốn điều lệ',shares_outstanding='CP lưu hành',free_float_pct='Free-float',foreign_room_pct='Room NN còn lại').get(k,k)+' · '+(r.get('date') or 'Không rõ ngày')+' · '+r.get('source','')+' · công bố '+(r.get('published') or '—'))
+                if r.get('retrieved'):st.caption('Truy xuất '+r['retrieved'])
                 if r.get('url'):st.link_button('Nguồn '+k,r['url'])
+        with st.expander('Lịch sử công bố hồ sơ'):
+            h=history(items if items is not None else records(root,code,asof))
+            if h:st.dataframe([{'Trường':x['field'],'Giá trị / số dòng':str(x['value']),'Ngày số liệu':x['as_of'],'Công bố':x['published'],'Truy xuất':x['retrieved'] or '—','Nguồn':x['source']} for x in h],hide_index=True,use_container_width=True)
+            else:st.caption('Chưa có lịch sử đã lưu.')
         st.caption('Hồ sơ lịch sử. Room còn lại khác tỷ lệ sở hữu nước ngoài; CP đăng ký khác CP lưu hành; không suy ra free-float.')

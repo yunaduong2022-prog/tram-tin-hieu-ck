@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "symbol": "HPG",
+  "record_class": "public_issuer_facts",
+  "review_status": "primary_document_checked",
+  "retrieved": "2026-12-28",
+  "shareholders": {
+    "verified": true,
+    "source": "HPG · báo cáo kết quả giao dịch 05/11/2026, mục 2, 9, 10; nhóm liên quan công bố, không phải toàn bộ cổ đông",
+    "url": "https://file.hoaphat.com.vn/hoaphat-com-vn/2026/11/20261105-hpg-bao-cao-ket-qua-giao-dich-co-phieu-cua-ong-tran-vu-minh-nclq-cdnb.pdf",
+    "as_of": "2026-11-05",
+    "published": "2026-11-05",
+    "scope": "partial_disclosed_group",
+    "non_overlapping": true,
+    "rows": [
+      {
+        "name": "Trần Đình Long",
+        "kind": "Cá nhân",
+        "shares": 2178000000,
+        "pct": 25.797
+      },
+      {
+        "name": "Vũ Thị Hiền",
+        "kind": "Cá nhân",
+        "shares": 580800000,
+        "pct": 6.879
+      },
+      {
+        "name": "Trần Vũ Minh",
+        "kind": "Cá nhân",
+        "shares": 240652290,
+        "pct": 2.85
+      },
+      {
+        "name": "Công ty TNHH Thương mại và đầu tư Đại Phong",
+        "kind": "Tổ chức",
+        "shares": 3975285,
+        "pct": 0.047
+      }
+    ]
+  }
+}

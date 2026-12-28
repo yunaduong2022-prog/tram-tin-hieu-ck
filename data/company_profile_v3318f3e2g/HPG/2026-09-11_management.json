@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "symbol": "HPG",
+  "record_class": "public_issuer_facts",
+  "review_status": "primary_document_checked",
+  "retrieved": "2026-12-28",
+  "management": {
+    "verified": true,
+    "source": "HPG · tin doanh nghiệp 12/09/2026, xác nhận hai chức danh tại sự kiện 11/09; danh sách chưa đầy đủ",
+    "url": "https://www.hoaphat.com.vn/tin-tuc/tong-giam-doc-tap-doan-san-xuat-quang-lon-nhat-the-gioi--vale-tham-hoa-phat-nhan-ky-niem-10-nam-quan-he-hop-tac.html",
+    "as_of": "2026-09-11",
+    "published": "2026-09-12",
+    "rows": [
+      {
+        "name": "Trần Đình Long",
+        "role": "Chủ tịch HĐQT"
+      },
+      {
+        "name": "Nguyễn Việt Thắng",
+        "role": "Tổng giám đốc"
+      }
+    ]
+  }
+}

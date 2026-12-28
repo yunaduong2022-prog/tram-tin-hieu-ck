@@ -19,6 +19,6 @@ for code in ('PHR','HPG','FPT','BID','MBB','SJS','MWG','PHR'):
   html=' '.join(x.proto.body for x in a.get('html'));assert html.count('id="min311-company-profile"')==1;assert 'linear-gradient' in html
   assert len(a.get('plotly_chart'))=={'HPG':1,'FPT':2}.get(code,0),(code,a.get('plotly_chart'))
   assert any('CP đăng ký theo thông báo' in x.value for x in a.caption)==(code in ('HPG','BID','MBB','SJS'))
-  if code=='HPG':assert '7.675.465.855' in html and any('8.442.964.520' in x.value for x in a.caption)
+  if code=='HPG':assert '8.442.964.520' in html and '84.429,65' in html and any('8.442.964.520' in x.value for x in a.caption)
  print(code,'PASS')
 print('STOCK_COMPANY_PROFILE_F3E2F_RUNTIME_SUCCESS')
