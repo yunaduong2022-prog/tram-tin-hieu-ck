@@ -44,11 +44,13 @@ def adaptive_rebalance(fig, *, mobile=False, code='', price=None, change='', col
                 quote=(f'<b><span style="font-size:{ticker_size}px">{label}</span>'
                        f' <span style="font-size:{price_size}px;color:{tone}">{escape(fmt_vn(p,2))}</span></b>')
                 company_plain=unescape(re.sub(r'<[^>]+>', '', company))
+                # Long names use the same centered identity at a compact font size.
                 centered=(not mobile and company and '<br' not in company.lower()
-                          and len(company_plain)<=32 and len(str(code))<=8 and len(str(change))<=32
+                          and len(company_plain)<=60 and len(str(code))<=8 and len(str(change))<=32
                           and a.yanchor=='bottom')
                 delta_text=f'<span style="color:{tone};font-size:{base}px">{escape(str(change))}</span>' if change and not mobile else ''
                 if centered:
+                    company_size=base+6 if len(company_plain)<=32 else max(12,min(base+2,round(500/len(company_plain))))
                     delta=('&nbsp;'*3+delta_text) if delta_text else ''
                     a.text=quote+delta+'<br>'+details
                     # Independent paper-coordinate annotation: true horizontal center,
@@ -57,13 +59,13 @@ def adaptive_rebalance(fig, *, mobile=False, code='', price=None, change='', col
                     fig.add_annotation(name='min3201-company',xref='paper',yref='paper',x=.5,y=1,
                         xanchor='center',yanchor='bottom',showarrow=False,
                         yshift=int(a.yshift or 0)+round(base*1.3*detail_lines)+2,
-                        text=f'<b>{company}</b>',font=dict(size=base+6,color=a.font.color))
+                        text=f'<b>{company}</b>',font=dict(size=company_size,color=a.font.color))
                     extra=round((ticker_size-base)*1.45)+4
                 else:
-                    delta='<br>'+delta_text if delta_text else ''
+                    delta=('&nbsp;'*3+delta_text) if delta_text else ''
                     company_line=f'<br>{company}' if company else ''
                     a.text=quote+delta+company_line+'<br>'+details
-                    extra=round((ticker_size-base)*1.45 + base*1.45*(bool(delta)+bool(company_line)))+4
+                    extra=round((ticker_size-base)*1.45 + base*1.45*bool(company_line))+4
                 # Reserve only the necessary header height before allocating panes.
                 fig.update_layout(margin=dict(t=int(fig.layout.margin.t or 0)+extra))
                 break
