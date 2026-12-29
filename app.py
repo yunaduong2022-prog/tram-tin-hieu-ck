@@ -5249,7 +5249,7 @@ def page_stock():
     _fresh=not _MARKET_EOD_STALE and bool(_day) and str(_daily_last.get("Ngày", ""))[:10]==_day
     # The index uses its real daily bar, but does not receive a stock investment grade.
     if _is_index: _fresh=not _MARKET_EOD_STALE and str(_daily_last.get("Ngày", ""))[:10]==str(latest_date)[:10]
-    from stock_technical_restore_v3321a import historical_day, render_trading
+    from stock_technical_restore_v3321a import historical_day
     _historical_day = historical_day(A["D"]["g"],code,info["Giá"],latest_date) if not _fresh and data_mode == MODE_EOD else None
     _display_fresh = _fresh or bool(_historical_day)
     with summary_slot:
@@ -5296,8 +5296,6 @@ def page_stock():
                     if _min3178_compact: render_context(st, _price_ctx, compact=True, quote=_min3191_quote)
                     else: render_context(st, _price_ctx, quote=_min3191_quote)
                 else:st.caption("Vị trí giá: chưa đủ dữ liệu Ngày cập nhật.")
-                if not _is_index:
-                    render_trading(st,A,{h.split(" ·")[0]:v for h,v,_ in _ma_states},_plan,_price_ctx,fresh=_fresh,historical=_historical_day)
             if _min3178_compact: st.caption(_min3178_price_note)
     from research_glossary_v3181 import show_glossary
     show_glossary(st,"score")

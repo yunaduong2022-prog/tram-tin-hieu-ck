@@ -60,6 +60,14 @@ class EasyReadTests(unittest.TestCase):
         self.assertIn('_display_fresh = _fresh or bool(_historical_day)', self.source)
         self.assertIn('if not _fresh and data_mode == MODE_EOD else None', self.source)
         self.assertIn('EOD chưa xác nhận cập nhật; không phải tín hiệu hiện tại.', self.source)
-        self.assertIn('fresh=_fresh,historical=_historical_day)', self.source)
+        # V3321A22 removes only the duplicate standalone trading panel.
+        self.assertNotIn('render_trading', self.source)
+        views = [n for n in ast.walk(self.page) if isinstance(n, ast.Call)
+                 and isinstance(n.func, ast.Name) and n.func.id == 'render_views']
+        self.assertEqual(len(views), 1)
+        self.assertIn('_plan', ast.unparse(views[0]))
+        self.assertIn('fresh=_display_fresh', ast.unparse(views[0]))
+        self.assertIn('show_context=False', ast.unparse(views[0]))
+        self.assertIn('render_context(st, _price_ctx', self.source)
 
 if __name__=='__main__': unittest.main()
