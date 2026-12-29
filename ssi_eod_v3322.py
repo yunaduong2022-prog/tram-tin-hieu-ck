@@ -15,6 +15,14 @@ TZ = dt.timezone(dt.timedelta(hours=7))
 URL = 'https://iboard-api.ssi.com.vn/statistics/charts/history'
 COLS = ['Mã','Ngày','Giá mở cửa','Giá cao nhất','Giá thấp nhất','Giá đóng cửa','Khối lượng khớp lệnh']
 CONTROLS = ('HPG', 'PHR', 'PVS')
+GOOD = frozenset({'APPEND_CANDIDATE_REVIEW_REQUIRED','EXISTING_TARGET_MATCH'})
+
+def expansion_allowed(results):
+    # HPG and PHR are mandatory source controls. PVS is a transfer control:
+    # only insufficient overlap may be isolated; never approve its candidate.
+    states = {r[0]: r[1] for r in results}
+    return (all(states.get(s) in GOOD for s in ('HPG','PHR'))
+            and states.get('PVS') in GOOD | {'INSUFFICIENT_RECENT_OVERLAP'})
 
 
 def bar(vals):
@@ -104,13 +112,13 @@ def main():
     out.mkdir(parents=True,exist_ok=False)
     old,bad,scope=read_baseline(repo/'data/eod_prices.csv',start,day)
     symbols=list(CONTROLS) if a.scope=='controls' else list(dict.fromkeys((*CONTROLS,*sorted(scope))))
-    # Keep the controls first and halt expansion if any fail.
+    # Require both reference controls; isolate only the known PVS overlap failure.
     results=[]; candidates=[]; blocked=''; consecutive=0
-    good={'APPEND_CANDIDATE_REVIEW_REQUIRED','EXISTING_TARGET_MATCH'}
+    good=GOOD
     for i,s in enumerate(symbols):
         if blocked:
             results.append([s,'NOT_ATTEMPTED',blocked]);continue
-        if i==len(CONTROLS) and any(r[1] not in good for r in results):
+        if i==len(CONTROLS) and not expansion_allowed(results):
             blocked='CONTROL_NOT_VERIFIED';results.append([s,'NOT_ATTEMPTED',blocked]);continue
         try:
             new=fetch(s,start,day)

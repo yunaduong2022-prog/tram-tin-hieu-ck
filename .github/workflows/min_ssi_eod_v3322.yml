@@ -7,7 +7,7 @@ on:
         type: string
         default: ''
       scope:
-        description: 'Controls first; existing scope requires all controls to pass'
+        description: 'Existing scope requires HPG/PHR pass; PVS overlap failure isolated'
         type: choice
         options: [controls, existing]
         default: controls
