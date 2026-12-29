@@ -21,7 +21,8 @@ def overview(st,r):
     with st.expander('Tổng quan ngành · bản đồ nhiệt và trạng thái RS',expanded=True):
         cols=st.columns(4)
         for c,label,tone in zip(cols,states,['green','blue','amber','red']):metric_card(c,label,str(int(scores['Trạng thái'].eq(label).sum())) if not scores.empty else '—',tone)
-        st.caption(f'{len(r["catalog"]["parents"])} ngành chính · trạng thái RS20 độc lập với kỳ hiệu suất; ngành thiếu dữ liệu không được gán trung tính.')
+        total=len(r['catalog']['parents']); known=int(scores['Trạng thái'].isin(states+['Trung tính']).sum()) if not scores.empty else 0
+        st.caption(f'{total} ngành chính · {known}/{total} có trạng thái RS20 · {total-known} chưa đủ dữ liệu trạng thái. RS20 độc lập với kỳ hiệu suất.')
         if not d.empty:
             x=d['% kỳ']; colors=[heat_color(v) for v in x]
             label=[n+'<br>'+('—' if pd.isna(v) else f'{v:+.2f}%') for n,v in zip(d['Ngành'],x)]

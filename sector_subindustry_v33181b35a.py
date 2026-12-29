@@ -7,6 +7,7 @@ import numpy as np
 import sector_subindustry_v33181b35 as B
 from sector_icb_mapping_v33181b25 import key
 from sector_subindustry_rules_v33181b35a import CONTEXTS, RULES
+import sector_subindustry_rules_v33181b35b as NEW
 
 ALL=B.ALL
 PENDING=B.PENDING
@@ -14,7 +15,7 @@ UNSPLIT='Không chia nhóm'
 NO_SPLIT=frozenset({'Chứng khoán'})
 REVIEW_DATE=dt.date(2026,12,29)
 
-def classify(row, day):
+def _classify_b35a(row, day):
     rec=B.classify(row,day)
     if rec['state'].startswith('EXCLUDED_'):return rec
     parent=row['parent']; symbol=row['symbol']
@@ -33,6 +34,25 @@ def classify(row, day):
     elif rec['state'] in ('NEEDS_REVIEW','ICB_RESEARCH','LEGACY_CANDIDATE','ISSUER_CONTEXT_CHANGED'):
         rec.update(child=child,state='EDITORIAL_CANDIDATE',source='MIN B35A: ứng viên biên tập, cần đối chiếu BCTC/hoạt động',reviewed='',exposures=())
     return rec
+
+def classify(row, day):
+    rec=_classify_b35a(row,day)
+    if rec['state'].startswith('EXCLUDED_') or rec['state']=='UNSPLIT_POLICY':return rec
+    symbol=row['symbol']; source=NEW.SOURCES.get(symbol)
+    def matches(i):
+        parent,path=NEW.CONTEXTS[i]
+        return row['parent']==parent and key(row['icb'])==key(path)
+    if source and matches(source[0]) and 0<=(day-REVIEW_DATE).days<=90:
+        i,child,url,exposures=source
+        # BTP is the only explicit refinement of existing source evidence; never change canonical mapping.
+        if rec['state'] in ('NEEDS_REVIEW','EDITORIAL_CANDIDATE','ICB_RESEARCH','LEGACY_CANDIDATE') or (symbol=='BTP' and rec['state']=='SOURCE_RESEARCH' and rec['child']=='Nhiệt điện'):
+            rec.update(child=child,state='SOURCE_RESEARCH',source=url,reviewed=REVIEW_DATE.isoformat(),exposures=exposures)
+            return rec
+    candidate=NEW.CANDIDATES.get(symbol)
+    if candidate and rec['state']=='NEEDS_REVIEW' and matches(candidate[0]):
+        rec.update(child=candidate[1],state='EDITORIAL_CANDIDATE',source='MIN B35B: ứng viên biên tập; cần kiểm tra hoạt động/BCTC',reviewed='',exposures=())
+    return rec
+
 
 def catalog(doc, board='HOSE', review_day=None):
     day=review_day or dt.date.fromisoformat(doc['observed_date'])
@@ -74,7 +94,35 @@ def groups_table(result,cat,parent):
         for child,codes in cat['groups'].get(parent,{}).items():
             r=group_metrics(result,codes,child);states=Counter(cat['rows'][c]['state'] for c in codes)
             r['Bằng chứng']=', '.join(f'{k}: {v}' for k,v in sorted(states.items()));out.append(r)
-    return pd.DataFrame(out,columns=['Nhóm con MIN','Số mã','Độ phủ','% kỳ','RS kỳ','GTGD tăng (%)','Độ phủ GTGD','Bằng chứng']).sort_values('RS kỳ',ascending=False,na_position='last',kind='stable')
+    table=pd.DataFrame(out,columns=['Nhóm con MIN','Số mã','Độ phủ','% kỳ','RS kỳ','GTGD tăng (%)','Độ phủ GTGD','Bằng chứng'])
+    table['_pending']=table['Nhóm con MIN'].eq(PENDING)
+    return table.sort_values(['_pending','RS kỳ'],ascending=[True,False],na_position='last',kind='stable').drop(columns='_pending')
+
+def coverage_message(metric, total, label):
+    """Threshold explanation for each metric; never invent values for missing prices."""
+    raw=metric.get(label,'0/0')
+    good=int(str(raw).split('/')[0]); required=max(2,(3*total+4)//5)
+    pct=100*good/total if total else 0
+    return f'{good}/{total} ({pct:.1f}%)' + (f' · cần thêm {required-good} mã đủ dữ liệu' if total>=2 and good<required else ' · nhóm chỉ có 1 mã, không tính KPI' if total==1 else '')
+
+
+def classification_summary(cat):
+    rows=[]
+    for parent,groups in cat['groups'].items():
+        n=sum(map(len,groups.values())); pending=len(groups.get(PENDING,[])); unsplit=len(groups.get(UNSPLIT,[]))
+        grouped=n-pending-unsplit
+        candidates=sum(cat['rows'][c]['state'] in ('EDITORIAL_CANDIDATE','LEGACY_CANDIDATE','ICB_RESEARCH') for codes in groups.values() for c in codes)
+        rows.append({'Ngành':parent,'Số mã':n,'Có nhóm':grouped,'Không chia':unsplit,'Chờ rà soát':pending,'Ứng viên chưa xác minh độc lập':candidates,'Độ phủ phân nhóm (%)':100*(grouped+unsplit)/n if n else np.nan})
+    return pd.DataFrame(rows,columns=['Ngành','Số mã','Có nhóm','Không chia','Chờ rà soát','Ứng viên chưa xác minh độc lập','Độ phủ phân nhóm (%)'])
+
+
+def review_queue(cat):
+    rows=[]
+    for c,r in sorted(cat['rows'].items()):
+        if r['state'] in ('CANONICAL','SOURCE_RESEARCH','UNSPLIT_POLICY'):continue
+        rows.append({'Mã':c,'Sàn theo nguồn':r['exchange'],'Ngành':r['parent'],'Nhóm con MIN':r['child'],'Trạng thái':r['state'],'Nguồn':r['source'],'Rà soát':r['reviewed']})
+    return pd.DataFrame(rows,columns=['Mã','Sàn theo nguồn','Ngành','Nhóm con MIN','Trạng thái','Nguồn','Rà soát'])
+
 
 def display_missing(view):
     """Only for UI: native Streamlit null cells show None. Use formatted text for affected columns."""
@@ -105,4 +153,4 @@ if __name__=='__main__':
     p.add_argument('--snapshot',required=True);args=p.parse_args()
     doc=load_private(args.snapshot,'127.0.0.1')
     day=max(dt.datetime.now(dt.timezone(dt.timedelta(hours=7))).date(),dt.date.fromisoformat(doc['observed_date']))
-    print(json.dumps({'version':'B35A','observed_date':doc['observed_date'],'review_date':day.isoformat(),'coverage':coverage(doc,day)},ensure_ascii=False,indent=2))
+    print(json.dumps({'version':'B35B','observed_date':doc['observed_date'],'review_date':day.isoformat(),'coverage':coverage(doc,day)},ensure_ascii=False,indent=2))
