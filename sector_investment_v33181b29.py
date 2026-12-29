@@ -54,6 +54,16 @@ def themes(doc, current=False):
             prev['note']+=' | B35C: '+rec['source']+' (hoạt động nghiên cứu, không xác định tỷ trọng).'
         else:
             out[code]=dict(groups=rec['exposures'],url=rec['source'],note='B35C: hoạt động có nguồn doanh nghiệp; không xác định tỷ trọng.',reviewed=rec['reviewed'],state='RESEARCH_ONLY')
+    from sector_subindustry_rules_v33181b35d import SOURCES as B35D_SOURCES
+    for code in sorted(set(by).intersection(B35D_SOURCES)):
+        rec=classify_research(by[code],day)
+        if rec['state']!='SOURCE_RESEARCH' or rec['source']!=B35D_SOURCES[code][2]:continue
+        if code in out:
+            prev=out[code]
+            prev['groups']=tuple(dict.fromkeys((*prev['groups'],*rec['exposures'])))
+            prev['note']+=' | B35D: '+rec['source']+' (hoạt động nghiên cứu, không xác định tỷ trọng).'
+        else:
+            out[code]=dict(groups=rec['exposures'],url=rec['source'],note='B35D: hoạt động có nguồn; không xác định tỷ trọng.',reviewed=rec['reviewed'],state='RESEARCH_ONLY')
     return out
 
 

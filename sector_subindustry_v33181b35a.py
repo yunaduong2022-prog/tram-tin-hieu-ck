@@ -9,6 +9,7 @@ from sector_icb_mapping_v33181b25 import key
 from sector_subindustry_rules_v33181b35a import CONTEXTS, RULES
 import sector_subindustry_rules_v33181b35b as NEW
 import sector_subindustry_rules_v33181b35c as NEXT
+import sector_subindustry_rules_v33181b35d as D
 
 ALL=B.ALL
 PENDING=B.PENDING
@@ -55,7 +56,7 @@ def _classify_b35b(row, day):
     return rec
 
 
-def classify(row, day):
+def _classify_b35c(row, day):
     rec=_classify_b35b(row,day)
     # Guard exact parent and full path; never alter canonical or existing approved research.
     if row['exchange']!='HOSE' or rec['state'] not in ('NEEDS_REVIEW','MULTI_BUSINESS_REVIEW'):
@@ -74,6 +75,38 @@ def classify(row, day):
     return rec
 
 
+def classify(row, day):
+    rec=_classify_b35c(row,day)
+    if row['exchange']!='HOSE' or not 0 <= (day-REVIEW_DATE).days <= 90:
+        return rec
+    def matches(i):
+        parent,path=D.CONTEXTS[i]
+        return row['parent']==parent and key(row['icb'])==key(path)
+    code=row['symbol']
+    source=D.SOURCES.get(code)
+    if (source and row['mapping']=='min_label' and matches(source[0]) and
+        rec['state'] in ('NEEDS_REVIEW','EDITORIAL_CANDIDATE','LEGACY_CANDIDATE','ICB_RESEARCH','MULTI_BUSINESS_REVIEW')):
+        _,child,url,groups,note=source
+        rec.update(child=child,state='SOURCE_RESEARCH',source=url,reviewed=REVIEW_DATE.isoformat(),exposures=groups,review_note=note)
+    flag=D.FLAGS.get(code)
+    if flag and matches(flag[0]):
+        rec.update(parent_review=flag[2],parent_review_url=flag[1])
+    return rec
+
+
+def review_priority(r):
+    """A status is not equivalent to issuer verification or listing verification."""
+    state=r['state']
+    if state.startswith('EXCLUDED_'):return 1,'Đối chiếu xung đột; giữ cách ly'
+    if r.get('parent_review'):return 2,'Đối chiếu ngành chính với BCTC; không tự đổi ngành'
+    if state in ('NEEDS_REVIEW','MULTI_BUSINESS_REVIEW','ISSUER_CONTEXT_CHANGED','ISSUER_REVIEW_EXPIRED'):return 3,'Cần hồ sơ hoạt động và nguồn cập nhật'
+    if state in ('EDITORIAL_CANDIDATE','LEGACY_CANDIDATE'):return 4,'Xác minh ứng viên qua hồ sơ/BCTC'
+    if state=='ICB_RESEARCH':return 5,'Đối chiếu phân nhóm ICB với hoạt động'
+    if state=='SOURCE_RESEARCH':return 6,'Có nguồn hoạt động; chưa xác minh tỷ trọng'
+    if state in ('CANONICAL','UNSPLIT_POLICY'):return 7,'Giữ phân loại hiện hành; không đồng nghĩa xác minh niêm yết'
+    return 3,'Trạng thái mới; kiểm tra thủ công'
+
+
 def catalog(doc, board='HOSE', review_day=None):
     day=review_day or dt.date.fromisoformat(doc['observed_date'])
     rows={};groups={}
@@ -90,7 +123,10 @@ def current_catalog(doc,board='HOSE'):
     return catalog(doc,board,max(today,dt.date.fromisoformat(doc['observed_date'])))
 
 members=B.members
-evidence_table=B.evidence_table
+def evidence_table(cat,parent):
+    frame=B.evidence_table(cat,parent)
+    if frame.empty:return frame
+    return _review_fields(frame,cat)
 
 def options(cat,parent):
     groups=cat['groups'].get(parent,{})
@@ -139,15 +175,28 @@ def classification_summary(cat):
 def full_classification_export(cat):
     """Internal audit includes every row, including canonical, no-split and conflicts."""
     rows=[{'Mã':c,'Sàn theo nguồn':r['exchange'],'Ngành':r['parent'],'Nhóm con MIN':r['child'],'Ngành con chuẩn':r['canonical_child'],'Trạng thái':r['state'],'Nguồn':r['source'],'Rà soát':r['reviewed'],'Nhóm chuyên đề có nguồn':' | '.join(r['exposures'])} for c,r in sorted(cat['rows'].items())]
-    return pd.DataFrame(rows,columns=['Mã','Sàn theo nguồn','Ngành','Nhóm con MIN','Ngành con chuẩn','Trạng thái','Nguồn','Rà soát','Nhóm chuyên đề có nguồn'])
+    frame=pd.DataFrame(rows,columns=['Mã','Sàn theo nguồn','Ngành','Nhóm con MIN','Ngành con chuẩn','Trạng thái','Nguồn','Rà soát','Nhóm chuyên đề có nguồn'])
+    return _review_fields(frame,cat)
+
+
+def _review_fields(frame,cat):
+    records=[cat['rows'][c] for c in frame['Mã']]
+    priorities=[review_priority(r) for r in records]
+    frame['Ưu tiên B35D']=[p[0] for p in priorities]
+    frame['Việc cần làm']=[p[1] for p in priorities]
+    frame['Cảnh báo ngành chính']=[r.get('parent_review','') for r in records]
+    frame['Nguồn cảnh báo']=[r.get('parent_review_url','') for r in records]
+    frame['Ghi chú bằng chứng']=[r.get('review_note','') for r in records]
+    return frame
 
 
 def review_queue(cat):
     rows=[]
     for c,r in sorted(cat['rows'].items()):
-        if r['state'] in ('CANONICAL','SOURCE_RESEARCH','UNSPLIT_POLICY'):continue
+        if r['state'] in ('CANONICAL','SOURCE_RESEARCH','UNSPLIT_POLICY') and not r.get('parent_review'):continue
         rows.append({'Mã':c,'Sàn theo nguồn':r['exchange'],'Ngành':r['parent'],'Nhóm con MIN':r['child'],'Trạng thái':r['state'],'Nguồn':r['source'],'Rà soát':r['reviewed']})
-    return pd.DataFrame(rows,columns=['Mã','Sàn theo nguồn','Ngành','Nhóm con MIN','Trạng thái','Nguồn','Rà soát'])
+    frame=pd.DataFrame(rows,columns=['Mã','Sàn theo nguồn','Ngành','Nhóm con MIN','Trạng thái','Nguồn','Rà soát'])
+    return _review_fields(frame,cat).sort_values(['Ưu tiên B35D','Sàn theo nguồn','Ngành','Mã'],kind='stable').reset_index(drop=True)
 
 
 def display_missing(view):
@@ -179,4 +228,4 @@ if __name__=='__main__':
     p.add_argument('--snapshot',required=True);args=p.parse_args()
     doc=load_private(args.snapshot,'127.0.0.1')
     day=max(dt.datetime.now(dt.timezone(dt.timedelta(hours=7))).date(),dt.date.fromisoformat(doc['observed_date']))
-    print(json.dumps({'version':'B35C','observed_date':doc['observed_date'],'review_date':day.isoformat(),'coverage':coverage(doc,day)},ensure_ascii=False,indent=2))
+    print(json.dumps({'version':'B35D','observed_date':doc['observed_date'],'review_date':day.isoformat(),'coverage':coverage(doc,day)},ensure_ascii=False,indent=2))

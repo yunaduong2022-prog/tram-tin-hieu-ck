@@ -20,7 +20,8 @@ class B35B(unittest.TestCase):
         rows=[]
         for code,(i,label) in R.CANDIDATES.items():
             parent,path=R.CONTEXTS[i];r=row(code,path);rows.append(r)
-            z=A.classify(r,A.REVIEW_DATE);self.assertEqual(z['child'],label,code);self.assertEqual(z['state'],'EDITORIAL_CANDIDATE')
+            # Test the B35B baseline, not later evidence upgrades (e.g. PHR in B35D).
+            z=A._classify_b35b(r,A.REVIEW_DATE);self.assertEqual(z['child'],label,code);self.assertEqual(z['state'],'EDITORIAL_CANDIDATE')
             bad=copy.deepcopy(r);bad['mapping']='icb_conflict';self.assertTrue(A.classify(bad,A.REVIEW_DATE)['state'].startswith('EXCLUDED_'))
             bad=copy.deepcopy(r);bad['icb']=B.ELECTRIC if parent!='Điện' else B.MATERIALS
             self.assertNotEqual(A.classify(bad,A.REVIEW_DATE)['source'],z['source'])
