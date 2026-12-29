@@ -257,7 +257,7 @@ def _panel_html(result, *, mode):
         .mvs-side .mvs-item:last-child{border-right:0}
         .mvs-side .mvs-label{font-size:10px;min-height:26px;overflow-wrap:anywhere}
         .mvs-side .mvs-item{overflow-wrap:anywhere}.mvs-side .mvs-score{white-space:nowrap}
-        .mvs-side{container-type:inline-size}@container(max-width:235px){.mvs-side .mvs-grid{grid-template-columns:1fr}.mvs-side .mvs-item{border-right:0;border-bottom:1px solid var(--line)}}
+        .mvs-side .v3204-score-note{border-top:1px solid var(--line);padding-top:6px;font-size:12px}.mvs-side .v3204-score-contrast{color:var(--muted);font-weight:700;margin:4px 0}.mvs-side .v3204-score-note summary{cursor:pointer}.mvs-side{container-type:inline-size}@container(max-width:235px){.mvs-side .mvs-grid{grid-template-columns:1fr}.mvs-side .mvs-item{border-right:0;border-bottom:1px solid var(--line)}}
         .mvs-side .mvs-score{font-size:21px}.mvs-side .mvs-scale{font-size:10px}
         .mvs-side .mvs-badge{display:inline-block;margin-left:2px;padding:1px 4px;font-size:10px}
         .mvs-side .mvs-bar{height:5px;margin:5px auto}.mvs-side{margin:4px 0;padding:7px 8px}
@@ -328,7 +328,7 @@ def _panel_html(result, *, mode):
                      f'<div class="mvs-label" style="color:{muted}">{html.escape(label)}</div>'
                      f'<div style="color:{text_color}">{score_text(val, total=is_total, scale=scale, exact=(is_bds or is_ck or is_port) and not cells)}{cell_badge}</div>'
                      + bar(val*100/scale if _finite(val) is not None else None) + detail + '</div>')
-    if mode == 'stock_side' and str(result.get('code','')).upper() == 'PHR':
+    if mode == 'stock_side':
         from research_intelligence_v3199 import score_note
         live_details.append(score_note(result))
     side_class = ' mvs-side' if mode == 'stock_side' else ''

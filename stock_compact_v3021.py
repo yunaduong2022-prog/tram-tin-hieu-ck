@@ -132,6 +132,15 @@ HEADER_CSS = """<style>
 .min322-metric{min-width:0}.min322-metric b{font-size:15px}.min322-label{font-size:11px;color:var(--muted,#a6b3c4)}
 .min322-ma{display:flex;flex-wrap:wrap;gap:3px 9px;font-size:11px;border-top:1px solid var(--line,#394252);padding-top:5px}
 .min322-ma>span{white-space:nowrap}
+/* Shared stock overview; retain the established PHR-specific snapshot layout. */
+.min322-head{background:linear-gradient(105deg,#20594E 0%,#19383D 55%,#1A242F 100%);color:#EAF5F4;--txt:#EAF5F4;--muted:#B4C2D2}
+.min322-head .min322-label{color:#B4C2D2}
+@media(min-width:1000px){
+.min322-head:not(#phr-snapshot-top .min322-head){display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,36%);gap:3px 14px;align-items:center}
+.min322-head:not(#phr-snapshot-top .min322-head)>:is(.min322-brand,.min322-id,.min322-note){grid-column:1}
+.min322-head:not(#phr-snapshot-top .min322-head)>.min322-metrics{grid-column:2;grid-row:1/span 4;align-self:center;grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}
+.min322-head:not(#phr-snapshot-top .min322-head)>.min322-ma{grid-column:1/-1}
+}
 </style>"""
 
 def chart_header(code,name,metrics,brand_html,ohlc_html,ma_html):
