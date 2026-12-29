@@ -34,7 +34,7 @@ def sector_display(table,signed):
             view[c]=pd.to_numeric(view[c],errors='raise')
             formats[c]='{:+.2f}'
         elif pd.api.types.is_numeric_dtype(view[c]) and not pd.api.types.is_bool_dtype(view[c]):
-            formats[c]='{:,.2f}'
+            formats[c]='{:,.0f}' if c in {'Số mã','Có nhóm','Không chia','Chờ rà soát','Ứng viên chưa xác minh độc lập'} else '{:,.2f}'
         else:
             # Preserve existing text placeholders without converting typed lists.
             if pd.api.types.is_object_dtype(view[c]) or pd.api.types.is_string_dtype(view[c]):
