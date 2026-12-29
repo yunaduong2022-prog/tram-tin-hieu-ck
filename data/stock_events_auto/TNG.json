@@ -1,0 +1,40 @@
+{
+  "symbol": "TNG",
+  "events": [
+    {
+      "symbol": "TNG",
+      "id": "VSDC-ff72d625cd00134009-record",
+      "kind": "record_date",
+      "start": "2027-01-15",
+      "end": "2027-01-15",
+      "record_date": "2027-01-15",
+      "title": "Tạm ứng cổ tức đợt 3 năm 2026 bằng tiền",
+      "detail": "Ngày ĐKCC 15/01/2027 · 5%/cổ phiếu (01 cổ phiếu nhận được 500 đồng)",
+      "status": "confirmed",
+      "published": "2026-12-29",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/204447",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    },
+    {
+      "symbol": "TNG",
+      "id": "VSDC-ff72d625cd00134009-payment",
+      "kind": "dividend",
+      "start": "2027-01-29",
+      "end": "2027-01-29",
+      "record_date": "2027-01-15",
+      "title": "Tạm ứng cổ tức đợt 3 năm 2026 bằng tiền",
+      "detail": "Ngày ĐKCC 15/01/2027 · 5%/cổ phiếu (01 cổ phiếu nhận được 500 đồng)",
+      "status": "confirmed",
+      "published": "2026-12-29",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/204447",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    }
+  ],
+  "holds": []
+}
