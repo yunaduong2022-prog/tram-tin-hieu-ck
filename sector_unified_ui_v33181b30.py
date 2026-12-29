@@ -5,6 +5,7 @@ import sector_unified_v33181b30 as U
 import sector_preview_v33181b28 as P
 import sector_preview_ui_v33181b28 as V
 import sector_investment_v33181b29 as I
+import sector_subindustry_v33181b35 as B35
 import min_sector_v3160 as C
 import min_sector_full_v3161 as F
 DATA=P.ROOT/'data'
@@ -45,6 +46,12 @@ def rotation(st,doc,raw,asof):
         else:st.info('Chưa đủ độ phủ để phân loại RS.')
         V._frame(st,F.warnings_table(d).merge(d[['Ngành','Trạng thái','Độ phủ điểm (%)']],on='Ngành',validate='one_to_one'),height=500)
     else:st.info(r['reason'] or 'Chưa đủ dữ liệu RS.')
+    with st.expander('Hiệu suất nhóm con MIN · nghiên cứu',expanded=False):
+        cat=B35.current_catalog(doc);parents=list(cat['groups'])
+        if parents:
+            parent=st.selectbox('Ngành xem nhóm con',parents,key='b35_rotation_parent')
+            V._frame(st,B35.groups_table(r,cat,parent))
+            st.caption('Không phải trạng thái RS20 hay điểm luân chuyển của nhóm con. Không cộng giao dịch tổ chức theo nhóm nghiên cứu.')
     st.markdown('#### Giao dịch tổ chức · ròng quan sát HOSE')
     days=U.sessions(b,asof,n)
     if not days or r['reason']:st.info('Chưa đủ lịch VN-Index / danh mục hợp lệ cho kỳ.');return
@@ -92,7 +99,7 @@ def analysis(st,doc,raw,asof,open_symbol,openable,goto=None):
     if pending in parents:st.session_state['b30_analysis_mode']='Ngành chuẩn'
     modes=['Ngành chuẩn','Nhóm đầu tư nghiên cứu'];mode=st.radio('Phạm vi phân tích',modes,horizontal=True,key='b30_analysis_mode')
     if mode==modes[1] and pending is None:
-        themes=I.themes(doc);labels=sorted({g for r in themes.values() for g in r['groups']})
+        themes=I.themes(doc,current=True);labels=sorted({g for r in themes.values() for g in r['groups']})
         if not labels:st.info('Chưa có nhóm đầu tư có bằng chứng.');return
         label=st.selectbox('Nhóm đầu tư',labels,key='b30_analysis_theme');members=I.theme_members(themes,label)
         st.caption('Nhóm nghiên cứu có thể chồng lấn. Không tổng hợp điểm ngành, GTGD hoặc tài chính cho rổ này.')
@@ -103,6 +110,24 @@ def analysis(st,doc,raw,asof,open_symbol,openable,goto=None):
     if pending in parents:st.session_state['b30_analysis_parent']=pending
     if st.session_state.get('b30_analysis_parent') not in parents:st.session_state['b30_analysis_parent']=parents[0]
     parent=st.selectbox('Ngành phân tích',parents,key='b30_analysis_parent');members=cat['parents'][parent]
+    with st.expander('Phân ngành con MIN · danh mục nghiên cứu',expanded=True):
+        research=B35.current_catalog(doc); options=['Toàn ngành',*research['groups'].get(parent,{})]
+        child=st.selectbox('Nhóm con xem chi tiết',options,key='b35_analysis_child_'+parent)
+        n=_period(st,'b35_analysis_period');r=U.calculate(doc,raw,asof,_benchmark(raw,asof),n)
+        V._frame(st,B35.groups_table(r,research,parent))
+        selected=B35.members(research,parent,child)
+        table=P.member_table(r,parent);table=table[table['Mã'].isin(selected)]
+        ev=B35.evidence_table(research,parent)
+        if not ev.empty:
+            table=table.merge(ev[['Mã','Nhóm con MIN','Trạng thái','Nguồn']],on='Mã',how='left',validate='one_to_one')
+        V._frame(st,table,height=450)
+        st.caption('Lọc nhóm con chỉ cho danh mục nghiên cứu; triển vọng và tài chính bên dưới vẫn là toàn ngành chuẩn.')
+        if goto:
+            def go_child():
+                st.session_state['b28_parent_pending']=parent
+                st.session_state['b35_child_pending']='Toàn ngành' if child=='Toàn ngành' else 'MIN · '+child
+                goto('Ngành','Dòng dẫn sóng')
+            st.button('Xem sức mạnh nhóm đã chọn',key='b35_analysis_go',on_click=go_child)
     st.markdown('#### '+parent+' · Triển vọng và rủi ro')
     from stock_drivers import load_drivers
     notes=load_drivers();matches=notes[notes['Phạm vi'].str.casefold()==parent.casefold()]

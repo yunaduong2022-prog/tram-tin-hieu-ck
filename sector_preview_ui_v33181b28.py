@@ -2,11 +2,12 @@
 import pandas as pd
 import sector_preview_v33181b28 as P
 import sector_investment_v33181b29 as I
+import sector_subindustry_v33181b35 as B35
 import min_sector_v3160 as C
 
 
 def _context(st,doc,asof):
-    st.caption(f'B32 · XEM TRƯỚC NỘI BỘ — HOSE · Danh mục {doc["observed_at"]} · EOD {str(asof)[:10]}.')
+    st.caption(f'B35 · XEM TRƯỚC NỘI BỘ — HOSE · Danh mục {doc["observed_at"]} · EOD {str(asof)[:10]}.')
     st.caption('Rổ quan sát hiện tại, không phải rổ lịch sử hoặc xác minh điều kiện giao dịch. GTGD = giá đóng cửa × khối lượng khớp, không phải mua ròng. Chưa publish.')
 
 
@@ -108,7 +109,7 @@ def _members(st,t,open_symbol,openable,key,names,caps,detail=None):
 
 
 def sectors(st,doc,raw,asof,open_symbol,openable,overview=None,screener=None,cap_map=None,fa_loader=None):
-    _context(st,doc,asof);r=_calc(st,doc,raw,asof,_period(st,'b28_sector_period'));cat=r['catalog'];names,caps=I.reference_metadata();themes=I.themes(doc)
+    _context(st,doc,asof);r=_calc(st,doc,raw,asof,_period(st,'b28_sector_period'));cat=r['catalog'];names,caps=I.reference_metadata();themes=I.themes(doc,current=True)
     if r['reason']:st.info(r['reason'])
     if overview:overview(st,r)
     left,right=st.columns([1.15,1],gap='medium')
@@ -136,8 +137,23 @@ def sectors(st,doc,raw,asof,open_symbol,openable,overview=None,screener=None,cap
     with right:
         st.markdown('#### '+parent+' · Cổ phiếu dẫn dắt')
         row=d.loc[d['Ngành']==parent].iloc[0];_metrics(st,row)
-        children=sorted(cat['children'].get(parent,{}));child=st.selectbox('Ngành con chính thức',['Toàn ngành',*children],key='b28_child_'+parent)
-        t=P.member_table(r,parent,None if child=='Toàn ngành' else child)
+        research=B35.current_catalog(doc)
+        children=sorted(cat['children'].get(parent,{}))
+        opts={'Toàn ngành':('all',None)}
+        opts.update({'Chuẩn · '+c:('canonical',c) for c in children})
+        opts.update({'MIN · '+c:('research',c) for c in research['groups'].get(parent,{})})
+        selection_key='b35_child_'+parent
+        pending=st.session_state.pop('b35_child_pending',None)
+        if pending in opts:st.session_state[selection_key]=pending
+        if st.session_state.get(selection_key) not in opts:st.session_state[selection_key]='Toàn ngành'
+        choice=st.selectbox('Ngành con / nhóm MIN nghiên cứu',list(opts),key=selection_key)
+        mode,selected=opts[choice];child=choice
+        canonical=selected if mode=='canonical' else None
+        t=P.member_table(r,parent,canonical)
+        if mode=='research':
+            t=t[t['Mã'].isin(B35.members(research,parent,selected))].copy()
+            st.caption('Nhóm MIN nghiên cứu hiện tại, không phải phân loại lịch sử hay ngành con chuẩn; các thẻ phía trên vẫn là toàn ngành.')
+        t['Nhóm con MIN']=t['Mã'].map({c:z['child'] for c,z in research['rows'].items()})
         st.caption(f'{len(t)} mã trong danh mục; {t["% kỳ"].count()} có hiệu suất đủ kỳ.')
         def detail():
             from sector_unified_v33181b30 import full_members
@@ -146,13 +162,17 @@ def sectors(st,doc,raw,asof,open_symbol,openable,overview=None,screener=None,cap
             if fa_loader is not None and sc is not None and st.checkbox('Tính FA cho các mã có dữ liệu',key='b30_fa_'+parent+'_'+child):
                 selected=sc[sc['Mã'].isin(t['Mã'])].copy()
                 if not selected.empty:sc=fa_loader(selected)
-            full=full_members(r,parent,None if child=='Toàn ngành' else child,cap_map if cap_map is not None else caps,sc,minimum)
+            full=full_members(r,parent,canonical,cap_map if cap_map is not None else caps,sc,minimum)
+            full=full[full['Mã'].isin(t['Mã'])].copy()
             st.caption(f'{len(full)}/{len(t)} mã qua bộ lọc · chỉ lọc bảng cổ phiếu, không đổi điểm/rổ ngành.')
             _frame(st,full[['Mã','Giá','Vốn hóa TC (tỷ)','% kỳ','RS kỳ','Điểm kỹ thuật','Vị trí giá','Điểm FA','Trạng thái FA']],height=650)
         _members(st,t,open_symbol,openable,'b29_'+parent+'_'+child,names,caps,detail=detail if overview else None)
-        with st.expander('Ngành con đề xuất · không dùng để tính điểm',expanded=False):
-            rr=P.research_rows(cat,parent)
-            _frame(st,pd.DataFrame([{'Mã':z['symbol'],'Đề xuất':z['proposed_child'],'Trạng thái':z['state'],'Bằng chứng':z['evidence_url'] or z['reason']} for z in rr]))
+        with st.expander('So sánh ngành con MIN và nguồn phân loại',expanded=False):
+            st.caption('Nhóm nghiên cứu không chồng lấn trong ngành chính. Hiệu suất bình quân chỉ khi ≥2 mã và ≥60% đủ giá; không có điểm ngành con. LEGACY_CANDIDATE = danh mục cũ chưa duyệt lại.')
+            _frame(st,B35.groups_table(r,research,parent))
+            ev=B35.evidence_table(research,parent)
+            _frame(st,ev,height=500)
+            st.download_button('Tải kiểm định ngành con (nội bộ)',ev.to_csv(index=False).encode('utf-8-sig'),'MIN_B35_SUBINDUSTRY.csv','text/csv',key='b35_download_'+parent)
     with st.expander('Nhóm đầu tư chuyên đề · có thể chồng lấn',expanded=bool(st.session_state.get('b29_theme_pending'))):
         st.caption('Chỉ nghiên cứu theo hoạt động kinh doanh; không phải ngành chuẩn, không tính tổng GTGD, điểm ngành hay tỷ trọng thị trường.')
         labels=sorted({g for z in themes.values() for g in z['groups']})
@@ -189,8 +209,18 @@ def stock(st,doc,raw,asof,code,goto=None):
     _context(st,doc,asof);cat=P.catalog(doc,'HOSE');row=cat['rows'].get(str(code).upper().strip())
     if not row:st.caption('Mã không nằm trong danh mục HOSE quan sát; không suy diễn trạng thái niêm yết.');return
     st.markdown(f'**{row["symbol"]} · Ngành chuẩn MIN: {row["parent"]} · {row["canonical_child"]}**')
-    if row['proposed_child'] and row['state']!='EXISTING_CANONICAL':st.caption('Ngành con đề xuất: '+row['proposed_child']+' · '+row['state']+' · chưa áp dụng.')
-    tmap=I.themes(doc);rec=tmap.get(row['symbol'])
+    research=B35.current_catalog(doc);sub=research['rows'].get(row['symbol'])
+    if sub and not sub['state'].startswith('EXCLUDED_'):
+        st.caption('Nhóm con MIN nghiên cứu: '+sub['child']+' · '+sub['state']+' · không đổi ngành chuẩn.')
+        if sub['source'].startswith('https://'):st.link_button('Nguồn phân nhóm MIN',sub['source'])
+        elif sub['source']:st.caption('Nguồn: '+sub['source'])
+        if goto:
+            def child_go():
+                st.session_state['b28_parent_pending']=row['parent']
+                st.session_state['b35_child_pending']='MIN · '+sub['child']
+                goto('Ngành','Dòng dẫn sóng')
+            st.button('Xem nhóm con MIN',key='b35_stock_child',on_click=child_go)
+    tmap=I.themes(doc,current=True);rec=tmap.get(row['symbol'])
     if rec:
         st.caption('Nhóm đầu tư nghiên cứu: '+' · '.join(rec['groups'])+' (không đổi ngành chuẩn)')
         st.caption(rec['note']+' · rà soát '+rec['reviewed']);st.link_button('Nguồn doanh nghiệp',rec['url'])

@@ -17,13 +17,14 @@ EXTRA={
 }
 
 
-def themes(doc):
+def themes(doc, current=False):
     """Only dated issuer-supported exposures; not ICB-only candidates. Exclude conflicts."""
     cat=P.catalog(doc); day=dt.date.fromisoformat(doc['observed_date']); by={r['symbol']:r for r in doc['rows'] if r['exchange']=='HOSE'}
-    if not 0 <= (day-REVIEW_DATE).days <= REVIEW_DAYS:return {}
+    if current:day=max(day,dt.datetime.now(dt.timezone(dt.timedelta(hours=7))).date())
+    legacy_valid=0 <= (day-REVIEW_DATE).days <= REVIEW_DAYS
     out={}
     for code,row in cat['rows'].items():
-        if by[code]['mapping']!='min_label':continue
+        if not legacy_valid or by[code]['mapping']!='min_label':continue
         if code in EXTRA:
             parent,path,labels,url,note=EXTRA[code]
             if row['parent']!=parent or key(by[code]['icb'])!=key(path):continue
@@ -32,6 +33,16 @@ def themes(doc):
             url,note=row['evidence_url'],row['reason']
         else:continue
         out[code]=dict(groups=tuple(dict.fromkeys(labels)),url=url,note=note,reviewed=REVIEW_DATE.isoformat(),state='RESEARCH_ONLY')
+    from sector_subindustry_v33181b35 import exposures
+    for code,rec in exposures(doc,review_day=day).items():
+        if code in out:
+            # Keep original evidence for its labels; add a separate note for any extra evidence.
+            prev=out[code]; extra=tuple(g for g in rec['exposures'] if g not in prev['groups'])
+            if extra:
+                prev['groups']=tuple(dict.fromkeys((*prev['groups'],*extra)))
+                prev['note'] += ' | B35: '+rec['source']+' (nhóm bổ sung, chưa xác định tỷ trọng).'
+        else:
+            out[code]=dict(groups=rec['exposures'],url=rec['source'],note='Hoạt động có bằng chứng; nhóm nghiên cứu, không xác định tỷ trọng.',reviewed=rec['reviewed'],state='RESEARCH_ONLY')
     return out
 
 
