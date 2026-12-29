@@ -8,6 +8,7 @@ import sector_subindustry_v33181b35 as B
 from sector_icb_mapping_v33181b25 import key
 from sector_subindustry_rules_v33181b35a import CONTEXTS, RULES
 import sector_subindustry_rules_v33181b35b as NEW
+import sector_subindustry_rules_v33181b35c as NEXT
 
 ALL=B.ALL
 PENDING=B.PENDING
@@ -35,7 +36,7 @@ def _classify_b35a(row, day):
         rec.update(child=child,state='EDITORIAL_CANDIDATE',source='MIN B35A: ứng viên biên tập, cần đối chiếu BCTC/hoạt động',reviewed='',exposures=())
     return rec
 
-def classify(row, day):
+def _classify_b35b(row, day):
     rec=_classify_b35a(row,day)
     if rec['state'].startswith('EXCLUDED_') or rec['state']=='UNSPLIT_POLICY':return rec
     symbol=row['symbol']; source=NEW.SOURCES.get(symbol)
@@ -51,6 +52,25 @@ def classify(row, day):
     candidate=NEW.CANDIDATES.get(symbol)
     if candidate and rec['state']=='NEEDS_REVIEW' and matches(candidate[0]):
         rec.update(child=candidate[1],state='EDITORIAL_CANDIDATE',source='MIN B35B: ứng viên biên tập; cần kiểm tra hoạt động/BCTC',reviewed='',exposures=())
+    return rec
+
+
+def classify(row, day):
+    rec=_classify_b35b(row,day)
+    # Guard exact parent and full path; never alter canonical or existing approved research.
+    if row['exchange']!='HOSE' or rec['state'] not in ('NEEDS_REVIEW','MULTI_BUSINESS_REVIEW'):
+        return rec
+    symbol=row['symbol']; source=NEXT.SOURCES.get(symbol)
+    def matches(i):
+        parent,path=NEXT.CONTEXTS[i]
+        return row['parent']==parent and key(row['icb'])==key(path)
+    if source and matches(source[0]) and 0<=(day-REVIEW_DATE).days<=90:
+        i,child,url,exposures=source
+        rec.update(child=child,state='SOURCE_RESEARCH',source=url,reviewed=REVIEW_DATE.isoformat(),exposures=exposures)
+        return rec
+    candidate=NEXT.CANDIDATES.get(symbol)
+    if candidate and rec['state']=='NEEDS_REVIEW' and matches(candidate[0]):
+        rec.update(child=candidate[1],state='EDITORIAL_CANDIDATE',source='MIN B35C: ứng viên biên tập chưa xác minh độc lập; cần đối chiếu hồ sơ/BCTC',reviewed='',exposures=())
     return rec
 
 
@@ -116,6 +136,12 @@ def classification_summary(cat):
     return pd.DataFrame(rows,columns=['Ngành','Số mã','Có nhóm','Không chia','Chờ rà soát','Ứng viên chưa xác minh độc lập','Độ phủ phân nhóm (%)'])
 
 
+def full_classification_export(cat):
+    """Internal audit includes every row, including canonical, no-split and conflicts."""
+    rows=[{'Mã':c,'Sàn theo nguồn':r['exchange'],'Ngành':r['parent'],'Nhóm con MIN':r['child'],'Ngành con chuẩn':r['canonical_child'],'Trạng thái':r['state'],'Nguồn':r['source'],'Rà soát':r['reviewed'],'Nhóm chuyên đề có nguồn':' | '.join(r['exposures'])} for c,r in sorted(cat['rows'].items())]
+    return pd.DataFrame(rows,columns=['Mã','Sàn theo nguồn','Ngành','Nhóm con MIN','Ngành con chuẩn','Trạng thái','Nguồn','Rà soát','Nhóm chuyên đề có nguồn'])
+
+
 def review_queue(cat):
     rows=[]
     for c,r in sorted(cat['rows'].items()):
@@ -153,4 +179,4 @@ if __name__=='__main__':
     p.add_argument('--snapshot',required=True);args=p.parse_args()
     doc=load_private(args.snapshot,'127.0.0.1')
     day=max(dt.datetime.now(dt.timezone(dt.timedelta(hours=7))).date(),dt.date.fromisoformat(doc['observed_date']))
-    print(json.dumps({'version':'B35B','observed_date':doc['observed_date'],'review_date':day.isoformat(),'coverage':coverage(doc,day)},ensure_ascii=False,indent=2))
+    print(json.dumps({'version':'B35C','observed_date':doc['observed_date'],'review_date':day.isoformat(),'coverage':coverage(doc,day)},ensure_ascii=False,indent=2))

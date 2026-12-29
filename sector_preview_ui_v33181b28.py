@@ -7,7 +7,7 @@ import min_sector_v3160 as C
 
 
 def _context(st,doc,asof):
-    st.caption(f'B35B · XEM TRƯỚC NỘI BỘ — HOSE · Danh mục {doc["observed_at"]} · EOD {str(asof)[:10]}.')
+    st.caption(f'B35C · XEM TRƯỚC NỘI BỘ — HOSE · Danh mục {doc["observed_at"]} · EOD {str(asof)[:10]}.')
     st.caption('Rổ quan sát hiện tại, không phải rổ lịch sử hoặc xác minh điều kiện giao dịch. GTGD = giá đóng cửa × khối lượng khớp, không phải mua ròng. Chưa publish.')
 
 
@@ -205,7 +205,7 @@ def sectors(st,doc,raw,asof,open_symbol,openable,overview=None,screener=None,cap
             with st.expander('Nguồn phân loại và kiểm định',expanded=False):
                 ev=B35.evidence_table(research,parent)
                 _frame(st,ev,height=500)
-                st.download_button('Tải kiểm định ngành con (nội bộ)',ev.to_csv(index=False).encode('utf-8-sig'),'MIN_B35B_SUBINDUSTRY.csv','text/csv',key='b35_download_'+parent)
+                st.download_button('Tải kiểm định ngành con (nội bộ)',ev.to_csv(index=False).encode('utf-8-sig'),'MIN_B35C_SUBINDUSTRY.csv','text/csv',key='b35_download_'+parent)
         elif parent not in B35.NO_SPLIT:
             st.caption('Chưa có nhóm con đủ căn cứ; toàn bộ thành viên vẫn thuộc ngành chính.')
     with st.expander('Nhóm đầu tư chuyên đề · có thể chồng lấn',expanded=bool(st.session_state.get('b29_theme_pending'))):
@@ -224,9 +224,11 @@ def sectors(st,doc,raw,asof,open_symbol,openable,overview=None,screener=None,cap
         summary=B35.classification_summary(research)
         st.caption('Độ phủ phân nhóm gồm nhóm nghiên cứu và ngành chủ động không chia; không đồng nghĩa xác minh từng doanh nghiệp. Bảng HOSE theo snapshot đang dùng.')
         _frame(st,summary,height=500)
+        full_export=B35.full_classification_export(all_research)
+        st.download_button('Tải phân ngành toàn danh mục (nội bộ)',full_export.to_csv(index=False).encode('utf-8-sig'),'MIN_B35C_FULL_CLASSIFICATION.csv','text/csv',key='b35c_full_classification')
         queue=B35.review_queue(all_research)
         st.caption(f'{len(queue)} mã toàn danh mục cần đối chiếu thêm, gồm ứng viên và trường hợp chưa phân nhóm/xung đột.')
-        st.download_button('Tải danh sách rà soát toàn danh mục (nội bộ)',queue.to_csv(index=False).encode('utf-8-sig'),'MIN_B35B_REVIEW_QUEUE.csv','text/csv',key='b35b_review_queue')
+        st.download_button('Tải danh sách rà soát toàn danh mục (nội bộ)',queue.to_csv(index=False).encode('utf-8-sig'),'MIN_B35C_REVIEW_QUEUE.csv','text/csv',key='b35b_review_queue')
     with st.expander('Kiểm định độ phủ dữ liệu EOD',expanded=False):
         b=benchmark
         from sector_sync_v33181b32 import coverage_summary, previous_observation, board_changes
