@@ -31,7 +31,7 @@ class B35A(unittest.TestCase):
         self.assertEqual(A.classify(row('CHP',B.MATERIALS),A.REVIEW_DATE)['child'],A.PENDING)
         self.assertEqual(A.classify(row('CHP',B.ELECTRIC),A.REVIEW_DATE+dt.timedelta(days=91))['child'],A.PENDING)
         self.assertEqual(A.classify(row('CHP',B.ELECTRIC,'HNX'),A.REVIEW_DATE)['child'],'Thủy điện')
-        self.assertEqual(self.cat['rows']['HPG']['state'],'MULTI_BUSINESS_REVIEW')
+        self.assertEqual(A._classify_b35b(next(r for r in self.doc['rows'] if r['symbol']=='HPG'),A.REVIEW_DATE)['state'],'MULTI_BUSINESS_REVIEW')
     def test_metrics_exact_ratio_and_coverage(self):
         df=pd.DataFrame({'% kỳ':[2.,4.,None],'RS kỳ':[3.,5.,None],'GTGD TB (tỷ)':[20.,30.,None],'GTGD trước':[10.,30.,None]},index=['A','B','C'])
         m=A.group_metrics({'stocks':df},['A','B','C'],'Thủy điện');self.assertEqual(m['% kỳ'],3.);self.assertEqual(m['RS kỳ'],4.);self.assertEqual(m['GTGD tăng (%)'],25.);self.assertEqual(m['Độ phủ'],'2/3')
