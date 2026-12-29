@@ -25,6 +25,37 @@ def expansion_allowed(results):
             and states.get('PVS') in GOOD | {'INSUFFICIENT_RECENT_OVERLAP'})
 
 
+
+def transfer_pause(symbol, day):
+    from listing_transfer_20261228 import CODES, PAUSE
+    return symbol in CODES and day.isoformat() in PAUSE
+
+
+def prior_for_symbol(symbol, day):
+    import market_calendar as mc
+    prior = []
+    d = day
+    while len(prior) < 5:
+        d = mc.previous_session(d).date()
+        if not mc.calendar_verified(d):
+            raise ValueError('PRIOR_CALENDAR_NOT_VERIFIED')
+        if not transfer_pause(symbol, d):
+            prior.append(d)
+    return prior
+
+
+def exclude_transfer_pause(symbol, rows, volume):
+    """Only exclude roster-confirmed pause dates with no reported trades."""
+    kept = {}
+    for d, row in rows.items():
+        if transfer_pause(symbol, d):
+            if volume(row) != 0:
+                raise ValueError('TRANSFER_PAUSE_VOLUME_CONFLICT')
+        else:
+            kept[d] = row
+    return kept
+
+
 def bar(vals):
     if any(isinstance(v, bool) for v in vals):
         raise ValueError('BOOLEAN')
@@ -102,14 +133,10 @@ def main():
     now=dt.datetime.now(TZ); expected=MC.expected_session(now,cutoff=(16,0)).date()
     day=dt.date.fromisoformat(a.day) if a.day else expected
     if day>expected or not MC.calendar_verified(now) or not MC.calendar_verified(day) or not MC.is_trading_day(day): raise SystemExit('SESSION_OR_CALENDAR_NOT_VERIFIED')
-    prior=[]; d=day
-    for _ in range(5):
-        d=MC.previous_session(d).date()
-        if not MC.calendar_verified(d): raise SystemExit('PRIOR_CALENDAR_NOT_VERIFIED')
-        prior.append(d)
-    start=min(prior); repo=Path(a.repo).resolve();out=Path(a.out).resolve()
+    repo=Path(a.repo).resolve();out=Path(a.out).resolve()
     if out==repo or repo in out.parents: raise SystemExit('OUTPUT_MUST_BE_OUTSIDE_REPO')
     out.mkdir(parents=True,exist_ok=False)
+    start=min(prior_for_symbol('HPG',day)+prior_for_symbol('PVS',day))
     old,bad,scope=read_baseline(repo/'data/eod_prices.csv',start,day)
     symbols=list(CONTROLS) if a.scope=='controls' else list(dict.fromkeys((*CONTROLS,*sorted(scope))))
     # Require both reference controls; isolate only the known PVS overlap failure.
@@ -121,9 +148,14 @@ def main():
         if i==len(CONTROLS) and not expansion_allowed(results):
             blocked='CONTROL_NOT_VERIFIED';results.append([s,'NOT_ATTEMPTED',blocked]);continue
         try:
-            new=fetch(s,start,day)
+            if transfer_pause(s,day):
+                results.append([s,'CONFIRMED_TRANSFER_PAUSE','VNX_HNX_TRANSFER_20261228']); continue
+            prior=prior_for_symbol(s,day)
+            new=fetch(s,min(prior),day)
             if any(not MC.is_trading_day(d) for d in new): raise ValueError('UNEXPECTED_SESSION')
-            status=classify(old[s],new,day,prior,s in bad); detail='';consecutive=0
+            baseline=exclude_transfer_pause(s, {d:r for d,r in old[s].items() if d>=min(prior)}, lambda r:r[4])
+            clean=exclude_transfer_pause(s,new,lambda r:r[4])
+            status=classify(baseline,clean,day,prior,s in bad); detail='';consecutive=0
             if status in good:
                 # Unknown volume basis stays explicit, not the production matched-volume column.
                 candidates.append([s,day.isoformat(),*new[day],'SSI_CHART_HISTORY','UNVERIFIED','REVIEW_REQUIRED'])

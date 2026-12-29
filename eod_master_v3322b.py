@@ -95,14 +95,7 @@ def write_csv(path, header, rows):
 
 def stage_cafef(repo, out, day, scope):
     import market_calendar as mc
-    prior = []
-    d = day
-    for _ in range(5):
-        d = mc.previous_session(d).date()
-        if not mc.calendar_verified(d):
-            raise ValueError('PRIOR_CALENDAR_NOT_VERIFIED')
-        prior.append(d)
-    start = min(prior)
+    start = min(ssi.prior_for_symbol('HPG',day)+ssi.prior_for_symbol('PVS',day))
     old, bad, universe = ssi.read_baseline(repo / 'data/eod_prices.csv', start, day)
     symbols = list(ssi.CONTROLS) if scope == 'controls' else list(dict.fromkeys((*ssi.CONTROLS, *sorted(universe))))
     out.mkdir()
@@ -114,13 +107,18 @@ def stage_cafef(repo, out, day, scope):
         if stop:
             states.append([symbol, 'NOT_ATTEMPTED', stop]); continue
         try:
-            data, digest = fetch_cafef(symbol, start, day)
+            if ssi.transfer_pause(symbol,day):
+                states.append([symbol,'CONFIRMED_TRANSFER_PAUSE','VNX_HNX_TRANSFER_20261228']); continue
+            prior=ssi.prior_for_symbol(symbol,day)
+            data, digest = fetch_cafef(symbol, min(prior), day)
             if any(not mc.is_trading_day(d) for d in data):
                 raise ValueError('UNEXPECTED_SESSION')
-            state = check_cafef(old[symbol], data, day, prior, symbol in bad)
-            detail = ''; errors = 0
             for d, (raw, adj, deal) in sorted(data.items()):
                 evidence.append([symbol, d.isoformat(), *raw, adj, deal, raw[4]+deal, digest])
+            baseline=ssi.exclude_transfer_pause(symbol,{d:r for d,r in old[symbol].items() if d>=min(prior)},lambda r:r[4])
+            clean=ssi.exclude_transfer_pause(symbol,data,lambda r:r[0][4]+r[2])
+            state = check_cafef(baseline, clean, day, prior, symbol in bad)
+            detail = ''; errors = 0
             if state in ssi.GOOD:
                 candidates.append([symbol, day.isoformat(), *data[day][0], 'CAFEF_RAW', 'MATCHED_FIELD', 'REVIEW_REQUIRED'])
         except HTTPError as exc:
