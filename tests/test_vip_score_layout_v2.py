@@ -114,12 +114,14 @@ class TestVisual(unittest.TestCase):
         self.assertIn('background:#102620',_panel_html(self.result,mode='live'))
         self.assertIn('var(--card',_panel_html(self.result,mode='stock'))
 
-    def test_phr_score_note_only_in_stock_side(self):
+    def test_shared_score_note_only_in_stock_side(self):
         r=dict(self.result,code='PHR',fa=78,ta=7,system=32.5)
         before=dict(r)
         self.assertIn('Điểm hệ thống: 32,5/100',_panel_html(r,mode='stock_side'))
         self.assertNotIn('Điểm hệ thống: 32,5/100',_panel_html(r,mode='live'))
-        self.assertNotIn('Điểm hệ thống: 32,5/100',_panel_html(dict(r,code='ZZZ'),mode='stock_side'))
+        self.assertIn('Điểm hệ thống: 32,5/100',_panel_html(dict(r,code='ZZZ'),mode='stock_side'))
+        self.assertIn('FA cao · TA thấp',_panel_html(dict(r,code='HPG'),mode='stock_side'))
+        self.assertIn('Chưa có điểm hệ thống hợp lệ',_panel_html(dict(r,code='PVS',fa=None,system=None),mode='stock_side'))
         self.assertEqual(r,before)
         self.assertIn('Điểm hệ thống: 0/100',_panel_html(dict(r,system=0),mode='stock_side'))
         self.assertIn('Chưa có điểm hệ thống hợp lệ',_panel_html(dict(r,system=None),mode='stock_side'))
