@@ -53,6 +53,13 @@ class EasyReadTests(unittest.TestCase):
             self.assertIn(token,self.source)
         self.assertEqual(self.source.count('key="min302_tf"'),1)
         self.assertEqual(self.source.count('anchor(st,"technical")'),1)
-        self.assertEqual(self.source.count('position_text(_price_ctx, fresh=_fresh)'),1)
+        calls = [n for n in ast.walk(self.page) if isinstance(n, ast.Call)
+                 and isinstance(n.func, ast.Name) and n.func.id == 'position_text']
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(ast.unparse(calls[0]), 'position_text(_price_ctx, fresh=_display_fresh)')
+        self.assertIn('_display_fresh = _fresh or bool(_historical_day)', self.source)
+        self.assertIn('if not _fresh and data_mode == MODE_EOD else None', self.source)
+        self.assertIn('EOD chưa xác nhận cập nhật; không phải tín hiệu hiện tại.', self.source)
+        self.assertIn('fresh=_fresh,historical=_historical_day)', self.source)
 
 if __name__=='__main__': unittest.main()
