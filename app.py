@@ -5249,6 +5249,9 @@ def page_stock():
     _fresh=not _MARKET_EOD_STALE and bool(_day) and str(_daily_last.get("Ngày", ""))[:10]==_day
     # The index uses its real daily bar, but does not receive a stock investment grade.
     if _is_index: _fresh=not _MARKET_EOD_STALE and str(_daily_last.get("Ngày", ""))[:10]==str(latest_date)[:10]
+    from stock_technical_restore_v3321a import historical_day, render_trading
+    _historical_day = historical_day(A["D"]["g"],code,info["Giá"],latest_date) if not _fresh and data_mode == MODE_EOD else None
+    _display_fresh = _fresh or bool(_historical_day)
     with summary_slot:
         with st.container(border=True):
             _metrics=[dict(x) for x in chart_metrics]
@@ -5270,6 +5273,7 @@ def page_stock():
             st.html("<style>.mvs-side .mvs-item{padding:3px 2px}.mvs-side .mvs-label{min-height:20px}.mvs-side .mvs-bar{height:3px;margin:3px auto}.mvs-side details{margin:2px 0!important;padding:3px 0!important}</style>")
             _views_slot,_score_slot=st.columns([2.3,1],gap="small")
             with _score_slot:
+                if _historical_day: st.caption("Điểm tham chiếu EOD lịch sử; không phải điểm phiên mới.")
                 _score_result=_stock_score_panel_below_chart(side=True) or {}
             with _views_slot:
                 if _min3178_compact:
@@ -5278,19 +5282,22 @@ def page_stock():
                 else:
                     st.markdown("**Góc nhìn đa khung thời gian**")
                 from ma_horizon_v3202 import collect_ma_notes
-                _ma_notes=collect_ma_notes(frames,code,info["Giá"],fresh=_fresh)
+                if _historical_day: st.warning("Phân tích lịch sử tại phiên "+_historical_day+" · EOD chưa xác nhận cập nhật; không phải tín hiệu hiện tại.")
+                _ma_notes=collect_ma_notes(frames,code,info["Giá"],fresh=_display_fresh)
                 _min3313_read_slot = st.empty() if _phr_unified(code) else None
                 if _hose_premium: _min3313_read_slot=st.empty()
-                _price_ctx=render_views(st,A,{h.split(" ·")[0]:v for h,v,_ in _ma_states},_plan,fresh=_fresh,valuation=_stock_meta,fa=_score_result,show_context=False,ma_notes=_ma_notes)
+                _price_ctx=render_views(st,A,{h.split(" ·")[0]:v for h,v,_ in _ma_states},_plan,fresh=_display_fresh,valuation=_stock_meta,fa=_score_result,show_context=False,ma_notes=_ma_notes)
                 if _min3313_read_slot is not None:
                     from research_easy_read_v3313 import position_text
-                    _min3313_read_slot.caption(position_text(_price_ctx, fresh=_fresh))
+                    _min3313_read_slot.caption(position_text(_price_ctx, fresh=_display_fresh))
                 from stock_trading_context_v3111 import render_context
                 if _price_ctx:
                     _min3191_quote = (code, info["Giá"], next((m for m in chart_metrics if m.get("label") == "Giá"), {}), TH.is_dark())
                     if _min3178_compact: render_context(st, _price_ctx, compact=True, quote=_min3191_quote)
                     else: render_context(st, _price_ctx, quote=_min3191_quote)
                 else:st.caption("Vị trí giá: chưa đủ dữ liệu Ngày cập nhật.")
+                if not _is_index:
+                    render_trading(st,A,{h.split(" ·")[0]:v for h,v,_ in _ma_states},_plan,_price_ctx,fresh=_fresh,historical=_historical_day)
             if _min3178_compact: st.caption(_min3178_price_note)
     from research_glossary_v3181 import show_glossary
     show_glossary(st,"score")

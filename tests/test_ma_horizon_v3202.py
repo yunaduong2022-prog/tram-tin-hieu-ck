@@ -51,7 +51,7 @@ class HorizonMA(unittest.TestCase):
         s=(ROOT/'app.py').read_text(encoding='utf-8-sig'); tree=ast.parse(s,feature_version=(3,11))
         page=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='page_stock')
         body=ast.get_source_segment(s,page)
-        self.assertEqual(body.count('collect_ma_notes(frames,code,info["Giá"],fresh=_fresh)'),1)
+        self.assertEqual(body.count('collect_ma_notes(frames,code,info["Giá"],fresh=_display_fresh)'),1)
         self.assertIn('show_context=False,ma_notes=_ma_notes)',body)
     @unittest.skipUnless(importlib.util.find_spec('pandas'),'requires pandas')
     def test_raw_frames_and_month_gap(self):
