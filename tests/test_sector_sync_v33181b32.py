@@ -63,7 +63,7 @@ class Sync(unittest.TestCase):
         class Fake:
             def dataframe(self,style,**kwargs):self.style=style
         st=Fake();table=pd.DataFrame({'% kỳ':[None,None],'RS kỳ':[1.2,None]});UI._frame(st,table)
-        self.assertEqual(st.style.data['% kỳ'].tolist(),['—','—']);self.assertTrue(pd.isna(st.style.data['RS kỳ'].iloc[1]));self.assertTrue(table['% kỳ'].isna().all())
+        self.assertEqual(st.style.data['% kỳ'].tolist(),['—','—']);self.assertEqual(st.style.data['RS kỳ'].iloc[1],'—');self.assertEqual(st.style.data['RS kỳ'].iloc[0],'+1.20');self.assertTrue(table['% kỳ'].isna().all())
     def test_filters_only_display(self):
         t=pd.DataFrame({'Mã':['A','B','C'],'Vốn hóa TC (tỷ)':[6000,None,3000],'GTGD TB (tỷ)':[6,10,None]})
         self.assertEqual(S.filter_members(t,5000,5)['Mã'].tolist(),['A']);self.assertEqual(len(S.filter_members(t)),3);self.assertEqual(len(t),3)

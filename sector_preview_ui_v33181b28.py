@@ -2,12 +2,12 @@
 import pandas as pd
 import sector_preview_v33181b28 as P
 import sector_investment_v33181b29 as I
-import sector_subindustry_v33181b35 as B35
+import sector_subindustry_v33181b35a as B35
 import min_sector_v3160 as C
 
 
 def _context(st,doc,asof):
-    st.caption(f'B35 · XEM TRƯỚC NỘI BỘ — HOSE · Danh mục {doc["observed_at"]} · EOD {str(asof)[:10]}.')
+    st.caption(f'B35A · XEM TRƯỚC NỘI BỘ — HOSE · Danh mục {doc["observed_at"]} · EOD {str(asof)[:10]}.')
     st.caption('Rổ quan sát hiện tại, không phải rổ lịch sử hoặc xác minh điều kiện giao dịch. GTGD = giá đóng cửa × khối lượng khớp, không phải mua ròng. Chưa publish.')
 
 
@@ -33,12 +33,15 @@ _SIGNED={'% kỳ','RS kỳ','GTGD tăng (%)'}
 def _frame(st,table,height=380,**kwargs):
     if table.empty:st.info('Chưa có dữ liệu phù hợp.');return
     from min_table_alignment_v33181b31 import sector_display, native_alignment
-    # Preserve numeric dtypes for native sorting and keep all row-selection arguments.
-    # All-null numeric columns have no numeric ordering to preserve; mixed columns keep native numeric nulls.
-    view=table.copy()
-    all_null=[c for c in view if view[c].isna().all()]
-    for c in all_null:view[c]='—'
-    styler=sector_display(view,_SIGNED-set(all_null))
+    # Streamlit native canvas can ignore Styler.na_rep for numeric nulls.
+    # Only display copies of affected columns as formatted text; calculations and sort radios stay numeric.
+    view=B35.display_missing(table)
+    numeric_signed={c for c in _SIGNED if c in view and pd.api.types.is_numeric_dtype(view[c])}
+    styler=sector_display(view,numeric_signed)
+    def colors(col):
+        return ['color: #8b95a5' if pd.isna(v) else 'color: #29a87d; font-weight:600' if v>0 else 'color: #d95b68; font-weight:600' if v<0 else '' for v in pd.to_numeric(table[col.name],errors='coerce')]
+    text_signed=[c for c in _SIGNED if c in view and c not in numeric_signed]
+    if text_signed:styler=styler.apply(colors,subset=text_signed)
     options=dict(kwargs)
     options['column_config']=native_alignment(styler.data,options.get('column_config'))
     st.dataframe(styler,hide_index=True,width='stretch',height=min(height,42+35*len(table)),**options)
@@ -80,6 +83,7 @@ def home(st,doc,raw,asof,goto,open_symbol,openable):
         st.caption(I.note(row))
         def go():
             st.session_state['b28_parent_pending']=parent
+            st.session_state['b35_child_pending']=B35.ALL
             goto('Ngành','Dòng dẫn sóng')
         st.button('Xem cả ngành',key='b28_home_go',on_click=go)
         code=str(row['Mã dẫn đầu']);_open(st,code,open_symbol,openable,'b28_home_stock')
@@ -133,26 +137,37 @@ def sectors(st,doc,raw,asof,open_symbol,openable,overview=None,screener=None,cap
         _frame(st,table,height=550,key=table_key,on_select=pick,selection_mode='single-row')
         parent=st.session_state['b28_sector_parent']
         st.caption('Đang xem: '+parent+' · chọn một hàng trong bảng để đổi ngành.')
-        st.caption('— / None = chưa đủ dữ liệu; Độ phủ = số mã đủ giá / số mã trong rổ.')
+        st.caption('— = chưa đủ dữ liệu; Độ phủ = số mã đủ giá / số mã trong rổ. Xếp hạng số bằng bộ chọn phía trên; cột có ô thiếu được định dạng chữ để hiện dấu —.')
     with right:
-        st.markdown('#### '+parent+' · Cổ phiếu dẫn dắt')
-        row=d.loc[d['Ngành']==parent].iloc[0];_metrics(st,row)
         research=B35.current_catalog(doc)
-        children=sorted(cat['children'].get(parent,{}))
-        opts={'Toàn ngành':('all',None)}
-        opts.update({'Chuẩn · '+c:('canonical',c) for c in children})
-        opts.update({'MIN · '+c:('research',c) for c in research['groups'].get(parent,{})})
+        opts={c:('all' if c==B35.ALL else 'research',None if c==B35.ALL else c) for c in B35.options(research,parent)}
+        if parent not in B35.NO_SPLIT:
+            for c,codes in sorted(cat['children'].get(parent,{}).items()):
+                if set(codes)!=set(B35.members(research,parent,c)):
+                    opts['Chuẩn · '+c]=('canonical',c)
         selection_key='b35_child_'+parent
         pending=st.session_state.pop('b35_child_pending',None)
+        if isinstance(pending,str) and pending.startswith('MIN · '):pending=pending[6:]
         if pending in opts:st.session_state[selection_key]=pending
-        if st.session_state.get(selection_key) not in opts:st.session_state[selection_key]='Toàn ngành'
-        choice=st.selectbox('Ngành con / nhóm MIN nghiên cứu',list(opts),key=selection_key)
+        saved=st.session_state.get(selection_key)
+        if isinstance(saved,str) and saved.startswith('MIN · '):st.session_state[selection_key]=saved[6:]
+        if st.session_state.get(selection_key) not in opts:st.session_state[selection_key]=B35.ALL
+        def option_label(c):
+            mode,sub=opts[c]
+            count=len(cat['children'].get(parent,{}).get(sub,[])) if mode=='canonical' else len(B35.members(research,parent,c))
+            return f'{c} ({count} mã)'
+        choice=st.session_state[selection_key]
+        if len(opts)>1:
+            choice=st.selectbox('Phân ngành con',list(opts),format_func=option_label,key=selection_key)
         mode,selected=opts[choice];child=choice
         canonical=selected if mode=='canonical' else None
         t=P.member_table(r,parent,canonical)
-        if mode=='research':
-            t=t[t['Mã'].isin(B35.members(research,parent,selected))].copy()
-            st.caption('Nhóm MIN nghiên cứu hiện tại, không phải phân loại lịch sử hay ngành con chuẩn; các thẻ phía trên vẫn là toàn ngành.')
+        if mode=='research':t=t[t['Mã'].isin(B35.members(research,parent,selected))].copy()
+        st.markdown('#### '+parent+(' · Cổ phiếu dẫn dắt' if mode=='all' else ' · '+str(selected)))
+        row=d.loc[d['Ngành']==parent].iloc[0] if mode=='all' else B35.group_metrics(r,t['Mã'].tolist(),selected)
+        _metrics(st,row)
+        if mode!='all':st.caption('KPI của nhóm đang chọn, trước bộ lọc vốn hóa/GTGD; ngưỡng ≥2 mã và ≥60% độ phủ. Bảng trái vẫn là ngành chính. Nhóm nghiên cứu không phải phân loại lịch sử.')
+        elif parent in B35.NO_SPLIT:st.caption('Giữ chung toàn ngành; không chia ngành con.')
         t['Nhóm con MIN']=t['Mã'].map({c:z['child'] for c,z in research['rows'].items()})
         st.caption(f'{len(t)} mã trong danh mục; {t["% kỳ"].count()} có hiệu suất đủ kỳ.')
         def detail():
@@ -164,15 +179,21 @@ def sectors(st,doc,raw,asof,open_symbol,openable,overview=None,screener=None,cap
                 if not selected.empty:sc=fa_loader(selected)
             full=full_members(r,parent,canonical,cap_map if cap_map is not None else caps,sc,minimum)
             full=full[full['Mã'].isin(t['Mã'])].copy()
+            full['Nhóm con MIN']=full['Mã'].map({c:z['child'] for c,z in research['rows'].items()})
             st.caption(f'{len(full)}/{len(t)} mã qua bộ lọc · chỉ lọc bảng cổ phiếu, không đổi điểm/rổ ngành.')
-            _frame(st,full[['Mã','Giá','Vốn hóa TC (tỷ)','% kỳ','RS kỳ','Điểm kỹ thuật','Vị trí giá','Điểm FA','Trạng thái FA']],height=650)
+            _frame(st,full[['Mã','Nhóm con MIN','Giá','Vốn hóa TC (tỷ)','% kỳ','RS kỳ','Điểm kỹ thuật','Vị trí giá','Điểm FA','Trạng thái FA']],height=650)
         _members(st,t,open_symbol,openable,'b29_'+parent+'_'+child,names,caps,detail=detail if overview else None)
-        with st.expander('So sánh ngành con MIN và nguồn phân loại',expanded=False):
-            st.caption('Nhóm nghiên cứu không chồng lấn trong ngành chính. Hiệu suất bình quân chỉ khi ≥2 mã và ≥60% đủ giá; không có điểm ngành con. LEGACY_CANDIDATE = danh mục cũ chưa duyệt lại.')
-            _frame(st,B35.groups_table(r,research,parent))
-            ev=B35.evidence_table(research,parent)
-            _frame(st,ev,height=500)
-            st.download_button('Tải kiểm định ngành con (nội bộ)',ev.to_csv(index=False).encode('utf-8-sig'),'MIN_B35_SUBINDUSTRY.csv','text/csv',key='b35_download_'+parent)
+        if len(opts)>1:
+            with st.expander('Sức mạnh ngành con · so sánh',expanded=True):
+                st.caption('Hiệu suất bình quân, RS kỳ và GTGD theo cùng kỳ quan sát. ≥2 mã và ≥60% độ phủ riêng từng chỉ tiêu; ứng viên biên tập chưa được xác minh. Không tính điểm ngành con.')
+                comp=B35.groups_table(r,research,parent)
+                _frame(st,comp.drop(columns=['Bằng chứng']))
+            with st.expander('Nguồn phân loại và kiểm định',expanded=False):
+                ev=B35.evidence_table(research,parent)
+                _frame(st,ev,height=500)
+                st.download_button('Tải kiểm định ngành con (nội bộ)',ev.to_csv(index=False).encode('utf-8-sig'),'MIN_B35A_SUBINDUSTRY.csv','text/csv',key='b35_download_'+parent)
+        elif parent not in B35.NO_SPLIT:
+            st.caption('Chưa có nhóm con đủ căn cứ; toàn bộ thành viên vẫn thuộc ngành chính.')
     with st.expander('Nhóm đầu tư chuyên đề · có thể chồng lấn',expanded=bool(st.session_state.get('b29_theme_pending'))):
         st.caption('Chỉ nghiên cứu theo hoạt động kinh doanh; không phải ngành chuẩn, không tính tổng GTGD, điểm ngành hay tỷ trọng thị trường.')
         labels=sorted({g for z in themes.values() for g in z['groups']})
@@ -210,14 +231,14 @@ def stock(st,doc,raw,asof,code,goto=None):
     if not row:st.caption('Mã không nằm trong danh mục HOSE quan sát; không suy diễn trạng thái niêm yết.');return
     st.markdown(f'**{row["symbol"]} · Ngành chuẩn MIN: {row["parent"]} · {row["canonical_child"]}**')
     research=B35.current_catalog(doc);sub=research['rows'].get(row['symbol'])
-    if sub and not sub['state'].startswith('EXCLUDED_'):
+    if sub and not sub['state'].startswith('EXCLUDED_') and sub['child']!=B35.UNSPLIT:
         st.caption('Nhóm con MIN nghiên cứu: '+sub['child']+' · '+sub['state']+' · không đổi ngành chuẩn.')
         if sub['source'].startswith('https://'):st.link_button('Nguồn phân nhóm MIN',sub['source'])
         elif sub['source']:st.caption('Nguồn: '+sub['source'])
-        if goto:
+        if goto and sub['child'] in B35.options(research,row['parent']) and sub['child']!=B35.ALL:
             def child_go():
                 st.session_state['b28_parent_pending']=row['parent']
-                st.session_state['b35_child_pending']='MIN · '+sub['child']
+                st.session_state['b35_child_pending']=sub['child']
                 goto('Ngành','Dòng dẫn sóng')
             st.button('Xem nhóm con MIN',key='b35_stock_child',on_click=child_go)
     tmap=I.themes(doc,current=True);rec=tmap.get(row['symbol'])
@@ -239,5 +260,5 @@ def stock(st,doc,raw,asof,code,goto=None):
             _frame(st,peer[['Mã','Tên doanh nghiệp','% kỳ','RS kỳ','Vốn hóa TC (tỷ)','GTGD TB (tỷ)']],height=420)
     if goto and row['parent'] in cat['parents']:
         def go():
-            st.session_state['b28_parent_pending']=row['parent'];goto('Ngành','Dòng dẫn sóng')
+            st.session_state['b28_parent_pending']=row['parent'];st.session_state['b35_child_pending']=B35.ALL;goto('Ngành','Dòng dẫn sóng')
         st.button('Xem cả ngành',key='b28_stock_go',on_click=go)
