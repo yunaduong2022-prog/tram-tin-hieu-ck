@@ -33,3 +33,17 @@ class CafeTests(unittest.TestCase):
     def test_overlap(self): self.rows.pop(0); self.assertEqual(check_cafef(self.old,self.parse(),DAY,PRIOR),'INSUFFICIENT_RECENT_OVERLAP')
     def test_status(self): self.assertRaises(ValueError,parse_cafef,{'Success':False},min(PRIOR),DAY)
     def test_schema(self): self.assertRaises(ValueError,parse_cafef,{'Data':{}},min(PRIOR),DAY)
+
+class TransferCafeTests(unittest.TestCase):
+    def test_deal_only_pause_conflict(self):
+        from ssi_eod_v3322 import exclude_transfer_pause
+        d=dt.date(2026,12,25); r=((*B[:4],0),10,20)
+        with self.assertRaisesRegex(ValueError,'TRANSFER_PAUSE_VOLUME_CONFLICT'):
+            exclude_transfer_pause('PVS',{d:r},lambda x:x[0][4]+x[2])
+    def test_clean_transfer_candidate(self):
+        from ssi_eod_v3322 import prior_for_symbol,exclude_transfer_pause
+        prior=prior_for_symbol('PVS',DAY); old={d:B for d in prior}
+        data={d:(B,10,20) for d in [*prior,DAY]}
+        data[dt.date(2026,12,24)]=((*B[:4],0),10,0)
+        clean=exclude_transfer_pause('PVS',data,lambda x:x[0][4]+x[2])
+        self.assertEqual(check_cafef(old,clean,DAY,prior),'APPEND_CANDIDATE_REVIEW_REQUIRED')

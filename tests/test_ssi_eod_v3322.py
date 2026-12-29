@@ -35,3 +35,27 @@ class ExpansionTests(unittest.TestCase):
     def test_transfer_not_approved(self):
         old={d:B for d in PRIOR[2:]}; new={**old,DAY:B}
         self.assertEqual(classify(old,new,DAY,PRIOR),'INSUFFICIENT_RECENT_OVERLAP')
+
+class TransferCalendarTests(unittest.TestCase):
+    def test_all_roster(self):
+        from listing_transfer_20261228 import CODES
+        from ssi_eod_v3322 import prior_for_symbol
+        expected=[dt.date(2026,12,d) for d in (28,23,22,21,18)]
+        self.assertEqual(len(CODES),299)
+        for s in CODES: self.assertEqual(prior_for_symbol(s,DAY),expected)
+    def test_other_symbols(self):
+        from ssi_eod_v3322 import prior_for_symbol
+        for s in ('HPG','PHR'): self.assertEqual(prior_for_symbol(s,DAY),list(reversed(PRIOR)))
+    def test_pause_exclusion_and_conflict(self):
+        from ssi_eod_v3322 import exclude_transfer_pause
+        d=dt.date(2026,12,24); zero=(*B[:4],0)
+        self.assertEqual(exclude_transfer_pause('PVS',{d:zero},lambda r:r[4]),{})
+        self.assertEqual(exclude_transfer_pause('HPG',{d:zero},lambda r:r[4]),{d:zero})
+        with self.assertRaisesRegex(ValueError,'TRANSFER_PAUSE_VOLUME_CONFLICT'):
+            exclude_transfer_pause('PVS',{d:B},lambda r:r[4])
+    def test_five_still_required(self):
+        from ssi_eod_v3322 import prior_for_symbol
+        prior=prior_for_symbol('PVS',DAY); old={d:B for d in prior}; new={**old,DAY:B}
+        self.assertEqual(classify(old,new,DAY,prior),'APPEND_CANDIDATE_REVIEW_REQUIRED')
+        del new[prior[-1]]
+        self.assertEqual(classify(old,new,DAY,prior),'INSUFFICIENT_RECENT_OVERLAP')
