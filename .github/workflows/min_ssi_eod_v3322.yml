@@ -1,0 +1,51 @@
+name: MIN V3322 SSI EOD staging
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'Optional session YYYY-MM-DD; blank = last completed session'
+        type: string
+        default: ''
+      scope:
+        description: 'Controls first; existing scope requires all controls to pass'
+        type: choice
+        options: [controls, existing]
+        default: controls
+      permission_confirmed:
+        description: 'SSI automated collection and private artifact storage permitted'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '0 9 * * 1-5' # 16:00 ICT
+    - cron: '30 11 * * 1-5' # 18:30 ICT
+permissions:
+  contents: read
+concurrency:
+  group: eod-update
+  cancel-in-progress: false
+jobs:
+  stage:
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.permission_confirmed) || (github.event_name == 'schedule' && vars.MIN_SSI_EOD_STAGING_ENABLED == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'pandas>=2,<3'
+      - run: python -m unittest discover -s tests -p 'test_ssi_eod_v3322.py' -v
+      - name: Stage SSI exact-session candidates
+        env:
+          TARGET: ${{ inputs.day }}
+          SCOPE: ${{ inputs.scope || 'controls' }}
+        run: python ssi_eod_v3322.py --repo . --out "$RUNNER_TEMP/ssi-eod-v3322" --day "$TARGET" --scope "$SCOPE" --permission-confirmed
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: MIN-V3322-SSI-EOD
+          path: ${{ runner.temp }}/ssi-eod-v3322/
+          if-no-files-found: warn
+          retention-days: 7
