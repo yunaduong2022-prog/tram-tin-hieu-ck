@@ -27,6 +27,9 @@ def heatmap_context(doc,ctx):
     cat=P.catalog(doc); codes=sorted(cat['rows']); out=dict(ctx)
     out['codes']=codes;out['catalog_complete']=False;out['public_catalog']=True;out['preview_catalog']=True
     out['quotes']={c:ctx['quotes'].get(c,{'pct':None,'state':'unknown','price':None,'source':'Chưa đủ dữ liệu'}) for c in codes}
+    from sector_subindustry_v33181b35a import current_catalog, UNSPLIT
+    research=current_catalog(doc)
+    out['research_children']={c:r['child'] for c,r in research['rows'].items() if not r['state'].startswith('EXCLUDED_') and r['child']!=UNSPLIT}
     return out
 
 def sessions(benchmark,asof,n):

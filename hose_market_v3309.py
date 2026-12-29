@@ -129,7 +129,7 @@ def heatmap(st,ctx,groups,caps,dark,open_symbol=None,openable=(),key='hose3309',
     buckets={}; labels=[];parents=[];ids=[];values=[];colors=[];tips=[]
     for c in codes:
         name=sector.get(c,'Chưa phân loại');w=sizes[c] if use_cap else 1; buckets[name]=buckets.get(name,0)+w
-        q=ctx['quotes'][c];p=q['pct'];ids.append('c:'+c);parents.append('s:'+name);labels.append(c+('<br>'+f'{p:+.2f}%' if p is not None else '<br>—'));values.append(w);colors.append(cmap[q['state']]);tips.append(f'{c} · {name}<br>{q["source"]}<br>'+('—' if p is None else f'{p:+.2f}%'))
+        q=ctx['quotes'][c];p=q['pct'];ids.append('c:'+c);parents.append('s:'+name);labels.append(c+('<br>'+f'{p:+.2f}%' if p is not None else '<br>—'));values.append(w);colors.append(cmap[q['state']]);tips.append(f'{c} · {name}<br>'+('Nhóm MIN nghiên cứu: '+ctx['research_children'][c]+'<br>' if c in ctx.get('research_children',{}) else '')+f'{q["source"]}<br>'+('—' if p is None else f'{p:+.2f}%'))
     for name,w in buckets.items():ids.append('s:'+name);parents.append('');labels.append(name);values.append(w);colors.append('#253443' if dark else '#dce7e4');tips.append(name)
     fig=go.Figure(go.Treemap(ids=ids,parents=parents,labels=labels,values=values,branchvalues='total',marker=dict(colors=colors,line=dict(width=1,color='#263440' if dark else '#ffffff')),customdata=tips,hovertemplate='%{customdata}<extra></extra>',textfont=dict(color='white' if dark else '#20332e',size=12),textinfo='label',pathbar=dict(visible=False)))
     fig.update_layout(height=380 if compact else 600,margin=dict(l=0,r=0,t=0,b=0),paper_bgcolor='rgba(0,0,0,0)',uniformtext=dict(minsize=9,mode='hide'))

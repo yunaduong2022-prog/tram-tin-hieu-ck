@@ -5,7 +5,7 @@ import sector_unified_v33181b30 as U
 import sector_preview_v33181b28 as P
 import sector_preview_ui_v33181b28 as V
 import sector_investment_v33181b29 as I
-import sector_subindustry_v33181b35 as B35
+import sector_subindustry_v33181b35a as B35
 import min_sector_v3160 as C
 import min_sector_full_v3161 as F
 DATA=P.ROOT/'data'
@@ -47,7 +47,7 @@ def rotation(st,doc,raw,asof):
         V._frame(st,F.warnings_table(d).merge(d[['Ngành','Trạng thái','Độ phủ điểm (%)']],on='Ngành',validate='one_to_one'),height=500)
     else:st.info(r['reason'] or 'Chưa đủ dữ liệu RS.')
     with st.expander('Hiệu suất nhóm con MIN · nghiên cứu',expanded=False):
-        cat=B35.current_catalog(doc);parents=list(cat['groups'])
+        cat=B35.current_catalog(doc);parents=[p for p in cat['groups'] if len(B35.options(cat,p))>1]
         if parents:
             parent=st.selectbox('Ngành xem nhóm con',parents,key='b35_rotation_parent')
             V._frame(st,B35.groups_table(r,cat,parent))
@@ -111,10 +111,15 @@ def analysis(st,doc,raw,asof,open_symbol,openable,goto=None):
     if st.session_state.get('b30_analysis_parent') not in parents:st.session_state['b30_analysis_parent']=parents[0]
     parent=st.selectbox('Ngành phân tích',parents,key='b30_analysis_parent');members=cat['parents'][parent]
     with st.expander('Phân ngành con MIN · danh mục nghiên cứu',expanded=True):
-        research=B35.current_catalog(doc); options=['Toàn ngành',*research['groups'].get(parent,{})]
-        child=st.selectbox('Nhóm con xem chi tiết',options,key='b35_analysis_child_'+parent)
+        research=B35.current_catalog(doc); options=B35.options(research,parent)
+        child=B35.ALL
+        if len(options)>1:
+            k='b35_analysis_child_'+parent
+            if st.session_state.get(k) not in options:st.session_state[k]=B35.ALL
+            child=st.selectbox('Nhóm con xem chi tiết',options,format_func=lambda c:B35.label(research,parent,c),key=k)
+        elif parent in B35.NO_SPLIT:st.caption('Giữ chung toàn ngành; không chia nhóm.')
         n=_period(st,'b35_analysis_period');r=U.calculate(doc,raw,asof,_benchmark(raw,asof),n)
-        V._frame(st,B35.groups_table(r,research,parent))
+        if len(options)>1:V._frame(st,B35.groups_table(r,research,parent))
         selected=B35.members(research,parent,child)
         table=P.member_table(r,parent);table=table[table['Mã'].isin(selected)]
         ev=B35.evidence_table(research,parent)
@@ -125,7 +130,7 @@ def analysis(st,doc,raw,asof,open_symbol,openable,goto=None):
         if goto:
             def go_child():
                 st.session_state['b28_parent_pending']=parent
-                st.session_state['b35_child_pending']='Toàn ngành' if child=='Toàn ngành' else 'MIN · '+child
+                st.session_state['b35_child_pending']=child
                 goto('Ngành','Dòng dẫn sóng')
             st.button('Xem sức mạnh nhóm đã chọn',key='b35_analysis_go',on_click=go_child)
     st.markdown('#### '+parent+' · Triển vọng và rủi ro')
