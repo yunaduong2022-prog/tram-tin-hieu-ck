@@ -106,6 +106,8 @@ def render(st,code,root=None,asof=None,dark=True):
     items=F.records(root,code,asof)
     snap=F.archive(root,code,asof,items)
     F.render_identity(st,code,root,asof,snap,dark,items)
+    from company_profile_coverage_v3321b import render as render_coverage
+    render_coverage(st,F.fields(root,code,asof,items),snap,asof)
     l,r=st.columns([1.5,1])
     with l:
         with st.container(border=True):
