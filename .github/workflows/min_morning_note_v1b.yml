@@ -1,0 +1,36 @@
+name: MIN Morning Note V1H
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 0 * * 1-5'
+permissions:
+  contents: write
+concurrency:
+  group: min-morning-note-v1b
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.MIN_MN_AUTO_PUBLISH_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'pandas>=2,<4' 'streamlit>=1.51,<2' pillow 'pypdf>=5,<7'
+      - run: python morning_note_publish_v1b.py
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          MIN_MN_AI_MODEL: ${{ vars.MIN_MN_AI_MODEL }}
+      - name: Commit only today's archive
+        run: |
+          DAY=$(TZ=Asia/Ho_Chi_Minh date +%F)
+          FILE="data/min_morning_note/$DAY.json"
+          if [ ! -f "$FILE" ]; then exit 0; fi
+          git add -- "$FILE"
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'min-morning-note-bot'
+          git config user.email 'min-morning-note-bot@users.noreply.github.com'
+          git commit -m "MIN Morning Note $DAY (automatic, unreviewed)"
+          git push

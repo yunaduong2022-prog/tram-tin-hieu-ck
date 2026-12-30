@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "date": "2026-12-25",
+  "market": "HOSE",
+  "scope": "VNINDEX",
+  "source": "Người Quan Sát · thống kê VN-Index",
+  "source_url": "https://dulieu.nguoiquansat.vn/du-lieu-giao-dich/thong-ke-gia/VN-Index",
+  "close": 1573.14,
+  "matched_value": 9126210000000,
+  "deal_value": 3904300000000,
+  "total_value": 13030510000000,
+  "volume": 504435720,
+  "unit": "VND",
+  "note": "Chuyển từ bảng GT đơn vị tỷ đồng; độ chính xác theo bảng công bố. Nguồn đối chiếu, không phải dữ liệu chính thức HOSE."
+}

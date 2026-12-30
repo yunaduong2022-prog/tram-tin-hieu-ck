@@ -169,7 +169,7 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
         if extra:desc+=' · '+extra['source']+(' · Tạm tính' if extra['status']=='provisional' else '')
         ks.append((label,h._fmt(v),desc,sign(p)))
     if market.get('matched') is not None:
-        p=market.get('matched_pct');ks.append(('Khớp lệnh HOSE · '+('CafeF' if str(market.get('matched_source','')).startswith('CafeF') else 'SSI'),h._fmt(market['matched'],1)+' tỷ',h._pct(p)+' so TB20' if p is not None else 'Chưa đủ 20 phiên trước',sign(p)))
+        p=market.get('matched_pct');ks.append(('Khớp lệnh HOSE · '+('CafeF' if str(market.get('matched_source','')).startswith('CafeF') else 'SSI' if str(market.get('matched_source','')).startswith('SSI') else 'NQS'),h._fmt(market['matched'],1)+' tỷ',h._pct(p)+' so TB20' if p is not None else 'Chưa đủ 20 phiên trước',sign(p)))
     elif hose_scope is not None:
         ks.append(('Khớp lệnh HOSE','—','Chưa có tổng khớp lệnh xác minh cùng phiên',colors['muted']))
     else:
@@ -180,6 +180,11 @@ def render(st,raw,codes,asof,stale,is_eod,goto,open_symbol,dark,index_loader=Non
     ks.append(('Sức khỏe HOSE' if hose_scope is not None else 'Sức khỏe · mẫu MIN',label, f'{b[0]} tăng / {b[2]} giảm' if b else 'Chưa đủ độ rộng',colors[tone]))
     for col,(name,val,desc,c) in zip(st.columns(len(ks),gap='small'),ks):
         col.markdown(f'<div class="min3kpi"><small>{esc(name)}</small><b style="color:{c}">{esc(val)}</b><small style="color:{c}">{esc(desc)}</small></div>',unsafe_allow_html=True)
+    # Same verified HOSE split as Morning Note and the liquidity page.
+    if market.get('matched') is not None and market.get('deal') is not None:
+        st.caption('HOSE · Tổng GTGD '+h._fmt(market['total'],1)+' tỷ · Khớp lệnh '+h._fmt(market['matched'],1)+' tỷ · Thỏa thuận '+h._fmt(market['deal'],1)+' tỷ ('+h._fmt(market['deal_share'],1)+'%) · '+str(market['matched_source']))
+    elif hose_scope is not None:
+        st.caption('HOSE · Chưa xác minh riêng giá trị khớp lệnh và thỏa thuận cùng phiên.')
     msg='Chưa đủ dữ liệu độ rộng.' if not b else 'Số mã giảm chiếm ưu thế.' if b[2]>b[0] else 'Số mã tăng chiếm ưu thế.' if b[0]>b[2] else 'Số mã tăng và giảm cân bằng.'
     if hose_scope is not None:
         if market.get('matched_pct') is not None:msg+=' Khớp lệnh HOSE '+h._pct(market['matched_pct'])+' so TB20.'

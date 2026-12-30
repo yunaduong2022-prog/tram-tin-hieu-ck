@@ -19,7 +19,7 @@ if st.button("Open stock from home", key="fixture_stock"):
 if st.button("Open home from stock", key="fixture_home"):
     NAV.goto("Trang chủ")
 '''
-NAMES=['Trang chủ', 'Vĩ mô', 'Thị trường', 'Ngành', 'Cổ phiếu', 'Tin tức', 'Bộ lọc & Backtest', 'Livestream']
+NAMES=['Trang chủ', 'Bản tin sáng', 'Vĩ mô', 'Thị trường', 'Ngành', 'Cổ phiếu', 'Tin tức', 'Bộ lọc & Backtest', 'Livestream']
 def run():
     # Locator assertions have a separate default timeout from page actions.
     expect.set_options(timeout=60000)
@@ -69,6 +69,7 @@ def run():
                         # Navigate through every existing top-level page and back.
                         for name in NAMES[1:]:
                             click(name)
+                            if name == 'Bản tin sáng': route(name, 'None')
                             click('Trang chủ');route('Trang chủ','None')
                         # Programmatic link into stock analysis, then real native menu click.
                         page.get_by_role('button',name='Open stock from home',exact=True).click()
@@ -96,5 +97,5 @@ def run():
                     proc.terminate()
                 try: proc.wait(timeout=10)
                 except subprocess.TimeoutExpired: proc.kill();proc.wait(timeout=10)
-    print('PASS: actual Streamlit native nav: eight menu items, seven round trips, programmatic links, fresh session.')
+    print('PASS: actual Streamlit native nav: nine menu items, eight round trips, programmatic links, fresh session.')
 if __name__=='__main__':run()
