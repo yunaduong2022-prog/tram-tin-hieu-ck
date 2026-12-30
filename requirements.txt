@@ -12,3 +12,4 @@ dnse-sdk-openapi
 boto3>=1.34,<2
 dnse-sdk-openapi
 msgpack>=1.1,<2
+pypdf>=5,<7

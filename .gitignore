@@ -35,3 +35,6 @@ data/.foreign_stock_state/
 # Direct VCI 1H source OHLCV: local Windows only until rights-confirmed private R2 publish.
 data/hourly_native_1h.csv
 data/.native_hourly_1h_state.json
+
+# Research index: local only, no third-party document republication
+data/.min_research_private/

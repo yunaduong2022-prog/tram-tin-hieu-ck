@@ -5608,6 +5608,11 @@ def _route_inner():
     st.session_state['_min_b30_preview'] = _b30_doc is not None
     _b32_raw = load_eod(EOD_CSV, os.path.getmtime(EOD_CSV)) if _b30_doc is not None else raw
     main, sub = NAV.render_nav()
+    # MIN_MORNING_NOTE_V1: read-only, no scanner or EOD changes.
+    if main == "Bản tin sáng" or (main == "Thị trường" and sub == "Bản tin sáng"):
+        from morning_note_v1 import render as _render_morning_note
+        return _render_morning_note(st, lambda: VV.index_daily(raw), UOM._fetch_all,
+                                    sorted(res_df["Mã"].astype(str).unique()), TH.is_dark(), NAV.goto, _cap_open, raw=raw)
     if main == "Tin tức":
         from market_news_navigation_v33161 import render as render_market_news
         return render_market_news(st, sub, lambda: page_stock_group_v315("Tin tức"), sorted(res_df["Mã"].astype(str).unique()))
@@ -5698,6 +5703,9 @@ def _route_inner():
         from market_flow_navigation_v3316 import proprietary_rank_link
         proprietary_rank_link(st, NAV.goto)
         return PMD.render_from_index()
+    if main == "Thị trường" and sub == "Thanh khoản & độ rộng":
+        from min_hose_liquidity_v1h3 import render_page
+        return render_page(st, VV.index_daily(raw), latest_date)
     if main == "Thị trường" and sub == "Nhóm ngành":
         if _b30_doc is not None:
             st.caption('B30 · dùng chung danh mục ngành; mở mục Ngành để xem phân tích chuyên sâu.')
