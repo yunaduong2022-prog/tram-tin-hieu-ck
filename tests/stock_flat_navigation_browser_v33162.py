@@ -75,7 +75,9 @@ def run():
                             expect(page.locator('[data-testid="stException"]')).to_have_count(0)
                             expect(page.locator('.st-key-nav-sub')).to_have_count(0)
                         main=page.locator('.st-key-mega-nav [data-testid="stButtonGroup"]').first
-                        expect(main.locator('button')).to_have_count(8)
+                        expect(main.locator('button')).to_have_count(9)
+                        expect(main.locator('button').nth(0)).to_contain_text('Trang chủ')
+                        expect(main.locator('button').nth(1)).to_contain_text('Bản tin sáng')
                         main.get_by_text('Cổ phiếu',exact=False).click();route('Biểu đồ')
                         menu=page.locator('.st-key-min3314_nav_slot');links=menu.locator('nav.min311-nav a')
                         expect(links).to_have_count(11);expect(links.first).to_contain_text('Kỹ thuật');expect(page.get_by_text('SYMBOL:PHR',exact=True)).to_be_visible()
