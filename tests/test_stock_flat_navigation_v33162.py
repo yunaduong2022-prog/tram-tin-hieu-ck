@@ -32,7 +32,7 @@ class FlatStock(unittest.TestCase):
     def test_routes(self):
         n=(ROOT/'nav.py').read_text(encoding='utf-8-sig');a=(ROOT/'app.py').read_text(encoding='utf-8-sig');tree=ast.parse(n)
         menu=next(ast.literal_eval(x.value) for x in tree.body if isinstance(x,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='MENU' for t in x.targets))
-        self.assertEqual(len(menu),8);self.assertEqual(menu[M.STOCK],[M.CHART,M.STATISTICS]);self.assertIn('Tin tức',menu)
+        self.assertEqual(len(menu),9);self.assertEqual(list(menu)[:2],['Trang chủ','Bản tin sáng']);self.assertEqual(menu['Bản tin sáng'],[]);self.assertNotIn('Bản tin sáng',menu['Thị trường']);self.assertEqual(menu[M.STOCK],[M.CHART,M.STATISTICS]);self.assertIn('Tin tức',menu)
         f=next(x for x in tree.body if isinstance(x,ast.FunctionDef) and x.name=='render_nav')
         branch=next(x for x in ast.walk(f) if isinstance(x,ast.If) and ast.unparse(x.test)=="main == 'Cổ phiếu'")
         self.assertFalse(any(isinstance(x,ast.Call) and isinstance(x.func,ast.Attribute) and x.func.attr=='segmented_control' for node in branch.body for x in ast.walk(node)))
