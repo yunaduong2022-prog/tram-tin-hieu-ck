@@ -1,0 +1,23 @@
+{
+  "symbol": "MSB",
+  "events": [
+    {
+      "symbol": "MSB",
+      "id": "VSDC-80d707e612b55ef216-record",
+      "kind": "record_date",
+      "start": "2027-01-12",
+      "end": "2027-01-12",
+      "record_date": "2027-01-12",
+      "title": "Lấy ý kiến cổ đông bằng văn bản",
+      "detail": "Ngày ĐKCC 12/01/2027 · 1:1 (01 cổ phiếu - 01 quyền biểu quyết)",
+      "status": "confirmed",
+      "published": "2026-12-30",
+      "source": "VSDC",
+      "url": "https://vsdc.vn/vi/ad/204496",
+      "reviewed": false,
+      "verified_fields": true,
+      "validation": "official_schema"
+    }
+  ],
+  "holds": []
+}

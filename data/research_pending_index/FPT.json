@@ -2,13 +2,6 @@
   "symbol": "FPT",
   "reports": [
     {
-      "url": "https://www.dsc.com.vn/bao-cao-phan-tich/fpt-capnhat26q3",
-      "broker": "DSC",
-      "title": "FPT - tài liệu đã lưu",
-      "date": "2026-11-05",
-      "quality": "candidate"
-    },
-    {
       "url": "https://www.vietcap.com.vn/trung-tam-phan-tich/fpt-mua-47-6-tang-truong-cham-lai-nhung-dinh-gia-cung-co-khuyen-nghi-mua-cap-nhat",
       "broker": "Vietcap",
       "title": "FPT - tài liệu đã lưu",
@@ -21,6 +14,13 @@
       "title": "FPT – BCPT – Tổng hợp cuộc họp nhà đầu tư (18/11/2026)",
       "date": null,
       "quality": "metadata_only"
+    },
+    {
+      "url": "https://www.dsc.com.vn/bao-cao-phan-tich/fpt-capnhat26q3",
+      "broker": "DSC",
+      "title": "FPT - tài liệu đã lưu",
+      "date": null,
+      "quality": "candidate"
     },
     {
       "url": "https://acbs.com.vn/trung-tam-phan-tich/chi-tiet/cap-nhat-fpt-mua-5",
