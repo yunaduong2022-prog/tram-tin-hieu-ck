@@ -361,6 +361,7 @@ def _render_downloads(st,day,quotes,session,facts,groups,dark_note,status_text,o
 
 
 def _render_day(st,index_loader,international_loader,codes,dark,goto,open_symbol,raw,day,now,archive_root,local,index_frame=None):
+    from morning_note_twostage_v1j2 import cutoff as scheduled_cutoff  # V1J10J4: public and local paths
     from morning_note_archive_v1b import snapshot
     from morning_note_history_v1h1 import cutoff_for,load_day,can_save,persist
     from morning_note_export_v1b import share_text
