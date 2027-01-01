@@ -29,21 +29,30 @@ def load(root, day, cutoff):
     for k in groups:
         rows=doc.get(k,[])
         if not isinstance(rows,list):continue
-        for x in rows[:4]:
+        for x in rows[:(7 if k=='company' and (day>=date(2027,1,1) or any(isinstance(r,dict) and r.get('mn_unified_company') for r in rows)) else 4)]:
             if not isinstance(x,dict):continue
             dt=date_value(x.get('published_at')); url=canonical_url(x.get('url'))
             if dt is None or dt>at or not url or not x.get('title') or not x.get('source'):continue
-            groups[k].append(dict(title=str(x['title']),summary=str(x.get('summary','')),url=url,source=str(x['source']),published_at=dt.isoformat(),symbol=str(x.get('symbol',''))))
+            groups[k].append(dict(title=str(x['title']),summary=str(x.get('summary','')),url=url,source=str(x['source']),published_at=dt.isoformat(),symbol=str(x.get('symbol','')),**({'mn_unified_company':True} if k=='company' and (day>=date(2027,1,1) or x.get('mn_unified_company')) else {})))
+    from morning_note_watch_v1j8 import preserve
+    try:groups=preserve(doc,groups,at)
+    except (ValueError,KeyError,TypeError):return None
     raw_facts=doc.get('facts',[])
     facts=[tuple(str(v) for v in f) for f in raw_facts if isinstance(f,list) and len(f)==3] if isinstance(raw_facts,list) else []
     from morning_note_research_v1e import eligible_refs
     research=eligible_refs(doc.get('research',[]) if isinstance(doc.get('research'),list) else [],day)
     health=doc.get('research_health',[])
     health=[x for x in health if isinstance(x,dict)] if isinstance(health,list) else []
-    return dict(quotes=quotes,session=session,facts=facts,groups=groups,status=str(doc.get('status','')),cutoff=at,research=research,research_health=health)
+    from morning_note_opinion_v1j6 import clean
+    try:opinion=clean(doc.get('opinion',''))
+    except ValueError:return None
+    return dict(opinion=opinion,quotes=quotes,session=session,facts=facts,groups=groups,status=str(doc.get('status','')),cutoff=at,research=research,research_health=health)
 
 
 def snapshot(day,cutoff,quotes,session,facts,groups,status,now,research=None,research_health=None):
+    # Direct same-day reports with no proven publication time are for live review,
+    # not part of the immutable point-in-time note. Preserve other historical references.
+    research=[r for r in (research or []) if not (r.get('discovery')=='direct_pdf' and r.get('report_date')==str(day) and r.get('publication_time_status')=='unknown')]
     return dict(schema=2,date=str(day),cutoff=cutoff.isoformat(),created_at=now.isoformat(),session=str(session),quotes=quotes,facts=facts,status=status,research=research or [],research_health=research_health or [],**groups)
 
 
@@ -62,7 +71,8 @@ def save_once(root,doc):
 
 def eligible(day,cutoff,quotes,session,groups,ok,total,now):
     from morning_note_v1 import VN
-    if day.weekday()>=5 or day!=now.astimezone(VN).date() or cutoff!=datetime.combine(day,time(7,30),VN) or now<cutoff:return False
+    from morning_note_twostage_v1j2 import cutoff as scheduled_cutoff
+    if day.weekday()>=5 or day!=now.astimezone(VN).date() or cutoff!=scheduled_cutoff(day) or now<cutoff:return False
     from morning_note_editor_v1h import display_groups
     groups=display_groups(groups)
     # Do not assume a holiday schedule: older-than-previous-weekday is ambiguous and needs review.

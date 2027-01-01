@@ -12,22 +12,22 @@ from urllib.parse import urlsplit
 import argparse, json, re, sqlite3
 import morning_note_research_v1e as e
 
-SOURCES={**e.SOURCES,'MBS':'https://www.mbs.com.vn/nghien-cuu-phan-tich/',
-         'SSI Research':'https://research.ssi.com.vn/bao-cao-ssi-dong-chay-thi-truong-35'}
+from morning_note_research_v1i2 import SSI, SSI_MORNING, MBS, dated_card_links, direct_reports, previous_session
+SOURCES={**e.SOURCES,'MBS':MBS,'SSI Research':SSI}
 ROOT=Path(__file__).resolve().parent
 WAREHOUSE=ROOT/'data'/'.min_research_private'/'research.sqlite3'
 MAX_PDF=15_000_000
 MAX_PAGES=60
 SECTORS={'Ngân hàng':('ngan hang','banking'), 'Dầu khí':('dau khi','xang dau','oil and gas'),
          'Chứng khoán':('moi gioi chung khoan','nganh chung khoan'), 'Hàng không':('hang khong','aviation'),
-         'Bất động sản':('bat dong san','real estate'), 'Thép':('nganh thep','steel'), 'Phân bón':('phan bon','fertilizer')}
+         'Bất động sản':('bat dong san','bds','real estate'), 'Thép':('nganh thep','steel'), 'Phân bón':('phan bon','fertilizer')}
 TOPICS={'Vĩ mô':('lai suat','ty gia','thue','chinh sach','gdp','cpi'), 'Kết quả kinh doanh':('loi nhuan','lnst','lntt','doanh thu','san luong'),
         'Triển vọng':('trien vong','du bao','ky vong','dong luc'), 'Rủi ro':('rui ro','thach thuc','ap luc'), 'M&A':('m&a','sap nhap','thuong vu')}
 
 def tags(title):
     f=e.fold(title)
-    return {'sectors':[k for k,vs in SECTORS.items() if any(v in f for v in vs)],
-            'topics':[k for k,vs in TOPICS.items() if any(v in f for v in vs)]}
+    return {'sectors':[k for k,vs in SECTORS.items() if any(re.search(r'(?<!\w)'+re.escape(v)+r'(?!\w)',f) for v in vs)],
+            'topics':[k for k,vs in TOPICS.items() if any(re.search(r'(?<!\w)'+re.escape(v)+r'(?!\w)',f) for v in vs)]}
 
 def pdf_bytes(source,url,timeout=12):
     if not e.valid_url(source,url):raise ValueError('unapproved host')
@@ -90,13 +90,35 @@ def pdf_detail(raw,row,*,page_hook=None):
     return result
 
 
-def collect(day,fetcher=e.get_html,pdf_fetcher=pdf_bytes,warehouse=None,*,pdf_reader=pdf_detail,html_reader=None):
+def collect(day,fetcher=e.get_html,pdf_fetcher=pdf_bytes,warehouse=None,*,pdf_reader=pdf_detail,html_reader=None,direct_pdf=False):
     def list_one(pair):
         source,url=pair
         try:
             # e.listing uses its configured base for relative links. Current endpoints share host.
-            rows=e.listing(fetcher(source,url),source,base=url)
-            return rows,dict(source=source,state='ok' if rows else 'empty',count=len(rows))
+            html=fetcher(source,url)
+            rows=e.listing(html,source,base=url)
+            if source=='MBS':
+                rows=dated_card_links(html,source,url)
+            if source=='SSI Research':
+                rows=dated_card_links(html,source,url)
+                if direct_pdf:
+                    try:rows+=dated_card_links(fetcher(source,SSI_MORNING),source,SSI_MORNING)
+                    except Exception:pass
+                dates_by_url={}
+                for r in rows:dates_by_url.setdefault(r['url'],set()).add(r['report_date'])
+                rows=list({r['url']:r for r in rows if len(dates_by_url[r['url']])==1}.values())
+            diagnostic={}
+            if source==e.VPBANKS:
+                from morning_note_sources_v1i1 import browser_enabled,browser_html
+                diagnostic={'listing_mode':'html','html_bytes':len(html.encode('utf8'))}
+                if not rows and fetcher is e.get_html and browser_enabled():
+                    try:
+                        rendered=browser_html(url)
+                        rows=e.listing(rendered,source,base=url)
+                        diagnostic.update(listing_mode='public_browser',rendered_bytes=len(rendered.encode('utf8')))
+                    except Exception as exc:diagnostic['browser_error']=type(exc).__name__
+                if not rows:diagnostic['detail']='No unambiguous report cards; check public page rendering and publication metadata'
+            return rows,dict(source=source,state='ok' if rows else 'empty',count=len(rows),**diagnostic)
         except Exception as exc:return [],e.error_status(source,exc)
     rows=[];health=[]
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -118,9 +140,19 @@ def collect(day,fetcher=e.get_html,pdf_fetcher=pdf_bytes,warehouse=None,*,pdf_re
         except Exception as exc:return {**r,'content_state':e.error_status(r['source'],exc)['state'],'detail':e.error_status(r['source'],exc)['detail'],'observations':[],**tags(r['title'])}
     with ThreadPoolExecutor(max_workers=3) as pool: enriched={r['url']:r for r in pool.map(read,selected)}
     result=[enriched.get(r['url'],{**r,'content_state':'metadata','observations':[],**tags(r['title'])}) for r in prior]
+    vp=next((h for h in health if h['source']==e.VPBANKS),None)
+    if direct_pdf and vp and vp['state'] in ('ok','empty','error'):
+        session=previous_session(day,ROOT/'data'/'index_prices.csv')
+        completed={kind for kind,d in (('Morning Brief',day),('Daily Market Recap',session)) if d and any(r['source']==e.VPBANKS and r['report_date']==str(d) and r['content_state']=='read' and (kind.lower() in e.fold(r['title']) or kind.lower().replace(' ','%20') in r['url'].lower()) for r in result)}
+        direct,attempts=direct_reports(day,session,pdf_fetcher,pdf_reader,existing=(r['url'] for r in result if r['content_state']=='read'),skip_kinds=completed)
+        vp['direct_pdf_attempts']=attempts
+        if direct:
+            urls={r['url'] for r in direct}
+            result=[r for r in result if r['url'] not in urls]+direct
+            vp.update(state='ok',count=len({r['url'] for r in rows+direct if r['source']==e.VPBANKS}),detail='Direct PDF: issue date verified; publication time unknown; reference only')
     for h in health:
         relevant=[r for r in result if r['source']==h['source']]
-        h.update(detail_read=sum(r['content_state']=='read' for r in relevant), facts_found=sum(len(r['observations']) for r in relevant),
+        h.update(eligible_count=len(relevant), detail_read=sum(r['content_state']=='read' for r in relevant), facts_found=sum(len(r['observations']) for r in relevant),
                  pdf_read=sum(r.get('document_type')=='pdf' and r['content_state']=='read' for r in relevant),
                  detail_status=[{'url':r['url'],'state':r['content_state'],'detail':r.get('detail','')} for r in relevant])
     if warehouse is not None:store(warehouse,result)
@@ -138,6 +170,7 @@ def store(path,rows):
             except (KeyError,ValueError,TypeError):continue
             revision=r.get('document_sha256') or sha256(json.dumps(r,ensure_ascii=False,sort_keys=True).encode()).hexdigest()
             if r.get('extractor_version'):revision+=':'+str(r['extractor_version'])
+            if r.get('extractor_revision'):revision+=':'+str(r['extractor_revision'])
             db.execute('INSERT OR IGNORE INTO reports VALUES (?,?,?,?,?)',(r['url'],revision,str(day),r['source'],json.dumps(r,ensure_ascii=False)))
 
 

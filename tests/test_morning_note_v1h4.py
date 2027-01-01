@@ -75,7 +75,7 @@ class V1H4(unittest.TestCase):
         for out in (h,t):
             self.assertEqual(out.count('Nguồn:'),1)
             self.assertIn('Bản phục dựng lịch sử',out)
-            self.assertIn('Bản tin chưa duyệt',out)
+            self.assertNotIn('Bản tin chưa duyệt',out)
             self.assertIn('Thanh khoản còn chênh nguồn',out)
             self.assertNotIn('Tổng GTGD giữa các nguồn có chênh lệch',out)
         self.assertIn('chênh lệch',cautions(D,q,S,f))

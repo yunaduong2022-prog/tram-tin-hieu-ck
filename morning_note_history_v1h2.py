@@ -7,7 +7,7 @@ def _brief(facts):
     f={k:v for k,v,_ in facts}; bits=[]
     breadth=re.fullmatch(r'(\d+) tăng · (\d+) giảm · (\d+) đứng giá',f.get('Độ rộng HOSE',''))
     if breadth:
-        up,down,flat=breadth.groups();bits.append(f'{down} mã giảm, {up} mã tăng')
+        up,down,flat=breadth.groups();bits.append(f'{up} mã tăng, {down} mã giảm')
     for key,label in [('Khối ngoại HOSE','Ngoại'),('Tự doanh HOSE','Tự doanh'),('GT giao dịch HOSE','GTGD')]:
         val=f.get(key,'')
         if re.fullmatch(r'[+-]?\d[\d.,]* tỷ',val):
@@ -47,7 +47,8 @@ def entries_from_eod(frame, now, roots=(), data_root=None):
                 day=session+timedelta(days=1)
                 while day.weekday()>=5:day+=timedelta(days=1)
             else:day=dates[i+1]
-            if day.weekday()>=5 or day>today or datetime.combine(day,time(7,30),VN)>now:continue
+            from morning_note_twostage_v1j2 import cutoff as scheduled_cutoff
+            if day.weekday()>=5 or day>today or scheduled_cutoff(day)>now:continue
             prev=by_day[dates[i-1]] if i else None
             change=100*(p/prev-1) if prev else None; points=p-prev if prev else None
             title='VN-Index đóng cửa tại '+fmt(p)+' điểm'

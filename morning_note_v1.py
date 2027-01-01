@@ -23,6 +23,8 @@ def num(v):
 def fmt(v,d=2):
     return '—' if v is None else f'{v:,.{d}f}'.replace(',','_').replace('.',',').replace('_','.')
 
+def signed_points(v): return '—' if v is None else ('+' if v>0 else '')+fmt(v)
+
 def pct(v): return '—' if v is None else ('+' if v>0 else '')+fmt(v)+'%'
 def e(v): return escape(str(v),quote=True)
 
@@ -80,13 +82,14 @@ def load_index_frame(canonical, raw=None, root=ROOT/'data'):
 
 def indices(frame, note_day):
     """Previous completed Vietnamese session, aligned VN30 and VNINDEX."""
-    if not isinstance(frame,pd.DataFrame) or not {'Mã','Ngày','Giá đóng cửa'}.issubset(frame.columns): return {},None
+    if not isinstance(frame,pd.DataFrame) or frame.empty or not {'Mã','Ngày','Giá đóng cửa'}.issubset(frame.columns): return {},None
     x=frame[[c for c in ('Mã','Ngày','Giá đóng cửa','Nguồn') if c in frame.columns]].copy()
     x['Mã']=x['Mã'].astype(str).str.strip().str.upper()
     x['Ngày']=pd.to_datetime(x['Ngày'],format='mixed',dayfirst=True,errors='coerce').dt.date
     x['Giá đóng cửa']=pd.to_numeric(x['Giá đóng cửa'],errors='coerce')
     x=x[(x['Ngày']<note_day)&x['Mã'].isin(['VNINDEX','VN30'])].dropna(subset=['Ngày','Giá đóng cửa']).drop_duplicates()
     x=x[~x.duplicated(['Mã','Ngày'],keep=False)]
+    if x.empty:return {},None
     x=x[x['Giá đóng cửa'].map(lambda v:num(v) is not None and v>0)]
     vi=x[x['Mã']=='VNINDEX'].sort_values('Ngày')
     if vi.empty:return {},None
@@ -155,9 +158,9 @@ def market(session,index_price,root=ROOT/'data'):
 def plain(v):return re.sub(r'\s+',' ',unescape(re.sub(r'<[^>]*>',' ',str(v or '')))).strip()
 def fold(v):return ''.join(c for c in unicodedata.normalize('NFKD',v.lower().replace('đ','d')) if not unicodedata.combining(c))
 
-def stories(items,cutoff,codes):
+def stories(items,cutoff,codes,*,limit=4):
     from morning_note_news_v1b import rank
-    return rank(items,cutoff,codes)
+    return rank(items,cutoff,codes,limit=limit)
 
 
 def archived(note_day,cutoff,root=ROOT/'data'/'min_morning_note'):
@@ -167,11 +170,14 @@ def archived(note_day,cutoff,root=ROOT/'data'/'min_morning_note'):
     for k in groups:
         rows=doc.get(k,[])
         if not isinstance(rows,list):continue
-        for x in rows[:4]:
+        for x in rows[:(7 if k=='company' and (note_day>=date(2027,1,1) or any(isinstance(r,dict) and r.get('mn_unified_company') for r in rows)) else 4)]:
             if not isinstance(x,dict):continue
             dt=date_value(x.get('published_at')); url=canonical_url(x.get('url'))
             if dt is None or dt>cutoff or not url or not x.get('title') or not x.get('source'):continue
             groups[k].append({**x,'url':url,'published_at':dt.isoformat()})
+    from morning_note_watch_v1j8 import preserve
+    try:groups=preserve(doc,groups,cutoff)
+    except (ValueError,KeyError,TypeError):pass
     return groups,any(groups.values())
 
 CSS='''<style>
@@ -211,24 +217,30 @@ CSS='''<style>
 .min-mn .mn-companies .mn-card:first-child:not(.mn-empty) .mn-summary strong{color:#ffe18a!important}
 </style>'''
 
-def render_html(note_day,quotes,session,facts,groups,dark=False,status=''):
+def render_html(note_day,quotes,session,facts,groups,dark=False,status='',opinion=''):
+    from morning_note_contact import CONTACT_CSS,contact_html,PUBLIC_SOURCE_LINE
     from stock_news_v3184 import canonical_url
     from morning_note_editor_v1c import bold_numbers
     from morning_note_editor_v1d import market_narrative
-    from morning_note_editor_v1h import display_groups,source_line,public_cautions,draft_notice
-    groups=display_groups(groups)
+    from morning_note_editor_v1h import display_groups,public_cautions,draft_notice
+    from morning_note_unified_v1j10j import public_for_export
+    groups=public_for_export(groups,note_day)
     av=ROOT/'morning_note_assets'/'avatar.webp'
     img=('data:image/webp;base64,'+base64.b64encode(av.read_bytes()).decode()) if av.is_file() else ''
     def tone(v):return 'mn-pos' if v is not None and v>0 else 'mn-neg' if v is not None and v<0 else ''
     from morning_note_editor_v1h import lead_kpi,lead_heading
     def card(x,lead=False):
-        link=canonical_url(x.get('url')); title=e(x.get('title','')); code=x.get('symbol')
+        from morning_note_editor_v1h import title_without_ticker
+        link=canonical_url(x.get('url')); title=e(title_without_ticker(x)); code=x.get('symbol')
+        if x.get('missing'):return f'<article class="mn-card mn-watch-empty"><span class="mn-code">{e(code)}</span><div class="mn-story-title">{title}</div><p class="mn-summary">{e(x.get("summary",""))}</p></article>'
+        # V1J10J3: source and publication time are internal; public credit is in the footer.
+        meta='<div class="mn-small">Đã cập nhật trước đó</div>' if x.get('watch_reused') else ''
         metric=lead_kpi(x) if lead else None
         if metric:
             heading=lead_heading(x)
             extra=f'<div class="mn-story-title">{e(heading)}</div>' if heading else ''
-            return f'<article class="mn-card mn-lead"><div><span class="mn-code">{e(code or "Doanh nghiệp")}</span><div class="mn-lead-kpi"><a href="{e(link)}" title="{title}" target="_blank" rel="noopener noreferrer">{e(metric[0])}</a></div><div class="mn-lead-period">{e(metric[1])}</div></div><div>{extra}<p class="mn-summary">{bold_numbers(x.get("summary",""))}</p></div></article>'
-        return '<article class="mn-card">'+(f'<span class="mn-code">{e(code)}</span>' if code else '')+f'<div class="mn-story-title"><a href="{e(link)}" target="_blank" rel="noopener noreferrer">{title}</a></div><p class="mn-summary">{bold_numbers(x.get("summary",""))}</p></article>'
+            return f'<article class="mn-card mn-lead"><div><span class="mn-code">{e(code or "Doanh nghiệp")}</span><div class="mn-lead-kpi"><a href="{e(link)}" title="{title}" target="_blank" rel="noopener noreferrer">{e(metric[0])}</a></div><div class="mn-lead-period">{e(metric[1])}</div></div><div>{extra}<p class="mn-summary">{bold_numbers(x.get("summary",""))}</p>{meta}</div></article>'
+        return '<article class="mn-card">'+(f'<span class="mn-code">{e(code)}</span>' if code else '')+f'<div class="mn-story-title"><a href="{e(link)}" target="_blank" rel="noopener noreferrer">{title}</a></div><p class="mn-summary">{bold_numbers(x.get("summary",""))}</p>{meta}</article>'
     def cards(k):return ''.join(card(x,k=='company' and i==0) for i,x in enumerate(groups.get(k,[]))) or '<div class="mn-card mn-empty">Chưa thu thập được tin cho ngày này.</div>'
     kpis=''
     for code,label in LABELS:
@@ -237,19 +249,73 @@ def render_html(note_day,quotes,session,facts,groups,dark=False,status=''):
         kpis+=f'<div class="mn-kpi"><div class="mn-label">{e(label)}</div><span class="mn-val">{fmt(q.get("price"))}</span> <span class="{tone(q.get("change"))}">{pct(q.get("change"))}</span>{missing_label}</div>'
     bars=''.join(f'<rect x="{i*42+10}" y="{120-i*8}" width="18" height="{25+i*8}" rx="2" fill="#89d4a8"/><path d="M{i*42+19} {110-i*8}v{45+i*8}" stroke="#f3dd8b" stroke-width="2"/>' for i in range(12))
     decor=f'<svg viewBox="0 0 540 160" aria-hidden="true" preserveAspectRatio="xMidYMax slice">{bars}</svg>'
-    v=quotes.get('VNINDEX',{}); warning=public_cautions(note_day,quotes,session,facts)
-    return CSS+f'''<section class="min-mn{' dark' if dark else ''}"><header class="mn-head">{decor}<div><div class="mn-brand">TRẠM TÍN HIỆU | MIN CHỨNG KHOÁN · MORNING NOTE</div><div class="mn-title">Bản tin sáng</div><div class="mn-date">{note_day:%d.%m.%Y} | {WEEK[note_day.weekday()]}</div></div>{f'<img class="mn-avatar" src="{img}" alt="Avatar MIN">' if img else ''}</header><div class="mn-body"><div class="mn-kpis">{kpis}</div><div class="mn-cols"><div class="mn-section"><div class="mn-h">Thế giới</div>{cards('world')}</div><div class="mn-section"><div class="mn-h">Vĩ mô trong nước</div>{cards('macro')}</div></div><div class="mn-h">Thị trường &amp; doanh nghiệp</div><div class="mn-band"><div><div>VN-Index · phiên {e(session.strftime("%d/%m/%Y") if hasattr(session,"strftime") else session or "chưa có")}</div><div class="mn-big">{fmt(v.get('price'))}</div><div class="{tone(v.get('change'))}">{fmt(v.get('points'))} điểm ({pct(v.get('change'))})</div></div><div class="mn-market-copy">{bold_numbers(market_narrative(facts))}</div></div><div class="mn-companies">{cards('company')}</div><div class="mn-foot"><strong>TRẠM TÍN HIỆU | Min Chứng Khoán</strong><div class="mn-tagline">Phân tích thực chiến • Quản trị rủi ro • Đồng hành cùng nhà đầu tư</div>{e(draft_notice(status))}{f"<br>{e(warning)}" if warning else ""}<br>{e(source_line(quotes,facts,groups))}</div></div></section>'''
+    from morning_note_editions_v1j7 import state_of,public_label
+    edition_state=state_of(status)
+    label=public_label(status)
+    draft_label=' · '+label if label else ''
+    v=quotes.get('VNINDEX',{}); warning='' if edition_state else public_cautions(note_day,quotes,session,facts)
+    from morning_note_opinion_format_v1j7 import html as format_opinion,CSS as OPINION_CSS
+    opinion_html=format_opinion(opinion)
+    from morning_note_watch_v1j8 import card_rows
+    watch=[{**r,'watch_card':True} for r in card_rows(groups)]
+    company_html=cards('company')
+    if 'watch' in groups and groups.get('company'):
+        company_html=card(groups['company'][0],True)
+        if len(groups['company'])>1:company_html+='<div class="mn-auto-heading">Tin doanh nghiệp đáng chú ý</div>'+''.join(card(x) for x in groups['company'][1:])
+    watch_html=('<div class="mn-watch-heading">Cổ phiếu theo dõi</div><div class="mn-watch-grid">'+''.join(card(x) for x in watch)+'</div>') if watch else ''
+    watch_css='''<style>.min-mn .mn-auto-heading{grid-column:1/-1;font-weight:800;color:var(--ink);font-size:17px;margin-top:4px}.min-mn .mn-watch-heading{font-weight:800;font-size:17px;color:var(--ink);margin:14px 0 8px}.min-mn .mn-watch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.min-mn .mn-watch-grid .mn-card{border-left-color:#d1ae54}.min-mn .mn-watch-grid .mn-code{background:#e9cb77;color:#123b2e}.min-mn .mn-watch-empty .mn-summary{color:var(--muted)}@media(max-width:560px){.min-mn .mn-watch-grid{grid-template-columns:1fr}}@container (max-width:560px){.min-mn .mn-watch-grid{grid-template-columns:1fr}}</style>'''
+    return CSS+CONTACT_CSS+OPINION_CSS+watch_css+f'''<section class="min-mn{' dark' if dark else ''}"><header class="mn-head">{decor}<div><div class="mn-brand">TRẠM TÍN HIỆU | MIN CHỨNG KHOÁN · MORNING NOTE</div><div class="mn-title">Bản tin sáng</div><div class="mn-date">{note_day:%d.%m.%Y} | {WEEK[note_day.weekday()]}{draft_label}</div></div>{f'<img class="mn-avatar" src="{img}" alt="Avatar MIN">' if img else ''}</header><div class="mn-body"><div class="mn-kpis">{kpis}</div><div class="mn-cols"><div class="mn-section"><div class="mn-h">Thế giới</div>{cards('world')}</div><div class="mn-section"><div class="mn-h">Vĩ mô trong nước</div>{cards('macro')}</div></div><div class="mn-h">Thị trường &amp; doanh nghiệp</div><div class="mn-band"><div><div>VN-Index · phiên {e(session.strftime("%d/%m/%Y") if hasattr(session,"strftime") else session or "chưa có")}</div><div class="mn-big">{fmt(v.get('price'))}</div><div class="{tone(v.get('change'))}">{signed_points(v.get('points'))} điểm ({pct(v.get('change'))})</div></div><div class="mn-market-copy">{bold_numbers(market_narrative(facts))}</div></div>{opinion_html}<div class="mn-companies" data-count="{len(groups.get('company',[]))}">{company_html}</div>{watch_html}<div class="mn-foot">{contact_html(" ".join(x for x in (PUBLIC_SOURCE_LINE,draft_notice(status),warning) if x))}</div></div></section>'''
 
 def render(st,index_loader,international_loader,codes,dark=False,goto=None,open_symbol=None,raw=None):
     from morning_note_history_v1h1 import local_root,select_day
     from morning_note_history_v1h2 import entries_from_eod
+    from morning_note_twostage_v1j2 import cutoff as scheduled_cutoff
     now=datetime.now(VN); archive_root=ROOT/'data'/'min_morning_note'; local=local_root()
     roots=(archive_root,local)
+    import os
+    catchup_root=os.environ.get('MIN_MN_LOCAL_CATCHUP','').strip()
+    if catchup_root and local is not None:
+        from morning_note_catchup_v1j3 import local_run,target
+        from morning_note_editions_v1j7 import owner_enabled
+        from morning_note_twostage_v1j2 import morning_time
+        manual=owner_enabled(local) and morning_time(now.date())<=now.time()<time(21) and st.button('Cập nhật bản tin sáng ngay',key='min_mn_retry_morning')
+        # Only the explicitly enabled local owner process can write. Public UI stays read-only.
+        if not (archive_root/f'{target(now)}.json').exists():
+            try:
+                with st.spinner('Kiểm tra bản tin còn thiếu (V1J3)...'):
+                    outcome=local_run(catchup_root,local,manual_retry=manual)
+                st.caption('V1J10 · '+outcome['status'])
+                if outcome.get('market_errors'):st.warning('EOD chưa đủ điều kiện: '+ '; '.join(outcome['market_errors']))
+                if outcome.get('sync'):st.caption(outcome['sync'])
+            except Exception as exc:
+                if now.hour>=21 and 'Trading calendar year not verified' in str(exc):
+                    st.warning('Lịch tự động của bản tin kế tiếp chưa xác minh. Bản nháp đã lưu vẫn có thể cập nhật riêng phần tin.')
+                else:st.warning('V1J3 chưa hoàn tất; kiểm tra nội bộ: '+str(exc)[:240])
+        now=datetime.now(VN)
     try:canonical=index_loader()
     except Exception:canonical=None
     try:index_frame=load_index_frame(canonical,raw=raw)
     except Exception:index_frame=pd.DataFrame()
     entries=entries_from_eod(index_frame,now,roots)
+    if catchup_root and local is not None:
+        from morning_note_catchup_v1j3 import preview
+        from morning_note_history_v1h2 import _brief
+        # V1J10E: include historical private drafts
+        draft_dates={now.date()}
+        for folder in (Path(catchup_root)/'morning-note'/'v1j2').glob('????-??-??'):
+            try:
+                d=date.fromisoformat(folder.name)
+                if folder.is_dir() and d<=now.date():draft_dates.add(d)
+            except ValueError:pass
+        for d in sorted(draft_dates,reverse=True):
+            if entries.get(d,{}).get('saved'):continue
+            try:
+                draft=preview(catchup_root,d,now)
+                if draft and not entries.get(d,{}).get('saved'):
+                    payload,_,_=draft; q=payload.get('quotes',{}).get('VNINDEX',{})
+                    entries[d]=dict(title='Bản tin nháp',market_title='Bản tin nháp',price=fmt(q.get('price')),change=pct(q.get('change')),summary=_brief(payload.get('facts',[])),status='Bản nháp riêng',draft=True)
+            except (ValueError,OSError):continue
+        entries=dict(sorted(entries.items(),reverse=True))
     # Keep history separate from the printable article, and allow native stacking on mobile.
     st.html("""<style>
 .st-key-min_mn_history_list [role="radiogroup"]{gap:10px}
@@ -266,36 +332,116 @@ def render(st,index_loader,international_loader,codes,dark=False,goto=None,open_
 </style>""")
     with st.container(key='min_mn_history_layout'):
         left,right=st.columns([1,3],gap='medium')
-        with left:day=select_day(st,entries,now)
+        with left:
+            day=select_day(st,entries,now)
+            if catchup_root and local is not None and now.hour>=21:
+                from morning_note_catchup_v1j3 import target
+                if st.checkbox('Xem bản nháp tối cho ngày mai',key='mn_v1j3_tomorrow'):
+                    day=target(now)
         with right:
             _render_day(st,index_loader,international_loader,codes,dark,goto,open_symbol,raw,day,now,archive_root,local,index_frame=index_frame)
+
+
+def _render_downloads(st,day,quotes,session,facts,groups,dark_note,status_text,opinion,html,draft=False):
+    """Keep export actions visible above the article, independent of research panels."""
+    from morning_note_export_v1b import export
+    st.markdown('**Tải bản tin**')
+    from morning_note_editions_v1j7 import state_of,SUFFIX,OFFICIAL,DRAFT
+    state=state_of(status_text) or (DRAFT if draft else OFFICIAL)
+    if state!=OFFICIAL:st.caption('File xuất: '+state+'; chưa phải bản chính thức.')
+    suffix=SUFFIX[state]
+    cols=st.columns(3)
+    cols[2].download_button('Tải HTML',data='<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bản tin sáng MIN</title>'+html+'</html>',file_name=f'MIN_Morning_Note_{day}{suffix}.html',mime='text/html',key='min_mn_download')
+    try:
+        png,pdf=export(day,quotes,session,facts,groups,status_text,dark=dark_note,opinion=opinion)
+        cols[0].download_button('Tải PNG',data=png,file_name=f'MIN_Morning_Note_{day}{suffix}.png',mime='image/png',key='min_mn_png')
+        cols[1].download_button('Tải PDF',data=pdf,file_name=f'MIN_Morning_Note_{day}{suffix}.pdf',mime='application/pdf',key='min_mn_pdf')
+    except Exception as exc:
+        st.warning('Chưa tạo được PNG/PDF: '+type(exc).__name__+'. Bạn vẫn có thể tải HTML.')
 
 
 def _render_day(st,index_loader,international_loader,codes,dark,goto,open_symbol,raw,day,now,archive_root,local,index_frame=None):
     from morning_note_archive_v1b import snapshot
     from morning_note_history_v1h1 import cutoff_for,load_day,can_save,persist
-    from morning_note_export_v1b import export,share_text
+    from morning_note_export_v1b import share_text
     today=now.date()
     a,b,c=st.columns([2,1,1],gap='small',vertical_alignment='bottom')
     a.markdown(f'**Bản tin ngày {day:%d/%m/%Y}**')
     refresh=b.button('Làm mới',key='min_mn_refresh')
     dark_note=c.toggle('Nền tối bản tin',value=False,key='min_mn_dark')
     cutoff=cutoff_for(day,now)
-    saved=load_day((archive_root,local),day,now);status=[];ready=False;research=[];research_health=[]
+    from morning_note_editions_v1j7 import load_editions,owner_enabled,manual_errors,approve,classify,marker,OFFICIAL,REBUILT,DRAFT
+    roots=(archive_root,local)
+    original=load_day(roots,day,now,include_manual=False)
+    editions=load_editions(local,day,now)
+    saved=editions[0] if editions else original
+    showing_original=False
+    if editions and owner_enabled(local):
+        options=list(range(len(editions)))+([-1] if original else [])
+        choice=st.selectbox('Phiên bản bản tin',options,format_func=lambda i: 'Bản lưu gốc' if i==-1 else 'Chính thức · phiên bản '+str(editions[i]['edition']['version']),key=f'mn_j7_edition_{day}_{len(editions)}')
+        showing_original=choice==-1 or choice>0
+        saved=original if choice==-1 else editions[choice]
+    status=[];ready=False;research=[];research_health=[]
     historic=day<today
-    if saved and historic and st.checkbox('Xem bản phục dựng mới (không ghi đè bản lưu)',value=False,key=f'mn_h3_rebuild_{day}') is True:
-        saved=None;local=None;status.append('Xem lại dữ liệu; không ghi đè bản lưu cũ')
+    import os
+    private_preview=None
+    catchup_root=os.environ.get('MIN_MN_LOCAL_CATCHUP','').strip()
+    if catchup_root and local is not None and not saved:
+        from morning_note_catchup_v1j3 import preview
+        try:private_preview=preview(catchup_root,day,now)
+        except Exception as exc:st.warning('Không đọc được bản nháp V1J3: '+type(exc).__name__)
+    if private_preview and private_preview[2]=='morning' and owner_enabled(local) and day>=date(2026,12,31):
+        if st.button('Cập nhật riêng tin của bản nháp này',key=f'mn_v1j10a_news_{day}'):
+            try:
+                from morning_note_draft_v1j10a import refresh_existing
+                with st.spinner('Tìm và đối chiếu tin trước mốc quan sát đã lưu...'):
+                    outcome=refresh_existing(catchup_root,local,day,root=archive_root.parent)
+                if outcome['ok']:
+                    private_preview=preview(catchup_root,day,datetime.now(VN))
+                    st.success('Đã cập nhật tin riêng; giữ nguyên mốc dữ liệu và EOD.')
+                else:st.warning(outcome['status']+' · giữ nguyên bản nháp.')
+            except Exception as exc:st.warning('Không cập nhật được tin: '+type(exc).__name__+' · giữ nguyên bản nháp.')
+    if catchup_root and local is not None and not saved and not historic and private_preview is None:
+        st.warning('Chưa có bản nháp V1J3 hợp lệ. Xem trạng thái kiểm tra ở trên; Làm mới để kiểm tra lại, không tải ngoài lịch.')
+        from morning_note_opinion_v1j6 import owner_editor
+        try:owner_editor(st,local,day,now,'')
+        except Exception as exc:st.error('Không đọc/lưu được quan điểm: '+type(exc).__name__)
+        from morning_note_watch_v1j8 import owner_editor as watch_editor
+        try:watch_editor(st,local,day,now,cutoff,codes,{},(),rss_cached,config_only=True)
+        except Exception as exc:st.error('Không lưu được danh sách theo dõi: '+str(exc)[:180])
+        return
+    from morning_note_v1i import previous_stories,fresh_rows,filter_groups,with_foreign,with_liquidity
+    previous=previous_stories((archive_root,local),day,cutoff)
+    rebuild_preview=False
+    if saved and historic and not showing_original and st.checkbox('Xem bản phục dựng mới (không ghi đè bản lưu)',value=False,key=f'mn_h3_rebuild_{day}') is True:
+        saved=None;rebuild_preview=True;status.append('Xem lại dữ liệu; không ghi đè bản lưu cũ')
     if saved:
         quotes,session,facts,groups=(saved[k] for k in ('quotes','session','facts','groups'))
         cutoff=saved['cutoff'];status=['Bản lưu cố định · '+saved['status']]; research=saved.get('research',[]); research_health=saved.get('research_health',[])
-        # Enrich presentation of saved EOD facts only; immutable JSON is never changed.
-        from min_hose_liquidity_v1h3 import facts_for
-        new_liq=facts_for(session,quotes.get('VNINDEX',{}).get('price'))
-        if new_liq and not any(k=='GT khớp lệnh HOSE' for k,_,_ in facts):
-            old=next((f for f in facts if f[0]=='GT giao dịch HOSE'),None);new=next(f for f in new_liq if f[0]=='GT giao dịch HOSE')
-            facts=[f for f in facts if f[0]!='GT giao dịch HOSE']+new_liq
-            if old and old[1]!=new[1]:facts.append(('Đối chiếu tổng GTGD',old[1]+' (bản lưu) / '+new[1]+' (nguồn cơ cấu); không ghép nguồn',old[2]))
-            status.append('Bổ sung thanh khoản cùng phiên từ kho xác minh; không đổi bản lưu')
+        # Freeze archive facts; later data corrections must not change a saved issue.
+    elif private_preview:
+        payload,cutoff,stage=private_preview
+        quotes=payload['quotes'];session=date.fromisoformat(payload['session']) if payload.get('session') not in (None,'None','') else None
+        facts=payload['facts'];groups=payload['groups'];research=payload.get('research',[]);research_health=payload.get('research_health',[])
+        from morning_note_twostage_v1j2 import expected_vn,market_errors
+        problems=market_errors(payload,day)
+        if session==expected_vn(day):st.caption(f'Dữ liệu EOD riêng của bản tin: {session:%d/%m/%Y}')
+        if session!=expected_vn(day):
+            quotes={k:q for k,q in quotes.items() if k not in ('VNINDEX','VN30')};session=None;facts=[]
+        status=['Bản nháp V1J4 · '+stage+' · ghi nhận '+cutoff.strftime('%d/%m %H:%M')+' GMT+7']
+        if problems:status.extend(problems)
+        if stage=='evening':
+            from morning_note_twostage_v1j2 import morning_time
+            st.caption(f'Chỉ số quốc tế tạm tính; cập nhật lại sau {morning_time(day):%H:%M}.')
+        else:
+            st.caption('Cập nhật sáng thành công lúc '+cutoff.strftime('%H:%M %d/%m/%Y')+' GMT+7')
+            missing=[k for k in ('^DJI','^GSPC','^IXIC','DX-Y.NYB','GC=F') if k not in payload.get('morning_intl',[])]
+            if missing:st.warning('Chưa xác minh chỉ số quốc tế: '+', '.join(missing))
+        if info:=payload.get('news_refresh'):
+            from morning_note_twostage_v1j2 import at
+            st.caption('Tìm lại tin lúc '+at(info['refreshed_at']).strftime('%H:%M %d/%m/%Y')+' GMT+7 · mốc quan sát gốc không đổi.')
+            st.caption('Số tin trước → sau: '+' · '.join(f'{label} {info["before"][k]}→{info["after"][k]}' for k,label in (('world','Thế giới'),('macro','Vĩ mô'),('company','Doanh nghiệp'),('watch','Theo dõi'))))
+        st.info('Bản nháp riêng, chưa đủ điều kiện xuất bản tự động.')
     else:
         if index_frame is None:
             try:canonical=index_loader()
@@ -322,33 +468,99 @@ def _render_day(st,index_loader,international_loader,codes,dark,goto,open_symbol
         # Legacy archives preserve their original news. Do not replace with live RSS.
         if not has_archive:
             try:
-                rows,errors,ok,total=rss_cached();groups=stories(rows,cutoff,set(codes));status.append(f'RSS {ok}/{total} nguồn · biên tập theo quy tắc · chưa duyệt')
+                rows,errors,ok,total=rss_cached()
+                # Explicit refresh of a current live preview only; archived and historical notes remain unchanged.
+                if refresh and not historic and day>=date(2026,12,31):
+                    from morning_note_news_v1j10 import discover
+                    rows,more_errors,news_audit=discover(rows,[],cutoff);errors+=more_errors;research_health=[news_audit]+research_health
+                from morning_note_v1i import news_hours
+                groups=stories(fresh_rows(rows,cutoff,previous,raw=True,hours=news_hours('company',cutoff)),cutoff,set(codes),limit=16);status.append(f'RSS {ok}/{total} nguồn · biên tập theo quy tắc · chưa duyệt')
                 if errors:status.append('Một số nguồn RSS thiếu')
             except Exception:status.append('Chưa tải được RSS')
             from morning_note_research_v1e import merge_verified,manual_notes
-            groups=merge_verified(groups,research,cutoff,set(codes),manual_notes(archive_root/'research_editorial.json',cutoff,set(codes)))
-            if any(x.get('source') in {r.get('source') for r in research} for rows in groups.values() for x in rows):status.append('Có điểm tin nghiên cứu · chưa duyệt bản tin')
+            groups=merge_verified(groups,research,cutoff,set(codes),manual_notes(archive_root/'research_editorial.json',cutoff,set(codes)),editorial_v1j=True,previous=previous)
+            if any(x.get('source') in {r.get('source') for r in research} for k in ('world','macro','company') for x in groups.get(k,[])):status.append('Có điểm tin nghiên cứu · chưa duyệt bản tin')
         else:status.append('Tin từ kho lưu V1')
         missing=[label for code,label in LABELS if code not in quotes]
         if missing:status.append('Thiếu: '+', '.join(missing))
         facts=market(session,quotes.get('VNINDEX',{}).get('price'))
         from morning_note_editor_v1h import display_groups
-        groups=display_groups(groups)
-        ready=can_save(day,cutoff,quotes,session,groups,ok,total,now)
-        # Save only complete, explicitly labeled drafts on the opt-in local instance.
-        # Historic reconstructions retain their label; repository archives stay immutable.
-        if ready and local is not None:
+        # Validate exact-session aggregate; live network only on explicit refresh.
+        facts=with_liquidity(facts,session,quotes.get('VNINDEX',{}).get('price'),allow_fetch=bool(refresh and not historic))
+        facts=with_foreign(facts,session,ROOT/'data',allow_fetch=bool(refresh and not historic),close=quotes.get('VNINDEX',{}).get('price'))
+        groups=filter_groups(groups,cutoff,previous) if not has_archive else display_groups(groups)
+    from morning_note_editor_v1h import public_backfill
+    if not saved and not private_preview:
+        groups,backfilled=public_backfill(groups,day,cutoff,archive_root)
+        groups=filter_groups(groups,cutoff,previous)
+        if backfilled:status.append('Bổ sung tin công khai trước giờ chốt; chưa duyệt')
+        if historic or now>scheduled_cutoff(day):
+            status.append('Bản xem chưa chốt · giá ngày theo lần truy xuất hiện tại')
+        from morning_note_v1i import gate
+        gate_errors=gate(day,cutoff,quotes,session,facts,groups,ok,total,now)
+        ready=not gate_errors
+        if gate_errors:status.extend(gate_errors)
+        if ready and local is not None and not historic and not catchup_root:
             try:
-                persist(local,day,cutoff,quotes,session,facts,groups,' · '.join(status),now,research,research_health)
-                saved=load_day((archive_root,local),day,now)
-                if saved:st.rerun()
+                persist(local,day,cutoff,quotes,session,facts,groups,'Bản nháp tự động chưa duyệt · giá ngày lấy lúc '+now.strftime('%H:%M')+' GMT+7',now,research,research_health)
+                st.rerun()
             except FileExistsError:status.append('Đã tồn tại bản lưu; không ghi đè')
             except (OSError,ValueError) as exc:status.append('Không lưu được bản nháp: '+type(exc).__name__)
-    from morning_note_editor_v1h import public_backfill
-    groups,backfilled=public_backfill(groups,day,cutoff,archive_root)
-    if backfilled:status.append('Bổ sung tin công khai trước giờ chốt vào bản xem; chưa duyệt, không ghi đè bản lưu')
+    from morning_note_revision_v1j1 import applicable,revise
+    revised=False
+    if not showing_original and not (saved and classify(day,today,saved)==OFFICIAL) and applicable(day,session,quotes,cutoff) and st.checkbox('Xem bản hiệu chỉnh 30/12 (không ghi đè bản lưu)',value=True,key='mn_v1j1_revision') is True:
+        quotes,facts,groups,revised=revise(day,session,quotes,facts,groups,cutoff)
+        if revised:status.append('Bản hiệu chỉnh V1J1 · đối chiếu HOSE/CafeF, AP và Reuters · chưa duyệt xuất bản')
     status_text=' · '.join(status)
-    html=render_html(day,quotes,session,facts,groups,dark_note,status_text)
+    from morning_note_opinion_v1j6 import owner_editor
+    opinion=saved.get('opinion','') if saved else ''
+    opinion_revision=False
+    if local is not None:
+        try:
+            opinion,opinion_revision=owner_editor(st,local,day,now,opinion)
+        except Exception as exc:st.error('Không đọc/lưu được quan điểm: '+type(exc).__name__)
+    watch_revision=False
+    if local is not None and not showing_original:
+        from morning_note_watch_v1j8 import owner_editor as watch_editor
+        try:
+            refreshed_at=payload.get('news_refresh',{}).get('refreshed_at') if private_preview else None
+            groups,watch_revision=watch_editor(st,local,day,now,cutoff,codes,groups,previous,rss_cached,news_refreshed_at=refreshed_at)
+        except Exception as exc:st.error('Không đọc/lưu được danh sách theo dõi: '+str(exc)[:180])
+    if (opinion_revision or watch_revision) and saved and not editions and not revised and owner_enabled(local) and st.checkbox('Xem bản lưu gốc (không kèm nội dung mới)',key=f'mn_j7_original_{day}') is True:
+        showing_original=True
+    if showing_original and saved:
+        # A selected original/older edition is a frozen snapshot, not a live overlay.
+        opinion=saved.get('opinion','');groups=saved['groups'];opinion_revision=False;watch_revision=False
+    if (opinion_revision or watch_revision) and not private_preview:
+        st.info('Đang xem bản hiệu chỉnh riêng; bản lưu gốc không đổi.')
+    state=classify(day,today,saved,private=bool(private_preview),revision=bool(opinion_revision or revised or watch_revision))
+    # Strip an inherited marker before adding the actual display state.
+    import re
+    status_text=re.sub(r'V1J7 STATUS=[^·]+','',status_text).strip(' ·')
+    status_text=marker(state)+' · '+status_text
+    if state==DRAFT and 'Bản nháp V1J4' not in status_text:status_text+=' · Bản nháp V1J4'
+    st.caption('Trạng thái: '+state)
+    if saved and saved.get('edition'):
+        st.caption('Chốt thủ công: '+saved['edition']['approved_at']+(' · phục dựng lịch sử' if saved['edition'].get('reconstructed') else ''))
+    if owner_enabled(local) and state!=OFFICIAL and not showing_original:
+        with st.expander('Chốt bản tin thủ công (quản trị local)',expanded=False):
+            st.caption('Chốt thành phiên bản chính thức riêng trên máy này; không ghi đè bản lưu gốc, không đẩy lên web công khai.')
+            from morning_note_twostage_v1j2 import cutoff as scheduled_cutoff
+            approval_cutoff=max(cutoff,scheduled_cutoff(day)) if private_preview and stage=='morning' else cutoff
+            morning_payload=payload if private_preview and stage=='morning' else None
+            problems=manual_errors(day,approval_cutoff,quotes,session,facts,groups,now,morning_payload=morning_payload,approved_base=saved)
+            if problems:st.warning('Chưa thể chốt: '+'; '.join(problems))
+            confirm=st.checkbox('Tôi đã đối chiếu nguồn, giá đóng cửa và nội dung; xác nhận quyền phát hành bản tin này.',key=f'mn_j7_confirm_{day}_{len(editions)}')
+            if st.button('Chốt bản tin chính thức',disabled=bool(problems) or not confirm,key=f'mn_j7_approve_{day}_{len(editions)}'):
+                try:
+                    approve(local,day,approval_cutoff,quotes,session,facts,groups,datetime.now(VN),opinion,research,research_health,confirmed=confirm,morning_payload=morning_payload,reconstructed=historic and not private_preview and (not saved or 'phục dựng' in status_text.casefold()),approved_base=saved)
+                    st.rerun()
+                except (ValueError,OSError,PermissionError) as exc:st.error('Không chốt được: '+str(exc))
+    from morning_note_unified_v1j10j import project, public_for_export
+    # Only the private 31/12 review is re-laid out; historical stored records are untouched.
+    view_groups=project(groups,day,cutoff) if day==date(2026,12,31) and private_preview else public_for_export(groups,day)
+    html=render_html(day,quotes,session,facts,view_groups,dark_note,status_text,opinion=opinion)
+    _render_downloads(st,day,quotes,session,facts,view_groups,dark_note,status_text,opinion,html,state!=OFFICIAL)
     st.html(html)
     with st.expander('Kiểm tra dữ liệu và nguồn chi tiết',expanded=False):
         st.caption(status_text or 'Bản nháp chưa duyệt')
@@ -358,16 +570,24 @@ def _render_day(st,index_loader,international_loader,codes,dark,goto,open_symbol
             q=quotes.get(code,{})
             st.text(f'{label}: {q.get("day","chưa có")} · {q.get("source","")}')
         for k,val,src in facts:st.text(f'{k}: {val} · {src}')
-        for rows in groups.values():
+        for health in research_health:
+            if health.get('source') in ('News Intelligence V1J10','News Intelligence V1J10B'):
+                st.caption(health.get('detail',''))
+                st.json(health.get('diagnostics',{}))
+                if health.get('url_diagnostics'):st.json(health['url_diagnostics'])
+        from morning_note_watch_v1j8 import watch_rows
+        for rows in [groups.get(k,[]) for k in ('world','macro','company')]+[watch_rows(groups)]:
             for row in rows:st.text(f'{row.get("title","")} · {row.get("source","")} · {row.get("published_at","")}')
-    st.caption('Mốc chốt tin: '+cutoff.strftime('%d/%m/%Y %H:%M')+' GMT+7 · Tin được chọn lọc tự động, chưa duyệt; số liệu quốc tế là giá ngày tham khảo.')
-    if saved:st.caption('Bản lưu không bị thay đổi khi làm mới.')
+    st.caption(('Mốc dữ liệu: ' if private_preview else 'Mốc dữ liệu bản tin: ')+cutoff.strftime('%d/%m/%Y %H:%M')+' GMT+7 · '+('Đã xác nhận bản tin.' if state==OFFICIAL else 'Chưa chốt phiên bản đang xem.'))
+    if revised:st.caption('Đang xem bản hiệu chỉnh; bản lưu gốc không thay đổi. Kiểm tra dữ liệu trước khi chia sẻ.')
+    elif saved:st.caption('Bản lưu không bị thay đổi khi làm mới.')
+    elif private_preview:st.caption('Bản nháp V1J3 · chưa xuất bản.')
     elif historic:
         st.warning('Ngày này chưa có bản lưu. Đang xem bản phục dựng; RSS có thể không còn tin cũ. Không phải chưa tới giờ chốt.')
-    elif now<datetime.combine(day,time(7,30),VN):st.caption('Chưa tới 07:30; bản xem trước chưa chốt.')
+    elif now<scheduled_cutoff(day):st.caption(f'Chưa tới {scheduled_cutoff(day):%H:%M}; bản xem trước chưa chốt.')
     elif ready:st.caption('Đủ điều kiện lưu bản nháp theo ngày. Dữ liệu chưa được biên tập thủ công.')
     else:st.caption('Đã qua giờ chốt nhưng chưa đủ dữ liệu để lưu tự động. Kiểm tra nguồn và phiên giao dịch.')
-    if historic and ready and not saved and local is not None:
+    if historic and not private_preview and not saved and not revised and not rebuild_preview and local is not None and can_save(day,cutoff,quotes,session,groups,ok,total,now):
         if st.button('Lưu bản phục dựng',key='mn_h1_save_recovered'):
             try:
                 persist(local,day,cutoff,quotes,session,facts,groups,status_text,now,research,research_health)
@@ -376,16 +596,43 @@ def _render_day(st,index_loader,international_loader,codes,dark,goto,open_symbol
             except (OSError,ValueError) as exc:st.error('Không lưu được bản phục dựng: '+type(exc).__name__)
     from morning_note_research_v1e import REFERENCE_ONLY,stamp
     from morning_note_research_v1f import SOURCES
-    with st.expander('Nguồn nghiên cứu · TCBS / Vietcap / SSI / MBS',expanded=False):
+    with st.expander('Nguồn nghiên cứu · VPBankS / TCBS / Vietcap / SSI / MBS',expanded=False):
+        review_rows,review_health=research,research_health
+        if (saved or private_preview) and st.button('Kiểm tra nguồn nghiên cứu mới (không sửa bản lưu)',key=f'mn_v1i3_review_{day}') is True:
+            try:
+                if hasattr(research_cached,'clear'):research_cached.clear()
+                review_rows,review_health=research_cached(day)
+                st.caption('Kết quả kiểm tra hiện tại · chỉ tham khảo, không thay đổi nội dung hoặc file xuất của bản lưu.')
+            except Exception:
+                st.warning('Chưa kiểm tra được nguồn nghiên cứu mới. Giữ nguyên bản lưu.')
         st.caption('Báo cáo để đối chiếu; chỉ thông tin có thời điểm công bố xác minh trước giờ chốt và đáp ứng điều kiện biên tập mới được xét đưa vào bản tin. Ứng viên PDF chưa duyệt không tự động xuất bản. Ghi chú đã xác minh có thể nhập qua data/min_morning_note/research_editorial.json (mẫu và quy tắc trong README).')
-        for x in research_health:
+        from morning_note_editorial_v1j import review_queue,FLAG_LABELS
+        review=review_queue(review_rows,cutoff)
+        st.markdown('**V1J10 · Hàng đợi biên tập (chỉ tham khảo)**')
+        st.caption(f"{review['candidate_count']} ứng viên · {review['event_count']} nhóm bằng chứng · 0 tự động xuất bản")
+        for event in review['events'][:12]:
+            st.text(f"{event['score']}/100 · {event['title']} · {', '.join(event['sources'])} · {len(event['claims'])} bằng chứng")
+            for claim in event['claims'][:3]:
+                st.caption(str(claim.get('summary',''))+' · '+', '.join(FLAG_LABELS.get(f,f) for f in claim['flags']))
+        st.caption('Điểm chỉ dùng ưu tiên kiểm tra; không phải độ tin cậy. Nguồn trùng được gom để đối chiếu, không tự ghép số liệu. Chỉ ghi chú được chủ sở hữu xác minh và duyệt quyền sử dụng mới được xét vào bản tin.')
+        for x in review_health:
+            if x.get('source') in ('News Intelligence V1J10','News Intelligence V1J10B'):
+                st.caption(x.get('detail',''));st.caption('Kiểm chứng: '+str(x.get('diagnostics',{}))+' · Mã đọc được bài: '+', '.join(x.get('watch_verified',[])));continue
             st.caption(str(x.get('source',''))+' · '+{'ok':'Đọc được danh mục','empty':'Không nhận diện được báo cáo','error':'Chưa truy cập được','blocked':'Nguồn từ chối truy cập'}.get(x.get('state'),'Chưa kiểm tra')+' · '+str(x.get('detail',''))+f" · {x.get('detail_read',0)} nội dung / {x.get('candidates_found',0)} ứng viên nghiên cứu chưa duyệt")
-        for x in research:
+        for x in review_rows:
             st.link_button(x['source']+' · '+x['report_date']+' · '+x['title'],x['url'])
             if x.get('content_state')=='read':
                 at=stamp(x.get('published_at'))
                 st.caption('Đọc được nội dung · '+('giờ phát hành '+at.strftime('%d/%m %H:%M GMT+7') if at else 'chưa xác minh giờ phát hành; chỉ tham khảo'))
                 if x.get('document_type')=='pdf':st.caption(f"PDF: {x.get('text_pages',0)}/{x.get('page_count',0)} trang có văn bản · chỉ tham khảo")
+                editorial=x.get('editorial_candidates',[])
+                ed=x.get('editorial_diagnostics',{})
+                if ed:
+                    st.caption(f"Biên tập {str(x.get('editorial_revision','')).upper()} · {ed.get('paragraphs',0)} đoạn văn · {len(editorial)} ứng viên tham khảo · chưa duyệt")
+                    if ed.get('state')=='error':st.caption('Bộ đọc bố cục PDF chưa hoạt động: '+str(ed.get('error','')))
+                    for fact in editorial:
+                        group={'world':'Thế giới','macro':'Vĩ mô trong nước','market':'Thị trường','company':'Doanh nghiệp'}.get(fact.get('group'),'Nghiên cứu')
+                        st.text(f"{group} · {fact['title']} — {fact['summary']} · trang {fact['page']}, {'mục' if fact.get('section') else 'khối'} {fact['block']} · chưa duyệt")
                 candidates=x.get('research_candidates',[])
                 if candidates:
                     st.caption(f'{len(candidates)} ứng viên nghiên cứu · chưa xác minh/duyệt; không phải dữ liệu tài chính đã công bố')
@@ -396,29 +643,23 @@ def _render_day(st,index_loader,international_loader,codes,dark,goto,open_symbol
                     for fact in x.get('observations',[]):
                         st.text(str(fact.get('summary',''))+ (f" · trang {fact['page']} · chưa duyệt" if fact.get('page') else ''))
                     d=x.get('extraction_diagnostics',{})
-                    if d:st.caption(f"Đã kiểm tra {d.get('segments',0)} đoạn; chưa có ứng viên đạt quy tắc.")
+                    if d and not editorial:st.caption(f"Đã kiểm tra {d.get('segments',0)} đoạn; chưa có ứng viên đạt quy tắc.")
             elif x.get('content_state'):st.caption('Nội dung: '+str(x['content_state'])+' '+str(x.get('detail','')))
-        if not research:st.caption('Chưa có danh mục báo cáo phù hợp trong lần tải hoặc bản lưu này.')
+        if not review_rows:st.caption('Chưa có danh mục báo cáo phù hợp trong lần tải hoặc bản lưu này.')
         for name,url in {**SOURCES,**REFERENCE_ONLY}.items():st.link_button(name+' · Trang nguồn',url)
     if goto:
         cols=st.columns(2)
         if cols[0].button('Xem nhận định VNINDEX',key='min_mn_vni'):goto('Thị trường','Nhận định VNINDEX')
         if cols[1].button('Xem toàn bộ tin tức',key='min_mn_news'):goto('Tin tức','Điểm tin')
-    hits=sorted({x.get('symbol') for x in groups.get('company',[]) if isinstance(x.get('symbol'),str) and x.get('symbol') in set(codes)})
+    from morning_note_watch_v1j8 import watched
+    hits=sorted({x.get('symbol') for x in groups.get('company',[]) if isinstance(x.get('symbol'),str) and x.get('symbol') in set(codes)}| (set(watched(groups)) & set(codes)))
     if hits and open_symbol:
         code=st.selectbox('Mã doanh nghiệp trong bản tin',hits,key='min_mn_stock')
         if st.button('Mở phân tích cổ phiếu',key='min_mn_open'):open_symbol(code)
-    with st.expander('Xuất bản tin / lưu theo ngày',expanded=True):
-        cols=st.columns(3)
-        cols[0].download_button('Tải HTML',data='<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bản tin sáng MIN</title>'+render_html(day,quotes,session,facts,groups,False,status_text)+'</html>',file_name=f'MIN_Morning_Note_{day}.html',mime='text/html',key='min_mn_download')
-        try:
-            png,pdf=export(day,quotes,session,facts,groups,status_text)
-            cols[1].download_button('Tải PNG',data=png,file_name=f'MIN_Morning_Note_{day}.png',mime='image/png',key='min_mn_png')
-            cols[2].download_button('Tải PDF',data=pdf,file_name=f'MIN_Morning_Note_{day}.pdf',mime='application/pdf',key='min_mn_pdf')
-        except Exception as exc:st.caption('Chưa tạo được PNG/PDF: '+type(exc).__name__)
-        st.code(share_text(day,quotes,session,facts,groups,status_text),language=None)
-        if ready and not saved:
-            st.download_button('Tải bản lưu JSON',data=json.dumps(snapshot(day,cutoff,quotes,session,facts,groups,status_text,now,research,research_health),ensure_ascii=False,indent=2,allow_nan=False),file_name=f'{day}.json',mime='application/json',key='min_mn_json')
+    with st.expander('Nội dung chia sẻ / lưu theo ngày',expanded=False):
+        st.code(share_text(day,quotes,session,facts,view_groups,status_text,opinion=opinion),language=None)
+        if ready and not saved and not revised and not opinion_revision and not rebuild_preview:
+            st.download_button('Tải bản lưu JSON',data=json.dumps({**snapshot(day,cutoff,quotes,session,facts,groups,status_text,now,research,research_health),'opinion':opinion},ensure_ascii=False,indent=2,allow_nan=False),file_name=f'{day}.json',mime='application/json',key='min_mn_json')
             st.caption('JSON có thể lưu vào kho lịch sử. Web công khai không tự ghi file; workflow GitHub lưu riêng.')
 
 def _rss():

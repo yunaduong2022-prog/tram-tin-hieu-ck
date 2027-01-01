@@ -1,0 +1,11 @@
+{
+  "session": "2026-12-29",
+  "market": "HOSE",
+  "unit": "VND",
+  "close": 1571.66,
+  "net": 556630000000,
+  "crosscheck_net": 556590000000,
+  "review_state": "reference_only",
+  "sources": ["https://dulieukinhte.com/du-lieu-dong/mua-ban-rong-khoi-ngoai-hose-36787", "https://web.stockbiz.vn/IndicesStats.aspx"],
+  "note": "Aggregate public references checked 2026-12-30; Stockbiz 2323.82 minus 1767.23 billion. No direct HOSE confirmation or reconciled stock ledger. Do not overwrite archived issues."
+}

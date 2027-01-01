@@ -24,8 +24,8 @@ class V1H(unittest.TestCase):
     def test_shared_source_once(self):
         q,f,groups=self.fixture();h=m.render_html(D,q,S,f,groups);t=share_text(D,q,S,f,groups,'RSS 5/5');self.assertEqual(h.count('Nguồn:'),1);self.assertEqual(t.count('Nguồn:'),1)
         for result in (h,t):
-            self.assertNotIn('Góc nhìn từ nguồn tin',result);self.assertNotIn('Xem bài gốc',result);self.assertNotIn('RSS 5/5',result);self.assertIn('Bản tin chưa duyệt',result);self.assertIn('CafeF',result);self.assertNotIn('TCBS',result);self.assertEqual(result.count('13.785,7'),1)
-        self.assertIn('href="https://vnexpress.net/a"',h);self.assertIn('chưa đối soát',h);self.assertNotIn(C.isoformat(),h)
+            self.assertNotIn('Góc nhìn từ nguồn tin',result);self.assertNotIn('Xem bài gốc',result);self.assertNotIn('RSS 5/5',result);self.assertNotIn('Bản tin chưa duyệt',result);self.assertIn('Nguồn: Tổng hợp.',result);self.assertNotIn('CafeF',result);self.assertNotIn('TCBS',result);self.assertEqual(result.count('13.785,7'),1)
+        self.assertIn('CafeF',source_line(q,f,groups));self.assertIn('href="https://vnexpress.net/a"',h);self.assertIn('chưa đối soát',h);self.assertNotIn(C.isoformat(),h)
     def test_sources_missing_and_stale(self):
         q,f,groups=self.fixture();q['^DJI']['day']='2026-12-25';self.assertIn('2026-12-25',cautions(D,q,S,f));self.assertNotIn('TCBS',source_line(q,f,groups));self.assertNotIn('Yahoo Finance',source_line({'x':{'price':None,'source':'Yahoo Finance'}},[],{}))
     def test_export_png_pdf(self):

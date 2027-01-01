@@ -9,6 +9,9 @@ import morning_note_research_v1e as e
 import morning_note_research_v1f as f
 
 VERSION='v1h'
+REVISION='v1i4'
+_PUBLIC_HTML=e.get_html
+_PUBLIC_PDF=f.pdf_bytes
 MAX_CANDIDATES=40
 RESERVED={'GDP','CPI','PPI','VAT','USD','VND','FED','FDI','FII','EPS','EBIT','EBITDA','ROE','ROA','NIM','NPL','LNTT','LNST','TTM','YOY','QOQ','HOSE','HNX','TCBS','MBS','SSI','VNINDEX','VN30','VNI','CAGR','M&A','NAV','DXY','OPEC','WACC','DCF','BPS','IRR','NPV'}
 # SSI/MBS can be ticker symbols, but bare broker names in report prose are ambiguous.
@@ -30,6 +33,9 @@ METRICS=[
  ('Tỷ trọng cổ phiếu',r'\b(?:tỷ trọng cổ phiếu|phân bổ cổ phiếu|cổ phiếu chiếm|equity allocation)\b'),
  ('Tỷ trọng tiền mặt',r'\b(?:tỷ trọng tiền mặt|phân bổ tiền mặt|tiền mặt chiếm|cash allocation)\b'),
  ('Thanh khoản',r'\b(?:thanh khoản|giá trị giao dịch|giá trị khớp lệnh)\b'),
+ ('Tín dụng',r'\b(?:tăng trưởng tín dụng|dư nợ tín dụng)\b'),
+ ('Cổ tức',r'\b(?:cổ tức|dividend)\b'),
+ ('Khối ngoại',r'\b(?:khối ngoại|nhà đầu tư nước ngoài)\b'),
  ('VN-Index',r'\bVN[- ]?Index\b'),('GDP',r'\bGDP\b'),('CPI',r'\bCPI\b'),
  ('Công suất',r'\b(?:công suất|capacity)\b'),('Vốn đầu tư',r'\b(?:vốn đầu tư|tổng mức đầu tư|capex)\b'),
  ('Giá trị thương vụ',r'\b(?:giá trị thương vụ|giá trị giao dịch M&A|deal value)\b'),
@@ -149,6 +155,8 @@ def extract(lines,source,*,page=None,codes=(),report_title='',diagnostics=None):
                 if unit.lower() in {'x','lần'} and metric not in {'P/E','P/B','EV/EBITDA','Lợi nhuận','Doanh thu','Lợi nhuận sau thuế','Lợi nhuận trước thuế'}:continue
                 # A date, period or comparison year is not itself a metric value.
                 if unit.lower()=='điểm' and metric not in {'VN-Index','CPI'}:continue
+                if metric=='Sản lượng' and e.fold(unit) in {'ty','trieu','nghin','ty dong','trieu dong','dong','usd','vnd','ty usd','trieu usd','ty vnd','trieu vnd','nghin dong','dong/cp','vnd/cp'}:continue
+                if metric in {'VAT','Lãi suất','GDP','CPI','Tỷ giá'} and direction and re.search(r'(?i)\b(?:không|chưa)\s+(?:tăng|giảm)\b',context):continue
                 local_label=label
                 if metric=='VAT' and label=='unspecified' and assertion(report_title)=='proposal':
                     # Title context is not sufficient to classify every historical VAT figure.
@@ -199,7 +207,7 @@ def _dedupe(items):
     return (numeric[:30]+qual[:10]+numeric[30:]+qual[10:])[:MAX_CANDIDATES]
 
 def enrich(row,items,diag):
-    result=dict(row);candidates=_dedupe(items);result.update(extractor_version=VERSION,research_candidates=candidates,extraction_diagnostics=diag)
+    result=dict(row);candidates=_dedupe(items);result.update(extractor_version=VERSION,extractor_revision=REVISION,research_candidates=candidates,extraction_diagnostics=diag)
     result['mentioned_symbols']=sorted({s for c in candidates for s in c['mentioned_symbols']})
     # Primary report tags derive from title; body mentions remain separate.
     result['primary_sectors']=f.tags(row['title'])['sectors'];result['primary_topics']=f.tags(row['title'])['topics']
@@ -229,6 +237,9 @@ def pdf_detail(raw,row,codes,*,sample_evidence=False):
             if sample:samples.append(sample)
     result=f.pdf_detail(raw,row,page_hook=hook)
     result=enrich(result,all_items,diag)
+    if row.get('source')==e.VPBANKS and result.get('content_state')=='read':
+        from morning_note_editorial_v1i4 import enrich_pdf
+        result=enrich_pdf(raw,result,codes)
     if sample_evidence and samples:result['local_diagnostic_sample']=samples[0]
     return result
 
@@ -248,17 +259,20 @@ def html_detail(html,row,codes,*,sample_evidence=False):
 def collect(day,fetcher=e.get_html,pdf_fetcher=f.pdf_bytes,warehouse=None,codes=None,*,sample_evidence=False):
     codes=load_codes() if codes is None else set(codes)
     rows,health=f.collect(day,fetcher,pdf_fetcher,warehouse=None,
-                         pdf_reader=lambda raw,row:pdf_detail(raw,row,codes,sample_evidence=sample_evidence),html_reader=lambda html,row:html_detail(html,row,codes,sample_evidence=sample_evidence))
+                         pdf_reader=lambda raw,row:pdf_detail(raw,row,codes,sample_evidence=sample_evidence),html_reader=lambda html,row:html_detail(html,row,codes,sample_evidence=sample_evidence),direct_pdf=(fetcher is _PUBLIC_HTML and pdf_fetcher is _PUBLIC_PDF))
     for h in health:
         relevant=[r for r in rows if r['source']==h['source']]
         h['candidates_found']=sum(len(r.get('research_candidates',[])) for r in relevant)
         h['numeric_candidates']=sum(x['kind']=='numeric' for r in relevant for x in r.get('research_candidates',[]))
         h['qualitative_candidates']=h['candidates_found']-h['numeric_candidates']
         h['segments_examined']=sum(r.get('extraction_diagnostics',{}).get('segments',0) for r in relevant)
+        h['editorial_candidates']=sum(len(r.get('editorial_candidates',[])) for r in relevant)
         h['unreviewed_only']=True
         for d in h.get('detail_status',[]):
             r=next((r for r in relevant if r['url']==d['url']),{})
             d['candidate_count']=len(r.get('research_candidates',[]));d['diagnostics']=r.get('extraction_diagnostics',{})
+            if 'editorial_diagnostics' in r:
+                d['editorial_candidate_count']=len(r.get('editorial_candidates',[]));d['editorial_diagnostics']=r['editorial_diagnostics']
     if warehouse is not None:f.store(warehouse,[{k:v for k,v in r.items() if k!='local_diagnostic_sample'} for r in rows])
     return rows,health
 
@@ -269,8 +283,8 @@ def query(path=f.WAREHOUSE,**kwargs):
 def main():
     p=argparse.ArgumentParser();p.add_argument('--day',type=date.fromisoformat,default=datetime.now(e.VN).date());p.add_argument('--out',type=Path,required=True);p.add_argument('--warehouse',type=Path,default=f.WAREHOUSE);p.add_argument('--sample-evidence',action='store_true',help='Opt-in short local diagnostic sample; not persisted to the warehouse');a=p.parse_args()
     rows,health=collect(a.day,warehouse=a.warehouse,sample_evidence=a.sample_evidence)
-    doc={'note_day':str(a.day),'extractor_version':VERSION,'health':health,'reports':rows,'warehouse':str(a.warehouse),'reference_only':e.REFERENCE_ONLY,'candidate_policy':'Unreviewed. Not a verified fact or an automatic morning-note item. PDF vocabulary repair is heuristic; compare source page before approval.'}
+    doc={'note_day':str(a.day),'extractor_version':VERSION,'extractor_revision':REVISION,'health':health,'reports':rows,'warehouse':str(a.warehouse),'reference_only':e.REFERENCE_ONLY,'candidate_policy':'Unreviewed. Not a verified fact or an automatic morning-note item. PDF vocabulary repair is heuristic; compare source page before approval.'}
     a.out.write_text(json.dumps(doc,ensure_ascii=False,indent=2,allow_nan=False),encoding='utf-8')
-    for h in health:print(h['source'],h['state'],'reports=',h['count'],'read=',h['detail_read'],'pdf=',h['pdf_read'],'legacy_facts=',h['facts_found'],'numeric=',h['numeric_candidates'],'qualitative=',h['qualitative_candidates'],'segments=',h['segments_examined'])
+    for h in health:print(h['source'],h['state'],'reports=',h['count'],'read=',h['detail_read'],'pdf=',h['pdf_read'],'legacy_facts=',h['facts_found'],'numeric=',h['numeric_candidates'],'qualitative=',h['qualitative_candidates'],'segments=',h['segments_examined'],'editorial=',h['editorial_candidates'])
     print('REPORT SAVED:',a.out)
 if __name__=='__main__':main()
