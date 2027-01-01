@@ -1,36 +1,96 @@
-name: MIN Morning Note V1H
+name: MIN Morning Note V1J5 (catch-up)
 on:
   workflow_dispatch:
+    inputs:
+      stage:
+        description: 'Audit (read only) or catch-up based on actual VN time'
+        type: choice
+        options: [audit, catchup]
+        default: audit
+      audit_session:
+        description: 'Phiên EOD YYYY-MM-DD cho audit'
+        required: false
+        type: string
   schedule:
-    - cron: '30 0 * * 1-5'
+    - cron: '0 14 * * 0-4'
+    - cron: '0,30 0 * * 1-5'
+    - cron: '15 1 * * 1-5'
+    - cron: '20 1 * * 1-5'
+    - cron: '0,30 1-13 * * 1-5'
+    - cron: '30 14 * * 0-4'
+    - cron: '0,30 15-23 * * 0-4'
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: min-morning-note-v1b
+  group: min-morning-note-v1j2
   cancel-in-progress: false
 jobs:
-  publish:
-    if: ${{ github.event_name == 'workflow_dispatch' || vars.MIN_MN_AUTO_PUBLISH_ENABLED == 'true' }}
+  audit:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.stage == 'audit' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install 'pandas>=2,<4' 'streamlit>=1.51,<2' pillow 'pypdf>=5,<7'
-      - run: python morning_note_publish_v1b.py
+      - run: pip install 'pandas>=2,<4' requests streamlit
+      - name: Audit exact EOD (read only)
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          MIN_MN_AI_MODEL: ${{ vars.MIN_MN_AI_MODEL }}
-      - name: Commit only today's archive
+          SESSION: ${{ inputs.audit_session }}
         run: |
-          DAY=$(TZ=Asia/Ho_Chi_Minh date +%F)
-          FILE="data/min_morning_note/$DAY.json"
-          if [ ! -f "$FILE" ]; then exit 0; fi
+          test -n "$SESSION"
+          python -X utf8 -m morning_note_v1i --day "$SESSION" --fetch --out "$RUNNER_TEMP/mn-v1i-audit.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: morning-note-v1j2-audit
+          path: ${{ runner.temp }}/mn-v1i-audit.json
+          if-no-files-found: ignore
+  run-stage:
+    if: ${{ github.ref == 'refs/heads/main' && vars.MIN_MN_V1J2_ENABLED == 'true' && vars.MIN_MN_V1J3_ENABLED == 'true' && (github.event_name == 'schedule' || inputs.stage != 'audit') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    env:
+      MIN_MN_R2_ACCOUNT_ID: ${{ secrets.MIN_MN_R2_ACCOUNT_ID }}
+      MIN_MN_R2_BUCKET: ${{ secrets.MIN_MN_R2_BUCKET }}
+      MIN_MN_R2_ACCESS_KEY_ID: ${{ secrets.MIN_MN_R2_ACCESS_KEY_ID }}
+      MIN_MN_R2_SECRET_ACCESS_KEY: ${{ secrets.MIN_MN_R2_SECRET_ACCESS_KEY }}
+      MIN_MN_R2_PREFIX: ${{ vars.MIN_MN_R2_PREFIX }}
+      MIN_MN_AUTO_PUBLISH_ENABLED: ${{ vars.MIN_MN_AUTO_PUBLISH_ENABLED }}
+      MIN_MN_DISTRIBUTION_CONFIRMED: ${{ vars.MIN_MN_DISTRIBUTION_CONFIRMED }}
+      MIN_MN_SYNC_MAIN: 'true'
+      MIN_MN_EXPORT_DIR: ${{ runner.temp }}/morning-note-output
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'pandas>=2,<4' 'streamlit>=1.51,<2' pillow 'pypdf>=5,<7' 'PyMuPDF>=1.24,<2' 'boto3>=1.36,<2' requests
+      - name: Catch up from immutable state
+        run: python -X utf8 -m morning_note_catchup_v1j3
+      - name: Commit only newly finalized archive
+        run: |
+          # The collector writes at most one final JSON. Never add draft or unrelated files.
+          mapfile -t files < <(git ls-files --others --exclude-standard data/min_morning_note | grep -E '^data/min_morning_note/[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$' || true)
+          if [ "${#files[@]}" -eq 0 ]; then exit 0; fi
+          test "${#files[@]}" -eq 1
+          FILE="${files[0]}"
+          ISSUE=$(basename "$FILE" .json)
           git add -- "$FILE"
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'min-morning-note-bot'
           git config user.email 'min-morning-note-bot@users.noreply.github.com'
-          git commit -m "MIN Morning Note $DAY (automatic, unreviewed)"
-          git push
+          git commit -m "MIN Morning Note $ISSUE (V1J5)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        if: ${{ success() }}
+        with:
+          name: morning-note-final
+          path: ${{ runner.temp }}/morning-note-output/
+          if-no-files-found: ignore

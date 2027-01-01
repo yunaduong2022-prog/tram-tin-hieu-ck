@@ -8,7 +8,8 @@ from morning_note_archive_v1b import load, eligible, snapshot, save_once
 
 def cutoff_for(day, now):
     from morning_note_v1 import VN
-    return min(datetime.combine(day, time(7,30), VN), now.astimezone(VN))
+    from morning_note_twostage_v1j2 import cutoff
+    return min(cutoff(day), now.astimezone(VN))
 
 
 def local_root():
@@ -17,15 +18,32 @@ def local_root():
     return Path(value).expanduser() if value else None
 
 
-def load_day(roots, day, now):
+def load_day(roots, day, now, *, include_manual=True):
     from morning_note_v1 import VN
-    full=datetime.combine(day,time(7,30),VN)
+    from morning_note_twostage_v1j2 import cutoff
+    full=cutoff(day)
     if now<full:return None
+    if include_manual:
+        from morning_note_editions_v1j7 import load_editions
+        for root in roots:
+            editions=load_editions(root,day,now)
+            if editions:return editions[0]
     for root in roots:
         if root is not None:
             result=load(root,day,full)
             if result is not None and result['cutoff']==full:
                 return result
+            # Late final is an explicit same-day V1J3 edition, not reconstruction.
+            from morning_note_v1 import read_json
+            from morning_note_twostage_v1j2 import at
+            doc=read_json(Path(root)/f'{day}.json'); meta=doc.get('v1j3',{})
+            try:
+                observed=at(meta['morning_observed_at']); stamp=at(doc['cutoff']); created=at(doc['created_at'])
+                if (meta.get('catchup') is True and meta['data_cutoff']==doc['cutoff'] and
+                        full<stamp<=created<=now and stamp.date()==day and observed==stamp and created.date()==day):
+                    late=load(root,day,now)
+                    if late is not None:return late
+            except (KeyError,ValueError,TypeError,AttributeError):pass
     return None
 
 
@@ -37,7 +55,7 @@ def history(roots, now):
     dates=set()
     for root in roots:
         if root is None:continue
-        for p in Path(root).glob('????-??-??.json'):
+        for p in list(Path(root).glob('????-??-??.json'))+list((Path(root)/'manual_editions_v1j7').glob('????-??-??')):
             try:d=date.fromisoformat(p.stem)
             except ValueError:continue
             if d<=now.astimezone(VN).date():dates.add(d)
@@ -53,7 +71,7 @@ def history(roots, now):
         summary=clean_text(story.get('summary','')) or _brief(r['facts'])
         if summary:brief+=' · '+summary
         points=num(q.get('points')); market_title=('VN-Index '+('tăng' if points>0 else 'giảm')+' '+fmt(abs(points))+' điểm') if points and round(points,2)!=0 else 'VN-Index đóng cửa tại '+fmt(q['price'])+' điểm'
-        out[d]=dict(title=title,market_title=market_title,brief=brief,price=fmt(q['price']),change=pct(change),summary=_brief(r['facts']) or summary,status=r['status'],session=r['session'],saved=True)
+        out[d]=dict(title=title,market_title=market_title,brief=brief,price=fmt(q['price']),change=pct(change),summary=_brief(r['facts']) or summary,status=r['status'],session=r['session'],saved=True,edition=r.get('edition'))
     return out
 
 
@@ -70,13 +88,17 @@ def can_save(day,cutoff,quotes,session,groups,ok,total,now):
     the historical cutoff. Reconstructed snapshots must retain that label.
     """
     from morning_note_v1 import VN
-    if now<datetime.combine(day,time(7,30),VN) or day>now.astimezone(VN).date():return False
-    return eligible(day,cutoff,quotes,session,groups,ok,total,datetime.combine(day,time(7,30),VN))
+    from morning_note_twostage_v1j2 import cutoff as scheduled_cutoff
+    if now<scheduled_cutoff(day) or day>now.astimezone(VN).date():return False
+    return eligible(day,cutoff,quotes,session,groups,ok,total,scheduled_cutoff(day))
 
 
 def persist(root,day,cutoff,quotes,session,facts,groups,status,now,research,health):
     if root is None:return None
     doc=snapshot(day,cutoff,quotes,session,facts,groups,status,now,research,health)
+    from morning_note_opinion_v1j6 import owner_store,latest
+    opinion=latest(owner_store(root),day)
+    if opinion:doc.update(opinion=opinion['text'],opinion_version=opinion['version'],opinion_sha256=opinion['sha256'])
     return save_once(root,doc)
 
 
@@ -114,6 +136,11 @@ def select_day(st,entries,now):
                         import re
                         return re.sub(r'([\\`*_{}\[\]<>])',r'\\\1',str(v or '')).replace('\n',' ')
                     status=('Bản phục dựng · chưa duyệt' if 'phục dựng' in item['status'].casefold() else 'Đã lưu · chưa duyệt') if item.get('saved') else 'Dữ liệu EOD · chưa lưu bản tin'
+                    from morning_note_editions_v1j7 import classify,OFFICIAL
+                    if item.get('saved'):
+                        status=classify(d,today,item)
+                        if item.get('edition'):status+=' · phiên bản '+str(item['edition']['version'])
+                    if item.get('draft'):status='Bản nháp riêng · chưa phát hành'
                     return f"{d:%d/%m/%Y}  \n**{safe(item.get('market_title') or item['title'])}**  \n**{safe(item.get('price',''))}** · {safe(item.get('change',''))}  \n{safe(item.get('summary') or item.get('brief'))}  \n{status}"
                 def radio_changed():
                     if state.get(key) in entries:choose(state[key])

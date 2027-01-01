@@ -11,16 +11,18 @@ import argparse, json, re, unicodedata
 from morning_note_research_v1d import Tree, report_links, SOURCES as V1D
 
 VN=timezone(timedelta(hours=7))
-SOURCES={**V1D,'SSI Research':'https://research.ssi.com.vn/bao-cao-ssi-ban-tin-thi-truong-42',
+VPBANKS='VPBankS Research'
+VPBANKS_BASE='https://www.vpbanks.com.vn/trung-tam-phan-tich'
+SOURCES={**V1D,VPBANKS:VPBANKS_BASE,'SSI Research':'https://research.ssi.com.vn/bao-cao-ssi-ban-tin-thi-truong-42',
          'MBS':'https://www.mbs.com.vn/vi/trung-tam-nghien-cuu/bao-cao-phan-tich/chien-luoc-thi-truong/'}
-REFERENCE_ONLY={'VPBankS Research':'https://hdsd.vpbanks.com.vn/web-neo-invest/phan-tich-dau-tu/vpbanks-research/tong-quan-vpbanks-research',
+REFERENCE_ONLY={
                 'VNDIRECT Research':'https://dautu.vndirect.com.vn/dresearch/',
                 'NHNN':'https://sbv.gov.vn/vi/t%E1%BB%B7-gi%C3%A1','Bộ Tài chính':'https://mof.gov.vn/',
                 'Cục Thống kê':'https://www.nso.gov.vn/'}
 # Manual editorial input must use the provider's official domain, not arbitrary URLs.
 MANUAL_HOSTS={**{k:{urlsplit(v).hostname} for k,v in {**SOURCES,**REFERENCE_ONLY}.items()},
               'TCBS Research':{'www.tcbs.com.vn','tcbs.com.vn'},'SSI Research':{'research.ssi.com.vn','www.ssi.com.vn'},
-              'VPBankS Research':{'www.vpbanks.com.vn','vpbanks.com.vn','hdsd.vpbanks.com.vn'},
+              'VPBankS Research':{'www.vpbanks.com.vn','vpbanks.com.vn','hdsd.vpbanks.com.vn','s3.vpbanks.com.vn'},
               'VNDIRECT Research':{'dautu.vndirect.com.vn','www.vndirect.com.vn'},
               'NHNN':{'sbv.gov.vn','www.sbv.gov.vn'},'Bộ Tài chính':{'mof.gov.vn','www.mof.gov.vn'}}
 DATE=re.compile(r'(?<!\d)(\d{1,2})[/-](\d{1,2})[/-](20\d{2})(?!\d)')
@@ -59,6 +61,7 @@ def error_status(source,exc):
                 detail=f'HTTP {exc.code}' if isinstance(exc,HTTPError) else type(exc).__name__,count=0)
 
 def listing(html,source,base=None):
+    if source==VPBANKS:return vp_listing(html,base or VPBANKS_BASE)
     if source in V1D:return report_links(html,source)
     base=base or SOURCES[source]
     tree=Tree();tree.feed(html);out={}
@@ -74,16 +77,110 @@ def listing(html,source,base=None):
         out[u]=dict(source=source,title=title,url=u,report_date=str(day))
     return sorted(out.values(),key=lambda x:x['report_date'],reverse=True)
 
+# Public VPBankS report cards: category + report title + unambiguous date.
+# No guessed endpoints, filename enumeration, or login/session access.
+def vp_url(url):
+    if not valid_url(VPBANKS,url):return False
+    p=urlsplit(url)
+    if p.hostname=='s3.vpbanks.com.vn':
+        return p.path.startswith('/vpbanks/trung-tam-phan-tich/') and p.path.lower().endswith('.pdf')
+    return p.hostname in {'www.vpbanks.com.vn','vpbanks.com.vn'} and p.path.startswith('/trung-tam-phan-tich/') and bool(p.path.rstrip('/').split('/')[-1])
+
+def vp_category(text):
+    return bool(re.search(r'\b(?:morning brief|morning note|ban tin sang|daily market recap)\b',fold(text)))
+
+def vp_dates(text):
+    out=set()
+    for d,m,y in DATE.findall(text):
+        try:out.add(date(int(y),int(m),int(d)))
+        except ValueError:pass
+    return out
+
+def vp_time(text,day):
+    # Only an explicit displayed time adjacent to the report date (Vietnamese site).
+    times=set()
+    for mt in re.finditer(r'(?<!\d)([0-2]?\d):([0-5]\d)\s+(\d{1,2})[/-](\d{1,2})[/-](20\d{2})(?!\d)',text):
+        h,m,d,mo,y=map(int,mt.groups())
+        if h<24 and (y,mo,d)==(day.year,day.month,day.day):times.add(datetime.combine(day,time(h,m),VN))
+    return next(iter(times)) if len(times)==1 else None
+
+def vp_listing(html,base=VPBANKS_BASE):
+    tree=Tree();tree.feed(html);out={}
+    for a in tree.root.nodes():
+        if a.tag!='a':continue
+        u=urljoin(base,a.attrs.get('href',''))
+        if not vp_url(u):continue
+        n=a
+        # Do not collect a date or category from an adjacent report or navigation.
+        for _ in range(5):
+            if n is None or n.tag in ('','html','body','main','section','nav'):break
+            text=n.text();dates=vp_dates(text)
+            links={urljoin(base,x.attrs.get('href','')) for x in n.nodes() if x.tag=='a' and vp_url(urljoin(base,x.attrs.get('href','')))}
+            html_links={v for v in links if not urlsplit(v).path.lower().endswith('.pdf')}
+            pdf_links=links-html_links
+            if len(dates)>1 or len(html_links)>1 or len(pdf_links)>1:break
+            if len(dates)==1 and vp_category(text):
+                d=next(iter(dates)); title=a.text()
+                headings=[x.text() for x in n.nodes() if x.tag in ('h2','h3','h4','h5') and x.text() and not vp_category(x.text())]
+                if len(headings)==1:title=headings[0]
+                if not title or fold(title) in ('xem bao cao','tai file','tai ve','chi tiet','morning brief','morning note'):
+                    headings=[x.text() for x in n.nodes() if x.tag in ('h2','h3','h4','h5') and x.text() and not vp_category(x.text())]
+                    title=headings[0] if len(headings)==1 else 'VPBankS '+('Daily Market Recap' if 'daily market recap' in fold(text) else 'Morning Brief')+' '+d.strftime('%d/%m/%Y')
+                if len(title)>350:break
+                row=dict(source=VPBANKS,title=title,url=u,report_date=str(d))
+                at=vp_time(text,d)
+                if at:row['listing_published_at']=at.isoformat()
+                out[u]=row;break
+            n=n.parent
+    return sorted(out.values(),key=lambda x:(x['report_date'],x.get('listing_published_at','')),reverse=True)
+
+def vp_detail(html,row,retrieved=None,*,body_hook=None):
+    # These reports use undated thematic headlines and marked world/macro sections.
+    tree=Tree();tree.feed(html);expected=date.fromisoformat(row['report_date'])
+    r={**row,'content_state':'empty','observations':[], 'retrieved_at':(retrieved or datetime.now(VN)).isoformat()}
+    heading=next((n for n in tree.root.nodes() if n.tag in ('h1','h2') and fold(n.text())==fold(row['title'])),None)
+    if heading is None:return r
+    n=heading.parent
+    while n and n.tag not in ('','html','body'):
+        # Only a bounded article scope, not the entire site, and require report category/date.
+        active=False; lines=[]; meta=[]
+        for x in n.nodes():
+            if x is heading:active=True;continue
+            if x.tag in ('p','span','time','div','h2','h3') and len(x.text())<=160:meta.append(x.text())
+            if not active or x.tag not in ('p','li','h2','h3','h4'):continue
+            t=x.text(); ft=fold(t)
+            if ft.startswith(('bao cao lien quan','bai viet lien quan','tin lien quan','bao cao khac','dang nhap','khuyen cao')):break
+            if 10<=len(t)<=1600:lines.append(t)
+        marks=[x for x in lines if any(k in fold(x) for k in ('tin chung khoan the gioi','tin vi mo trong nuoc','xu huong vn-index'))]
+        date_ok=any(expected in vp_dates(x) for x in meta)
+        if marks and date_ok and any(vp_category(x) for x in meta):
+            r['content_state']='read'
+            # Review queue only. No verbatim body, recommendations or auto-promoted figures.
+            if body_hook:body_hook(list(dict.fromkeys(lines))[:100])
+            return r
+        n=n.parent
+    return r
+
+
 def eligible_refs(rows,day):
     out=[]; seen=set()
     for x in rows:
         if not isinstance(x,dict):continue
         try:d=date.fromisoformat(x['report_date']); source=x['source'];url=x['url'];title=x['title']
         except (KeyError,TypeError,ValueError):continue
-        if not isinstance(source,str) or not valid_url(source,url) or not isinstance(title,str) or not title.strip() or not day-timedelta(days=7)<=d<day or url in seen:continue
+        if not isinstance(source,str) or not valid_url(source,url) or not isinstance(title,str) or not title.strip() or not day-timedelta(days=7)<=d<=day or url in seen:continue
+        if d==day:
+            at=stamp(x.get('listing_published_at'))
+            from morning_note_twostage_v1j2 import cutoff
+            if source!=VPBANKS or not at or not datetime.combine(day,time(0),VN)<=at<=cutoff(day):continue
+        if source==VPBANKS:
+            at=stamp(x.get('listing_published_at'))
+            if not vp_url(url) or (at and at.date()!=d):continue
         seen.add(url); r={k:x[k] for k in ('source','title','url','report_date')}
-        for k in ('content_state','published_at','retrieved_at','detail','modified_at','document_type','document_sha256'):
+        for k in ('content_state','published_at','retrieved_at','detail','modified_at','document_type','document_sha256','listing_published_at','extractor_revision','discovery','publication_time_status'):
             if isinstance(x.get(k),str):r[k]=x[k]
+        for k in ('reference_only','issue_date_verified'):
+            if x.get(k) is True:r[k]=True
         for k in ('page_count','text_pages'):
             if isinstance(x.get(k),int) and 0<=x[k]<=60:r[k]=x[k]
         for k in ('sectors','topics'):
@@ -119,7 +216,10 @@ def eligible_refs(rows,day):
                     item['segment']=v['segment'];item['page']=v['page'] if isinstance(v.get('page'),int) and 1<=v['page']<=60 else None
                     r['research_candidates'].append(item)
         out.append(r)
-    return sorted(out,key=lambda x:x['report_date'],reverse=True)[:12]
+    # Reserve a small slot for VPBankS without evicting other providers.
+    vp=[r for r in out if r['source']==VPBANKS]
+    other=[r for r in out if r['source']!=VPBANKS]
+    return sorted(sorted(other,key=lambda x:x['report_date'],reverse=True)[:12]+sorted(vp,key=lambda x:x['report_date'],reverse=True)[:2],key=lambda x:x['report_date'],reverse=True)
 
 # Recognize only explicit financial facts in the body; never promote technical targets or guesses.
 EARN=re.compile(r'^([A-Z]{3,5})\s*:\s*(LNST(?: trước lợi ích CĐTS)?|LNTT|Lợi nhuận sau thuế|Lợi nhuận trước thuế|Doanh thu|Sản lượng)\s+(sơ bộ\s+)?(?:năm\s+)?(20\d{2})\s+(tăng|giảm)\s+(\d+(?:[.,]\d+)?)\s*%\s*(YoY|so với cùng kỳ|so cùng kỳ)\b',re.I)
@@ -139,6 +239,7 @@ def extract_observations(lines,source):
 
 def detail(html,row,retrieved=None,*,body_hook=None):
     """Require matching article heading and bounded article body. Never scrape navigation or login content."""
+    if row['source']==VPBANKS:return vp_detail(html,row,retrieved,body_hook=body_hook)
     tree=Tree();tree.feed(html);source=row['source']; expected=date.fromisoformat(row['report_date']);r=dict(row)
     r.update(content_state='empty',observations=[],retrieved_at=(retrieved or datetime.now(VN)).isoformat())
     heading=None
@@ -236,13 +337,16 @@ def manual_notes(path,cutoff,codes):
         out.append((group,dict(title=t,summary=s,source=source,url=url,published_at=at.isoformat(),symbol=symbol if group=='company' else '')))
     return out
 
-def merge_verified(groups,research,cutoff,codes,manual=()):
+def merge_verified(groups,research,cutoff,codes,manual=(),*,editorial_v1j=False,previous=()):
+    if editorial_v1j:
+        from morning_note_editorial_v1j import merge_for_note
+        return merge_for_note(groups,research,cutoff,codes,manual,previous)
     from morning_note_editor_v1c import duplicate
     result={k:list(groups.get(k,[])) for k in ('world','macro','company')};candidates=list(manual)
     for r in research:
         at=stamp(r.get('published_at'))
         modified=stamp(r.get('modified_at'))
-        if r.get('document_type')=='pdf' or not at or not cutoff-timedelta(hours=72)<=at<=cutoff or (modified and modified>cutoff) or not valid_url(r.get('source'),r.get('url')) or r.get('content_state')!='read':continue
+        if r.get('reference_only') or r.get('source') in (VPBANKS,'SSI Research','MBS') or r.get('document_type')=='pdf' or not at or not cutoff-timedelta(hours=72)<=at<=cutoff or (modified and modified>cutoff) or not valid_url(r.get('source'),r.get('url')) or r.get('content_state')!='read':continue
         for x in r.get('observations',[]):
             if x.get('symbol') not in codes:continue
             candidates.append(('company',dict(title=x['title'],summary=x['summary'],symbol=x['symbol'],source=r['source'],url=r['url'],published_at=at.isoformat())))

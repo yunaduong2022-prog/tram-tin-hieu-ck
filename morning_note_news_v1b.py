@@ -52,11 +52,12 @@ def fetch(feeds=None,timeout=8):
     return items,errors,ok,len(feeds)
 
 
-def rank(items,cutoff,codes):
+def rank(items,cutoff,codes,*,limit=4):
     from morning_note_v1 import plain,fold
     from morning_note_editor_v1c import duplicate, compact
     from morning_note_editor_v1h import clean_story,company_priority,complete_lead,useful_summary,topic,editorial_score
     from morning_note_editor_v1d import company_name_hits
+    from morning_note_revision_v1j1 import is_profile
     from stock_news_v3184 import select_news,canonical_url
     from news_feed import codes_regex,match_codes
     # Only explicit offsets enter this module, even when a caller supplies raw rows.
@@ -71,10 +72,14 @@ def rank(items,cutoff,codes):
     lookup={canonical_url(x.get('link')):plain(x.get('desc')) for x in safe}
     groups={k:[] for k in ('world','macro','company')}; rx=codes_regex(codes)
     def count(text,terms):return sum(bool(re.search(r'(?<!\w)'+re.escape(t)+r'(?!\w)',text)) for t in terms)
-    for row in select_news(safe,7,cutoff):
-        if row['date']<cutoff-timedelta(hours=48):continue
+    from morning_note_v1i import news_hours
+    from morning_note_unified_v1j10j import active as unified_active
+    for row in select_news(safe,30 if unified_active(cutoff) else 7,cutoff):
+        if row['date']<cutoff-timedelta(hours=max(48,news_hours('company',cutoff))):continue
         title=fold(row['title']); desc=lookup.get(row['link'],''); full=title+' '+fold(desc)
         if count(title,NOISE):continue
+        from morning_note_quality_v1j10g import compatible
+        if not compatible(row['title'],desc):continue
         hits=match_codes({'title':row['title'],'desc':''},rx,codes)
         if not hits:
             # Only explicit ticker attribution in the lead, not arbitrary uppercase words.
@@ -88,10 +93,24 @@ def rank(items,cutoff,codes):
         elif (w and (wf or count(full,WORLD_FIN)>=2)) or (count(title,('usd','dxy','gia vang the gioi','gia dau the gioi')) and not count(title,('viet nam','nhnn','ngan hang nha nuoc','ty gia trung tam','lien ngan hang','trong nuoc'))):group='world';score=4+w+wf*2
         elif mac:group='macro';score=4+mac*3+3*count(title,('lai suat','ty gia','tin dung','thue vat','nhnn','ngan hang nha nuoc','gdp','fdi','dau tu cong'))
         else:continue
-        if group=='macro' and not mac:continue
+        from morning_note_editorial_v1j4 import domestic_topic
+        if group=='world' and domestic_topic({**row,'summary':desc}):group='macro';score=4+mac*3+10
+        if group=='world' and is_profile(row):continue
+        if group=='macro' and not mac and not domestic_topic({**row,'summary':desc}):continue
+        from morning_note_v1i import news_hours
+        if row['date']<cutoff-timedelta(hours=news_hours(group,cutoff)):continue
         # A local market intraday story is not domestic macro simply because it mentions HOSE.
         if group=='macro' and count(title,('phien sang','phien chieu','co phieu','dao chieu','giam san','tang tran')) and mac==count(title,('hose','hnx')):continue
         # Compact only after choosing the event representative; keep original lead for ranking.
+        from morning_note_quality_v1j10g import company_weight
+        if group=='company':
+            score+=company_weight({'title':row['title'],'summary':desc})
+            from morning_note_investment_v1j10h import active,evaluate
+            if active(cutoff):
+                quality=evaluate(dict(title=row['title'],summary=desc,url=row['link'],source=row['source'],published_at=row['date'].isoformat()),cutoff,hours=max(48,news_hours('company',cutoff)))
+                if not quality['eligible']:continue
+                # Research priority dominates keyword density and newest-first order.
+                score=quality['score']*10+quality['source_tier']
         groups[group].append((score,row['date'],dict(title=row['title'],summary=desc,url=row['link'],source=row['source'],published_at=row['date'].isoformat(),symbol=hits[0] if group=='company' and hits else '')))
     out={}; seen=[]; exchange_seen=False
     for k,rows in groups.items():
@@ -103,13 +122,17 @@ def rank(items,cutoff,codes):
                 # Recover a complete lead from the uncropped RSS text, not a fabricated claim.
                 lead=complete_lead(x.get('summary',''))
                 if lead:edited=clean_story({**edited,'summary':lead})
-            if not useful_summary(edited):continue
+            if not useful_summary(edited) or not compatible(edited['title'],edited['summary']):continue
             tag=topic(edited,k)
             if tag=='exchange' and exchange_seen:continue
             if tag in {'gold','fund','exchange'} and tag in topics:continue
             if tag:topics.add(tag)
             if tag=='exchange':exchange_seen=True
+            if k=='company':
+                from morning_note_investment_v1j10h import active,annotate
+                if active(cutoff):edited=annotate(edited,cutoff,hours=max(48,news_hours('company',cutoff)),add_note=True)
+                if unified_active(cutoff):edited['mn_unified_company']=True
             seen.append(x['title']);selected.append(edited)
-            if len(selected)==4:break
+            if len(selected)>=limit:break
         out[k]=selected
     return out

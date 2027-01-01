@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "date": "2026-12-30",
+  "note": "Reviewed public references; rounded secondary totals/matched corroborate primary. Not an official HOSE report; separate publishers, upstream data independence not guaranteed.",
+  "evidence": [
+    {
+      "date": "2026-12-30",
+      "scope": "HOSE_ALL",
+      "unit": "VND_BN",
+      "close": 1574.46,
+      "source": "NewNinh Research",
+      "url": "https://newninh.vn/reports/bao-cao-thi-truong-30-12-2026",
+      "values": {
+        "GT giao dịch HOSE": "10436.84",
+        "GT khớp lệnh HOSE": "7092.34",
+        "GT thỏa thuận HOSE": "3344.50",
+        "Khối ngoại HOSE": "236.77"
+      }
+    },
+    {
+      "date": "2026-12-30",
+      "scope": "HOSE_ALL",
+      "unit": "VND_BN",
+      "close": 1574.46,
+      "source": "VietnamBiz",
+      "url": "https://vietnambiz.vn/khoi-ngoai-mua-rong-phien-thu-ba-lien-tiep-gom-tram-ty-mot-co-phieu-ngan-hang-20261230152557534.htm",
+      "values": {
+        "GT giao dịch HOSE": "10437"
+      }
+    },
+    {
+      "date": "2026-12-30",
+      "scope": "HOSE_ALL",
+      "unit": "VND_BN",
+      "close": 1574.46,
+      "source": "Tin24h",
+      "url": "https://tin24h.vn/chung-khoan/thi-truong-hom-nay/30-12-2026/",
+      "values": {
+        "GT khớp lệnh HOSE": "7092",
+        "Khối ngoại HOSE": "237"
+      }
+    },
+    {
+      "date": "2026-12-30",
+      "scope": "HOSE_ALL",
+      "unit": "VND_BN",
+      "close": 1574.46,
+      "source": "Công Luận",
+      "url": "https://congluan.vn/chung-khoan-hom-nay-30122026-vn-index-tang-tiep-khoi-ngoai-mua-rong-post372996.html",
+      "values": {
+        "Khối ngoại HOSE": "236.8"
+      }
+    }
+  ]
+}
