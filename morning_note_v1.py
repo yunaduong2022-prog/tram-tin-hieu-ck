@@ -296,7 +296,8 @@ def render(st,index_loader,international_loader,codes,dark=False,goto=None,open_
     except Exception:canonical=None
     try:index_frame=load_index_frame(canonical,raw=raw)
     except Exception:index_frame=pd.DataFrame()
-    entries=entries_from_eod(index_frame,now,roots)
+    from morning_note_archive_sync_v1j10k import public_history
+    entries=public_history(archive_root,now) if local is None else entries_from_eod(index_frame,now,roots)
     if catchup_root and local is not None:
         from morning_note_catchup_v1j3 import preview
         from morning_note_history_v1h2 import _brief
@@ -339,7 +340,10 @@ def render(st,index_loader,international_loader,codes,dark=False,goto=None,open_
                 if st.checkbox('Xem bản nháp tối cho ngày mai',key='mn_v1j3_tomorrow'):
                     day=target(now)
         with right:
-            _render_day(st,index_loader,international_loader,codes,dark,goto,open_symbol,raw,day,now,archive_root,local,index_frame=index_frame)
+            if local is None and day not in entries:
+                st.info('Ngày này chưa có bản tin chính thức đã phát hành. Chọn một ngày đã lưu trong lịch sử.')
+            else:
+                _render_day(st,index_loader,international_loader,codes,dark,goto,open_symbol,raw,day,now,archive_root,local,index_frame=index_frame)
 
 
 def _render_downloads(st,day,quotes,session,facts,groups,dark_note,status_text,opinion,html,draft=False):
@@ -374,7 +378,8 @@ def _render_day(st,index_loader,international_loader,codes,dark,goto,open_symbol
     from morning_note_editions_v1j7 import load_editions,owner_enabled,manual_errors,approve,classify,marker,OFFICIAL,REBUILT,DRAFT
     roots=(archive_root,local)
     original=load_day(roots,day,now,include_manual=False)
-    editions=load_editions(local,day,now)
+    from morning_note_archive_sync_v1j10k import editions_for_render
+    editions=editions_for_render(archive_root,local,day,now)  # V1J10K approved archive
     saved=editions[0] if editions else original
     showing_original=False
     if editions and owner_enabled(local):
@@ -414,7 +419,7 @@ def _render_day(st,index_loader,international_loader,codes,dark,goto,open_symbol
     from morning_note_v1i import previous_stories,fresh_rows,filter_groups,with_foreign,with_liquidity
     previous=previous_stories((archive_root,local),day,cutoff)
     rebuild_preview=False
-    if saved and historic and not showing_original and st.checkbox('Xem bản phục dựng mới (không ghi đè bản lưu)',value=False,key=f'mn_h3_rebuild_{day}') is True:
+    if local is not None and saved and historic and not showing_original and st.checkbox('Xem bản phục dựng mới (không ghi đè bản lưu)',value=False,key=f'mn_h3_rebuild_{day}') is True:
         saved=None;rebuild_preview=True;status.append('Xem lại dữ liệu; không ghi đè bản lưu cũ')
     if saved:
         quotes,session,facts,groups=(saved[k] for k in ('quotes','session','facts','groups'))

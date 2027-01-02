@@ -1,0 +1,232 @@
+{
+  "schema": 2,
+  "date": "2026-12-31",
+  "cutoff": "2026-12-31T09:53:43.345023+07:00",
+  "created_at": "2027-01-02T13:59:30.223485+07:00",
+  "session": "2026-12-30",
+  "status": "V1J7 STATUS=Chính thức · chốt thủ công 2027-01-02T13:59:30.223485+07:00",
+  "opinion": "**CHẬM LẠI ĐỂ ĐÓN CƠ HỘI MỚI**\n**Thị trường:** Nhiều cổ phiếu đã chiết khấu sâu và dần tìm về vùng cân bằng. Lực cầu hiện chủ yếu mang tính tích sản, dòng tiền đầu cơ chưa thực sự quay trở lại. Thanh khoản vẫn là yếu tố quyết định.\n**Dòng tiền:** Theo dõi thanh khoản từ mốc 07/01/2027, khi kỳ vọng các nghiệp vụ chuyển sàn và sáp nhập dần ổn định.\n**Nhóm ngành:** Nếu dòng tiền cải thiện, ưu tiên quan sát chứng khoán, bất động sản và thép đã chiết khấu sâu. Nhịp hồi có thể vẫn chỉ mang tính đầu cơ.\n**Kịch bản:** Một phiên giảm 40–60 điểm đi kèm lực cầu hấp thụ tốt có thể tạo tiền đề hình thành đáy ngắn hạn.\n- Kháng cự: 1.580–1.600 điểm.\n- Hỗ trợ: 1.530–1.550 điểm.\n**Chiến lược:** Không margin, không FOMO, không mua đuổi. Chưa vội bắt đáy hoặc trung bình giá xuống. Tận dụng nhịp hồi kỹ thuật để cơ cấu danh mục. Giải ngân từng phần khi dòng tiền xác nhận.\n**Giữ được vốn trong giai đoạn khó khăn cũng là một cách để chuẩn bị cho cơ hội lớn tiếp theo.**",
+  "v1j7": {
+    "version": 1,
+    "owner_confirmed": true,
+    "approved_at": "2027-01-02T13:59:30.223485+07:00",
+    "reconstructed": false,
+    "previous_edition": null
+  },
+  "quotes": {
+    "VNINDEX": {
+      "price": 1574.46,
+      "points": 2.7999999999999545,
+      "change": 0.1781555807235602,
+      "day": "2026-12-30",
+      "source": "Kho chỉ số MIN · index_prices.csv"
+    },
+    "VN30": {
+      "price": 1670.04,
+      "points": 2.8799999999998818,
+      "change": 0.1727488663355592,
+      "day": "2026-12-30",
+      "source": "Kho chỉ số MIN · index_prices.csv"
+    },
+    "^DJI": {
+      "price": 49962.51171875,
+      "change": -0.9779416927871987,
+      "day": "2026-12-30",
+      "source": "Yahoo Finance · giá ngày, tham khảo"
+    },
+    "^GSPC": {
+      "price": 7331.43994140625,
+      "change": -0.8380442253347886,
+      "day": "2026-12-30",
+      "source": "Yahoo Finance · giá ngày, tham khảo"
+    },
+    "^IXIC": {
+      "price": 24729.818359375,
+      "change": -0.8281560201641613,
+      "day": "2026-12-30",
+      "source": "Yahoo Finance · giá ngày, tham khảo"
+    },
+    "DX-Y.NYB": {
+      "price": 107.02100372314453,
+      "change": 0.19755282218316683,
+      "day": "2026-12-30",
+      "source": "Yahoo Finance · giá ngày, tham khảo"
+    },
+    "GC=F": {
+      "price": 3541.699951171875,
+      "change": -0.6312777147253534,
+      "day": "2026-12-30",
+      "source": "Yahoo Finance · giá ngày, tham khảo"
+    }
+  },
+  "facts": [
+    [
+      "Độ rộng HOSE",
+      "210 tăng · 236 giảm · 103 đứng giá",
+      "Tin24h (bản lưu VTC News)"
+    ],
+    [
+      "Trần/sàn HOSE",
+      "12 trần · 25 sàn",
+      "Tin24h (bản lưu VTC News)"
+    ],
+    [
+      "Tự doanh HOSE",
+      "+868,4 tỷ",
+      "HOSE · báo cáo tự doanh cổ phiếu"
+    ],
+    [
+      "GT giao dịch HOSE",
+      "10.436,84 tỷ",
+      "Đối soát đa nguồn · HOSE_ALL · NewNinh Research https://newninh.vn/reports/bao-cao-thi-truong-30-12-2026 | Tin24h https://tin24h.vn/chung-khoan/thi-truong-hom-nay/30-12-2026/ | VietnamBiz https://vietnambiz.vn/khoi-ngoai-mua-rong-phien-thu-ba-lien-tiep-gom-tram-ty-mot-co-phieu-ngan-hang-20261230152557534.htm"
+    ],
+    [
+      "GT khớp lệnh HOSE",
+      "7.092,34 tỷ",
+      "Đối soát đa nguồn · HOSE_ALL · NewNinh Research https://newninh.vn/reports/bao-cao-thi-truong-30-12-2026 | Tin24h https://tin24h.vn/chung-khoan/thi-truong-hom-nay/30-12-2026/ | VietnamBiz https://vietnambiz.vn/khoi-ngoai-mua-rong-phien-thu-ba-lien-tiep-gom-tram-ty-mot-co-phieu-ngan-hang-20261230152557534.htm"
+    ],
+    [
+      "GT thỏa thuận HOSE",
+      "3.344,50 tỷ",
+      "Đối soát đa nguồn · HOSE_ALL · NewNinh Research https://newninh.vn/reports/bao-cao-thi-truong-30-12-2026 | Tin24h https://tin24h.vn/chung-khoan/thi-truong-hom-nay/30-12-2026/ | VietnamBiz https://vietnambiz.vn/khoi-ngoai-mua-rong-phien-thu-ba-lien-tiep-gom-tram-ty-mot-co-phieu-ngan-hang-20261230152557534.htm"
+    ],
+    [
+      "Tỷ trọng thỏa thuận",
+      "32,0%",
+      "Đối soát đa nguồn · HOSE_ALL · NewNinh Research https://newninh.vn/reports/bao-cao-thi-truong-30-12-2026 | Tin24h https://tin24h.vn/chung-khoan/thi-truong-hom-nay/30-12-2026/ | VietnamBiz https://vietnambiz.vn/khoi-ngoai-mua-rong-phien-thu-ba-lien-tiep-gom-tram-ty-mot-co-phieu-ngan-hang-20261230152557534.htm"
+    ],
+    [
+      "Khối ngoại HOSE",
+      "+236,77 tỷ",
+      "Đối soát đa nguồn · HOSE_ALL · NewNinh Research https://newninh.vn/reports/bao-cao-thi-truong-30-12-2026 | Công Luận https://congluan.vn/chung-khoan-hom-nay-30122026-vn-index-tang-tiep-khoi-ngoai-mua-rong-post372996.html | Tin24h https://tin24h.vn/chung-khoan/thi-truong-hom-nay/30-12-2026/"
+    ]
+  ],
+  "world": [
+    {
+      "title": "Wall Street đồng loạt giảm",
+      "summary": "Phiên 30/12/2026, Dow Jones -0,98%, S&P 500 -0,84% và Nasdaq -0,83% (giá đóng cửa tham khảo).",
+      "symbol": "",
+      "url": "https://finance.yahoo.com/quote/%5EDJI/history/",
+      "source": "Yahoo Finance · tổng hợp 3 chỉ số",
+      "published_at": "2026-12-31T09:53:43.345023+07:00"
+    },
+    {
+      "title": "Chứng khoán châu Á diễn biến trái chiều trước các thông tin về AI và Fed",
+      "summary": "Phiên 30/12, Nikkei 225 tăng 0,5%, Shanghai Composite tăng 0,6%, Hang Seng tăng 1%, trong khi Kospi giảm 1,2%. Cổ phiếu công nghệ phân hóa trước triển vọng AI và chính sách Fed.",
+      "symbol": "",
+      "url": "https://bnews.vn/chung-khoan-chau-a-dien-bien-trai-chieu-truoc-cac-thong-tin-ve-ai-va-fed/469296.html",
+      "source": "BNEWS",
+      "published_at": "2026-12-30T15:57:00+07:00"
+    },
+    {
+      "title": "Vàng thế giới chạm đáy 5 tuần",
+      "summary": "Lúc 7h ngày 31/12, vàng giao ngay quanh 3.522 USD/ounce, giảm 0,81% trong 24 giờ. USD mạnh và triển vọng Fed tiếp tục tăng lãi suất gây sức ép lên kim loại quý.",
+      "symbol": "",
+      "url": "https://tuoitre.vn/gia-vang-hom-nay-31-12-vang-the-gioi-cham-day-5-tuan-sjc-giam-sau-100261231072316338.htm",
+      "source": "Tuổi Trẻ",
+      "published_at": "2026-12-31T07:28:00+07:00"
+    }
+  ],
+  "macro": [
+    {
+      "title": "TP HCM thu hút gần 22 tỷ USD vốn FDI năm 2026",
+      "summary": "TP HCM dự kiến thu hút gần 22 tỷ USD vốn FDI năm 2026, gấp hai lần kế hoạch. Thành phố đã cấp chấp thuận hoặc giấy chứng nhận đầu tư cho 201 dự án, tổng vốn trên 21,8 tỷ USD; GRDP tăng 10,12%.",
+      "symbol": "",
+      "url": "https://vnexpress.net/tp-hcm-thu-hut-gan-22-ty-usd-von-fdi-nam-2026-5161884.html",
+      "source": "VnExpress",
+      "published_at": "2026-12-30T18:22:57+07:00"
+    },
+    {
+      "title": "Thu ngân sách lần đầu vượt 3 triệu tỷ đồng",
+      "summary": "Bộ Tài chính ước thu ngân sách năm 2026 đạt 3,134 triệu tỷ đồng, cao hơn dự toán 23,9% và tăng 18,3% so với năm 2025. Đây là lần đầu số thu vượt 3 triệu tỷ đồng.",
+      "symbol": "",
+      "url": "https://vnexpress.net/thu-ngan-sach-lan-dau-vuot-3-trieu-ty-dong-5161586.html",
+      "source": "VnExpress",
+      "published_at": "2026-12-29T20:27:00+07:00"
+    },
+    {
+      "title": "Không phải lãi suất, tăng trưởng lợi nhuận và vốn ngoại sẽ hỗ trợ tái định giá thị trường năm 2027",
+      "summary": "KBSV dự báo EPS toàn thị trường năm 2027 tăng 9%, hoặc 14% nếu loại VIC và VHM. Dòng vốn ngoại được kỳ vọng cân bằng hơn nhờ các quỹ giải ngân theo lộ trình FTSE. Lãi suất có thể giảm nhẹ 0,5–1 điểm phần trăm trong nửa cuối năm, nhưng không phải động lực tái định giá chính.",
+      "symbol": "",
+      "url": "https://vneconomy.vn/khong-phai-lai-suat-tang-truong-loi-nhuan-va-von-ngoai-se-ho-tro-tai-dinh-gia-thi-truong-nam-2027.htm",
+      "source": "vneconomy.vn",
+      "published_at": "2026-12-30T19:24:06+07:00"
+    },
+    {
+      "title": "Dự báo vốn thụ động FTSE giải ngân 2,2 tỷ USD, MSCI đưa vào theo dõi nâng hạng trong tháng 6/2027",
+      "summary": "VNDIRECT ước vốn thụ động theo lộ trình FTSE khoảng 2,2 tỷ USD, với 90% dự kiến phân bổ năm 2027. Việt Nam được kỳ vọng vào danh sách theo dõi nâng hạng MSCI tháng 6/2027.",
+      "symbol": "",
+      "url": "https://vneconomy.vn/du-bao-von-thu-dong-ftse-giai-ngan-22-ty-usd-msci-dua-vao-theo-doi-nang-hang-trong-thang-62027.htm",
+      "source": "VnEconomy",
+      "published_at": "2026-12-31T07:51:00+07:00"
+    }
+  ],
+  "company": [
+    {
+      "title": "IDC: dự án KCN mới tạo dư địa tăng trưởng từ 2027",
+      "summary": "Theo Agriseco, IDC dự kiến khai thác 1.400 ha đất KCN mới từ 2027, gồm Tân Phước 1 (470 ha) và Vinh Quang (226 ha). Tiền mặt 7.044 tỷ đồng so với dư nợ vay 5.497 tỷ đồng. Góc nhìn nghiên cứu: Theo dõi pháp lý, bàn giao đất và thời điểm ghi nhận doanh thu.",
+      "symbol": "IDC",
+      "url": "https://www.tinnhanhchungkhoan.vn/co-phieu-can-quan-tam-ngay-3112-post404089.html",
+      "source": "ĐTCK / Agriseco",
+      "published_at": "2026-12-30T17:40:00+07:00",
+      "mn_unified_company": true
+    },
+    {
+      "title": "DPM: kế hoạch doanh thu 21.000 tỷ đồng năm 2027",
+      "summary": "DPM (phân bón Phú Mỹ) dự kiến doanh thu 2027 đạt 21.000 tỷ đồng (+2,4%) so với ước thực hiện 2026; LNST kế hoạch 802 tỷ đồng, giảm 44,5% so với kế hoạch 2026 đã điều chỉnh. Cổ tức dự kiến 12%. Góc nhìn nghiên cứu: Theo dõi giá urê, chi phí khí đầu vào và biên lợi nhuận.",
+      "symbol": "DPM",
+      "url": "https://cafef.vn/ong-lon-phan-bon-dat-muc-tieu-doanh-thu-21000-ty-dong-nam-2027-san-xuat-gan-1-trieu-tan-ure-188261230125915108.chn",
+      "source": "CafeF",
+      "published_at": "2026-12-30T12:59:00+07:00",
+      "mn_unified_company": true
+    },
+    {
+      "title": "QNS ước lợi nhuận 2.193 tỷ đồng, cổ tức tiền mặt 10%",
+      "summary": "QNS ước LNST 2026 đạt 2.193 tỷ đồng (+15%), kế hoạch 2027 là 1.680 tỷ đồng (-23%). Tạm ứng cổ tức tiền mặt 10%, GDKHQ 08/01/2027, thanh toán 19/01/2027. Góc nhìn nghiên cứu: Theo dõi khả năng duy trì cổ tức và kế hoạch lợi nhuận.",
+      "symbol": "QNS",
+      "url": "https://vietnambiz.vn/duong-quang-ngai-uoc-lai-hon-2000-ty-dong-nam-2026-du-bao-loi-nhuan-suy-giam-nam-toi-2026122922492693.htm",
+      "source": "Vietnambiz / Vietcap",
+      "published_at": "2026-12-30T10:01:00+07:00",
+      "mn_unified_company": true
+    },
+    {
+      "title": "PVT: ACBS dự báo lợi nhuận 2027 tăng 17%",
+      "summary": "ACBS dự phóng LNST 2027 đạt 2.573 tỷ đồng (+17%) nhờ hợp đồng thuê tàu định hạn ở mức giá cao. LNST 9 tháng 2026 đạt 1.582 tỷ đồng (+61%); rủi ro là giá cước giảm nhanh hơn dự kiến. Góc nhìn nghiên cứu: Theo dõi giá cước, hiệu suất đội tàu và dòng tiền đầu tư.",
+      "symbol": "PVT",
+      "url": "https://www.tinnhanhchungkhoan.vn/co-phieu-can-quan-tam-ngay-3012-post404027.html",
+      "source": "ĐTCK / ACBS",
+      "published_at": "2026-12-29T17:36:00+07:00",
+      "mn_unified_company": true
+    },
+    {
+      "title": "GVR đặt mục tiêu lợi nhuận 2027 đạt 9.079 tỷ đồng",
+      "summary": "GVR ước lợi nhuận trước thuế năm 2026 đạt 13.300 tỷ đồng; kế hoạch 2027 đặt lợi nhuận sau thuế 9.079 tỷ đồng, ưu tiên khu công nghiệp và năng lượng sạch. Góc nhìn nghiên cứu: Theo dõi pháp lý, bàn giao đất và thời điểm ghi nhận doanh thu.",
+      "symbol": "GVR",
+      "url": "https://m.tinnhanhchungkhoan.vn/tap-doan-cao-su-viet-nam-gvr-dat-muc-tieu-loi-nhuan-sau-thue-nam-2027-dat-9079-ty-dong-post403998.amp",
+      "source": "Tin nhanh chứng khoán",
+      "published_at": "2026-12-29T15:35:00+07:00",
+      "mn_unified_company": true
+    },
+    {
+      "title": "PVS hướng tới doanh thu 60.000 tỷ đồng vào năm 2030",
+      "summary": "PTSC đặt mục tiêu doanh thu hợp nhất 210.000–220.000 tỷ đồng giai đoạn 2026–2030; năng lượng mới và tái tạo dự kiến chiếm 20–30% doanh thu. Góc nhìn nghiên cứu: Theo dõi khả năng thực hiện kế hoạch và biên lợi nhuận.",
+      "symbol": "PVS",
+      "url": "https://nguoiquansat.vn/don-nguon-viec-lon-nhat-lich-su-ptsc-pvs-tham-vong-cham-muc-doanh-thu-60-000-ty-dong-nam-335769.html",
+      "source": "Người Quan Sát",
+      "published_at": "2026-12-29T06:58:00+07:00",
+      "mn_unified_company": true
+    },
+    {
+      "title": "HDG: MBS dự báo lợi nhuận quý IV giảm 28%",
+      "summary": "MBS dự báo lợi nhuận sau thuế công ty mẹ quý IV/2026 đạt 205 tỷ đồng, giảm 28% cùng kỳ do thủy điện suy yếu; dư nợ vay giảm 12% từ đầu năm. Góc nhìn nghiên cứu: Theo dõi sản lượng điện, thủy văn và biên lợi nhuận.",
+      "symbol": "HDG",
+      "url": "https://www.tinnhanhchungkhoan.vn/loi-nhuan-doanh-nghiep-dien-phan-hoa-manh-trong-quy-iv2026-post403755.html",
+      "source": "Tin nhanh chứng khoán / MBS",
+      "published_at": "2026-12-24T16:16:00+07:00",
+      "mn_unified_company": true
+    }
+  ],
+  "watch": [],
+  "research": [],
+  "research_health": []
+}
